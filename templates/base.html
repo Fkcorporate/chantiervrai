@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="{{ asset('themes-night.css') }}">
 <link rel="stylesheet" href="{{ asset('themes.css') }}">
 <link rel="stylesheet" href="{{ asset('desktop.css') }}" media="(min-width: 1100px)">
+<link rel="stylesheet" href="{{ asset('premium.css') }}">
 {% block head %}{% endblock %}
 </head>
 {% from "_macros.html" import icon as _ico %}
@@ -21,6 +22,16 @@
 {% set ep = request.endpoint or '' %}
 {% set ptabs = self.tabs()|trim %}
 {% set fn_groups = project_functions(p) if (me and p is defined and p and p.owner_id is defined) else [] %}
+{# Pages internes d'un chantier : on garde les onglets du chantier en bas, comme sur sa page d'accueil (repère constant) #}
+{% if not ptabs and fn_groups and g.get('project_role') in ('owner', 'chef') %}
+{% from "_macros.html" import tabs as _tabs with context %}
+{% set _cur = {'step_page': 'valider'}.get(ep, '') %}
+{% if g.project_role == 'owner' %}{% set _chat = url_for('chat_page', project_id=p.id) %}
+{% set ptabs = _tabs(p, [('accueil', _('Accueil'), 'home'), ('preuves', _('Preuves'), 'cam'), ('valider', _('À valider'), 'shield'), (_chat, _('Messages'), 'chat'), ('plus', _('Plus'), 'grid')], _cur, {_chat: chat_unread(p.id), 'valider': pending_decisions(p.id)})|trim %}
+{% else %}
+{% set ptabs = _tabs(p, [('accueil', _('Chantier'), 'home'), ('preuves', _('Mes preuves'), 'cam'), ('factures', _('Matériaux'), 'bill')], _cur)|trim %}
+{% endif %}
+{% endif %}
 {% macro theme_picker() %}<div class="theme-pick" role="group" aria-label="{{ _("Apparence") }}">{% for k, lab in (('ivoire', _("Ivoire")), ('blanc', _("Blanc")), ('nuit', _("Nuit"))) %}<button type="button" data-theme="{{ k }}" aria-pressed="{{ 'true' if THEME == k else 'false' }}"><i class="sw-{{ k }}"></i>{{ lab }}</button>{% endfor %}</div>{% endmacro %}
 {% set QA = quick_actions(me) if me else [] %}
 <body class="theme-{{ THEME }} {% if me %}has-app{% endif %}{% if ptabs %} has-ptabs{% endif %} {% block bodyclass %}{% endblock %}">

@@ -48,4 +48,5 @@
 {% if me.role == 'fournisseur' and not me.verified %}<div class="card alert"><b>{{ _("Entreprise en attente de vérification") }}</b><span class="muted">{{ _("Envoyez votre RCCM et l'adresse de votre dépôt au support. Vos produits seront proposés aux chantiers une fois vérifiés.") }}</span></div>{% endif %}
 {% if me.role == 'inspecteur' and not me.verified %}<div class="card alert"><b>{{ _("Profil en attente de vérification") }}</b><span class="muted">{{ _("Envoyez vos diplômes et références au support. Votre profil sera proposé aux propriétaires une fois vérifié.") }}</span></div>{% endif %}
 <div class="card"><b>{{ _("Installer l'application") }}</b><span class="muted">{{ _("Sur Android : menu ⋮ du navigateur, « Installer l'application ». Sur iPhone : bouton Partager de Safari, « Sur l'écran d'accueil ». ChantierVrai s'ouvre alors comme une application, en plein écran.") }}</span></div>
+<form method="post" action="{{ url_for('logout') }}" class="acct-out">{{ '' }}<input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn ghost" type="submit">{{ _("Déconnexion") }}</button></form>
 {% endblock %}

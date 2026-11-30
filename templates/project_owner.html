@@ -332,10 +332,11 @@
 <label class="px-search">{{ icon('search') }}<input type="search" placeholder="{{ _("Chercher une fonction") }}" aria-label="{{ _("Chercher une fonction") }}" data-px-q></label>
 {% for g in fn_groups %}
 <section class="px-grp{% if g.hidden %} px-hidden{% endif %}" data-px-grp>
-{% if g.hidden %}<div class="px-off-h"><h2>{{ _("Fonctions éteintes") }} · {{ g['items']|length }}</h2><a href="{{ url_for('account_features', next=request.full_path) }}">{{ _("Les rallumer") }}</a></div>
-<p class="px-off-p">{{ _("Elles restent utilisables : touchez-en une pour l'ouvrir. Rallumez-les pour les ranger avec les autres.") }}</p>
+{% if g.hidden %}<details class="px-fold" data-px-fold><summary class="px-off-h"><h2>{{ _("Fonctions éteintes") }} · {{ g['items']|length }}</h2><span class="px-fold-ch" aria-hidden="true">{{ fni('chev') }}</span></summary>
+<p class="px-off-p">{{ _("Elles restent utilisables : touchez-en une pour l'ouvrir. Rallumez-les pour les ranger avec les autres.") }} <a href="{{ url_for('account_features', next=request.full_path) }}">{{ _("Les rallumer") }}</a></p>
 {% else %}<h2>{{ g.title }}</h2>{% endif %}
 <div class="px-list">{% for it in g['items'] %}<a class="px-it" href="{{ it.url }}" data-px-it data-n="{{ (it.label ~ ' ' ~ it.desc)|lower }}"><span class="px-ic">{{ fni(it.ic) }}</span><span class="px-tx"><b>{{ it.label }}</b><span>{{ it.desc }}</span></span>{% if g.hidden %}<em class="px-tag">{{ _("Éteinte") }}</em>{% endif %}<span class="px-ch">{{ fni('chev') }}</span></a>{% endfor %}</div>
+{% if g.hidden %}</details>{% endif %}
 </section>
 {% endfor %}
 <p class="px-empty muted" hidden data-px-empty>{{ _("Aucune fonction ne correspond.") }}</p>

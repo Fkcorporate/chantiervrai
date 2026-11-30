@@ -39,14 +39,16 @@
 <span class="greet-txt"><span class="greet-date">{{ greeting }} · {{ today_label }}</span><p class="greet-hello">{{ me.name }}</p></span>
 </div>
 {% endif %}
-{% if me.role == 'proprio' and cards %}
-<nav class="stories home-stories" aria-label="{{ _("Vos chantiers") }}">
-{% for p, s, pred in cards %}{% set cov = covers.get(p.id) %}{% set dcl = s.steps|selectattr('status', 'equalto', 'declare')|list %}
-<a class="story {{ 'decl' if dcl else ('done' if cov else '') }}" href="{{ url_for('project', project_id=p.id) }}"><i>{% if cov %}<b style="background-image:url('{{ url_for('proof_thumb', proof_id=cov) }}')"></b>{% else %}<b></b>{% endif %}</i><span>{{ p.name|truncate(18, true, '…') }}</span>{% if dcl %}<em>{{ _("à valider") }}</em>{% endif %}</a>
-{% endfor %}
-<a class="story" href="{{ url_for('plots_page') }}"><i><b class="story-ico">{{ icon('land') }}</b></i><span>{{ _("Terrains") }}</span></a>
-<a class="story" href="{{ url_for('new_project') }}"><i><b class="story-ico">＋</b></i><span>{{ _("Nouveau") }}</span></a>
-</nav>
+{% if me.role == 'proprio' %}{% set ns = namespace(n=0) %}
+<div class="decide-list">
+{% for p, s, pred in cards %}{% for st in s.steps if st.status == 'declare' %}{% set ns.n = ns.n + 1 %}
+<a class="decide-card" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
+<span class="decide-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></span>
+<span class="decide-txt"><span class="decide-kicker">{{ _("Votre décision") }}</span><b>{{ _("%(name)s terminée", name=st.name) }}</b><span class="muted">{{ p.name }}</span></span>
+<span class="decide-amt">{{ compact(st.amount) }}<small>FCFA</small></span>
+</a>
+{% endfor %}{% endfor %}
+</div>
 {% endif %}
 {% if portfolio %}
 <section class="band" aria-label="{{ _("Résumé de vos chantiers") }}">
@@ -84,17 +86,6 @@
 <span class="decide-amt">{{ compact(c.amount) }}<small>FCFA</small></span>
 </a>
 {% endif %}{% endif %}{% endfor %}
-</div>
-{% endif %}
-{% if me.role == 'proprio' %}{% set ns = namespace(n=0) %}
-<div class="decide-list">
-{% for p, s, pred in cards %}{% for st in s.steps if st.status == 'declare' %}{% set ns.n = ns.n + 1 %}
-<a class="decide-card" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
-<span class="decide-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></span>
-<span class="decide-txt"><span class="decide-kicker">{{ _("Votre décision") }}</span><b>{{ _("%(name)s terminée", name=st.name) }}</b><span class="muted">{{ p.name }}</span></span>
-<span class="decide-amt">{{ compact(st.amount) }}<small>FCFA</small></span>
-</a>
-{% endfor %}{% endfor %}
 </div>
 {% endif %}
 {% if not (pro and not cards) %}<h1 class="section-title" id="chantiers">{{ _("Vos chantiers") if me.role == 'proprio' else _("Mes chantiers") }}</h1>
@@ -140,7 +131,7 @@
 {% if me.role in ('proprio', 'pro') and not pro %}
 <a class="card land-cta" href="{{ url_for('plots_page') }}">
 <span class="land-cta-ic" aria-hidden="true">{{ icon('land') }}</span>
-<span><b>{{ _("Vous achetez un terrain ?") }}</b><span class="muted">{{ _("Placez-le sur la carte satellite : alerte si quelqu'un d'autre a déclaré le même ACD ou les mêmes bornes, et pièces officielles à demander.") }}</span></span>
+<span><b>{{ _("Vous achetez un terrain ?") }}</b><span class="muted">{{ _("Vérifiez-le sur la carte satellite avant de payer.") }}</span></span>
 <span class="land-cta-go" aria-hidden="true">→</span>
 </a>
 {% endif %}

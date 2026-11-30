@@ -57,7 +57,10 @@
 {% if st.auto_validated %}<div class="card"><span class="tag amber">{{ _("Validée automatiquement faute de réponse du propriétaire") }}</span></div>{% endif %}
 
 {% if decide_first %}{{ verif_block }}{% endif %}
-<h2 id="controles">{{ _("Contrôles techniques") }}</h2>
+{% set checks_off = not checks and (st.status in ('paye', 'versement') or role not in ('chef', 'owner', 'inspecteur', 'admin')) %}
+{% if not checks_off %}<h2 id="controles">{{ _("Contrôles techniques") }}</h2>
+{% if not checks %}<p class="muted step-nocheck">{{ _("Aucun contrôle prévu pour cette étape.") }}</p>{% endif %}
+{% endif %}
 {% set missing = checks|selectattr('required')|rejectattr('status', 'equalto', 'conforme')|list %}
 {% if missing and st.status not in ('paye', 'versement') %}<div class="card alert"><b>{{ _("Paiement bloqué tant que les contrôles obligatoires ne sont pas conformes") }}</b><span class="muted">{{ missing|length }} {{ pl(missing|length, "contrôle(s) à faire par un contrôleur habilité.") }}{% if not controllers %} {{ _("Aucun contrôleur sur ce chantier : réservez un inspecteur ou ajoutez votre bureau de contrôle dans le dossier.") }}{% endif %}</span>
 {% if st.status == 'declare' and is_main_owner and p.kind != 'public' and not finance %}
@@ -93,9 +96,10 @@
 {% endif %}
 </div>
 {% endfor %}
-<div class="row noprint" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
+{% if not checks_off %}<div class="row noprint" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
 {% if role in ('chef', 'owner') and st.status not in ('paye', 'versement') %}<form method="post" action="{{ url_for('step_checks_action', project_id=p.id, step_id=st.id) }}">{{ csrf() }}<button class="btn ghost small" name="action" value="demander">{{ _("Demander le contrôle") }}</button></form>{% endif %}
 </div>
+{% endif %}
 {% if role in ('owner', 'inspecteur', 'admin') and st.status not in ('paye', 'versement') %}
 <details class="card"><summary><b>{{ _("Ajouter un contrôle") }}</b></summary>
 <form method="post" action="{{ url_for('step_checks_action', project_id=p.id, step_id=st.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="action" value="add">
