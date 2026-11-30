@@ -439,3 +439,27 @@ document.addEventListener('click', function (e) {
     empty.hidden = !words.length || shown > 0;
   });
 })();
+
+/* Téléphone : les tableaux deviennent des fiches lisibles (une ligne = une carte, chaque valeur avec son titre),
+   et les liens « ← … » en double avec le bouton retour de la barre du haut sont masqués. */
+(function () {
+  var main = document.querySelector('main');
+  if (!main) return;
+  main.querySelectorAll('table').forEach(function (t) {
+    if (t.classList.contains('no-cards') || t.closest('.no-cards, .dk-only, .dk-card')) return;
+    var heads = [].map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    if (heads.length < 3) return;
+    t.classList.add('rt');
+    t.querySelectorAll('tbody tr').forEach(function (tr) {
+      [].forEach.call(tr.children, function (td, i) {
+        if (td.hasAttribute('colspan')) { td.classList.add('rt-full'); return; }
+        if (heads[i]) td.setAttribute('data-label', heads[i]);
+      });
+    });
+  });
+  if (document.querySelector('.appbar .ab-back')) {
+    [].slice.call(main.children, 0, 4).forEach(function (el) {
+      if (el.tagName === 'A' && /^\s*←/.test(el.textContent)) el.classList.add('dup-back');
+    });
+  }
+})();

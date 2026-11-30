@@ -84,8 +84,8 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
     padding:12px 18px calc(12px + env(safe-area-inset-bottom));
     background:rgba(245,243,238,.94);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);
     box-shadow:0 -1px 0 rgba(27,31,29,.08)}
-  body.np-flow.theme-blanc .np-nav{background:rgba(255,255,255,.94)}
-  body.np-flow.theme-nuit .np-nav{background:rgba(7,15,11,.94);box-shadow:0 -1px 0 rgba(255,255,255,.08)}
+  body.np-flow.theme-blanc #np.wizard .np-nav{background:rgba(255,255,255,.94)}
+  body.np-flow.theme-nuit #np.wizard .np-nav{background:rgba(7,15,11,.94);box-shadow:0 -1px 0 rgba(255,255,255,.08)}
   body.np-flow .np-nav .btn{min-height:54px;border-radius:16px;font-size:16px}
   body.np-flow .np-err:empty{display:none}
   body.np-flow .np-err{flex-basis:100%;order:-1;margin:0 0 4px}
@@ -107,5 +107,48 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
   body.np-flow .np-step .card>.row:first-child{flex-direction:column;align-items:flex-start;gap:2px}
   /* Type et niveaux côte à côte : le formulaire est deux fois moins long */
   body.np-flow .grid3{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  body.np-flow .grid3>label:nth-child(3){grid-column:1 / -1}
+  body.np-flow .grid3>label:first-child{grid-column:1 / -1}
 }
+
+/* Création : 4 étapes (Où, Le projet, Étapes, Les règles) */
+.np-steps{grid-template-columns:repeat(4,1fr)}
+
+/* ---------- Apparence « Blanc » : la barre du haut reste transparente sur la photo du chantier ---------- */
+@media (max-width:999px){
+  body.theme-blanc.top-photo .appbar:not(.scrolled){background:transparent}
+  body.theme-blanc.top-photo .appbar.scrolled{background:rgba(255,255,255,.94)}
+}
+/* ---------- Apparence « Nuit » : les liens verts ne déteignent plus sur la photo et les chiffres clés ---------- */
+body.theme-nuit .fp-hero-chip{color:#fff}
+body.theme-nuit .fp-answers a{color:#ECE8DD}
+body.theme-nuit .fp-answers a small{color:#A9B4AD}
+body.theme-nuit .fp-answers a.todo b{color:#F0A27A}
+
+/* ---------- Téléphone : tableaux en fiches, en-têtes qui respirent ---------- */
+@media (max-width:999px){
+  main .dup-back{display:none}
+  /* Titre de page et ses boutons : le titre garde toute la largeur */
+  main>.row:has(>h1){flex-wrap:wrap;row-gap:10px}
+  main>.row:has(>h1)>h1{flex:1 1 100%}
+}
+@media (max-width:640px){
+  .card.table-wrap table.rt{min-width:0}
+  table.rt,table.rt tbody,table.rt tr{display:block;width:100%}
+  table.rt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  table.rt tr{padding:14px 0;border-bottom:1px solid var(--t-bd-ece8df,#ECE8DF)}
+  table.rt tr:last-child{border-bottom:0}
+  table.rt td{display:block;padding:4px 0!important;border:0!important;background:none;
+    text-align:right!important;white-space:normal!important;font-size:14px;min-height:0;overflow:hidden}
+  table.rt td::before{content:attr(data-label);float:left;max-width:46%;margin-right:14px;text-align:left;font-size:12.5px;font-weight:500;
+    line-height:1.7;color:var(--t-fg-6b726e,#6B726E);letter-spacing:.01em}
+  table.rt td>*{vertical-align:middle}
+  table.rt td:first-child{font-size:15.5px;font-weight:650;text-align:left!important;padding-bottom:6px!important}
+  table.rt td:first-child::before{display:none}
+  table.rt td:empty,table.rt td.rt-full:empty{display:none}
+  table.rt td.rt-full{display:block;text-align:left!important}
+  table.rt td.rt-full::before{display:none}
+  table.rt td>div{text-align:right}
+  table.rt td .tag,table.rt td .pill{margin-left:6px}
+}
+/* Blanc : les boutons secondaires (Corriger, Refuser) restent clairs et lisibles */
+body.theme-blanc .dv-acts .btn.soft,body.theme-blanc .dv-no>summary.btn{background:#F1F1EF;color:#111A15}

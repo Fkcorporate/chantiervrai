@@ -146,8 +146,8 @@ body.theme-blanc .eyebrow,body.theme-blanc .fp-day{color:#8A6A2E}
 body.theme-blanc .fp-money{background:#0B0F0D;box-shadow:0 30px 60px -30px rgba(0,0,0,.45)}
 body.theme-blanc .fp-money .eyebrow{color:#C9A46A}
 body.theme-blanc .story i b{box-shadow:0 1px 3px rgba(0,0,0,.08)}
-body.theme-blanc .btn:not(.ghost):not(.orange){background:#0B0F0D}
-body.theme-blanc .btn:not(.ghost):not(.orange):hover:not(:disabled){background:#1E2622}
+body.theme-blanc .btn:not(.ghost):not(.orange):not(.soft){background:#0B0F0D}
+body.theme-blanc .btn:not(.ghost):not(.orange):not(.soft):hover:not(:disabled){background:#1E2622}
 @media (min-width:1000px){
   body.theme-blanc.has-app nav.top a.on{background:#0B0F0D}
 }
