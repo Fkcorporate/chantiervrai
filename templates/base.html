@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="ChantierVrai">
 <link rel="preload" href="{{ url_for('static', filename='fonts/InterDisplay-ExtraBold.woff') }}" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{{ asset('style.css') }}">
+<link rel="stylesheet" href="{{ asset('theme-tokens.css') }}">
 <link rel="stylesheet" href="{{ asset('themes-night.css') }}">
 <link rel="stylesheet" href="{{ asset('themes.css') }}">
 <link rel="stylesheet" href="{{ asset('desktop.css') }}" media="(min-width: 1100px)">
@@ -196,6 +197,11 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('{{ url_for
       var t = b.dataset.theme;
       document.body.classList.add('theme-ready');
       document.body.className = document.body.className.replace(/\btheme-\w+/, 'theme-' + t);
+      /* Accueil : la version sombre suit le thème (Ivoire et Nuit), pas Blanc ; uniquement sur téléphone comme au chargement */
+      if (document.body.classList.contains('home-dark-ok')) {
+        var dark = t !== 'blanc' && !(window.matchMedia && matchMedia('(min-width: 1100px)').matches);
+        document.body.classList.toggle('night', dark); document.body.classList.toggle('top-dark', dark);
+      }
       document.cookie = 'cv_theme=' + t + '; Max-Age=31536000; Path=/; SameSite=Lax';
       document.querySelectorAll('[data-theme]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.theme === t ? 'true' : 'false'); });
       var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', COLORS[t]);

@@ -10,7 +10,8 @@
 <ol class="np-steps" aria-label="{{ _("Étapes de création") }}">
 <li class="on" data-go="1"><i>1</i><span>{{ _("Où") }}</span></li>
 <li data-go="2"><i>2</i><span>{{ _("Le projet") }}</span></li>
-<li data-go="3"><i>3</i><span>{{ _("Les règles") }}</span></li>
+<li data-go="3"><i>3</i><span>{{ _("Étapes") }}</span></li>
+<li data-go="4"><i>4</i><span>{{ _("Les règles") }}</span></li>
 </ol>
 
 <form method="post" id="np" novalidate>
@@ -73,21 +74,28 @@
 </div>
 
 <div class="card stack">
-<b>{{ _("Budget et étapes de paiement") }}</b>
-<span class="muted">{{ _("Chaque étape est payée quand elle est terminée et vérifiée sur photo.") }}</span>
 <div class="np-budget">
 <label>{{ _("Budget total des travaux") }}<span class="money"><input id="budget" inputmode="numeric" placeholder="{{ _("ex.") }} 25 000 000"><em>FCFA</em></span></label>
 <button type="button" class="btn ghost" id="split">{{ _("Proposer les étapes") }}</button>
 </div>
-<div class="np-list" id="steps"></div>
-<button type="button" class="linkish" id="add-step">+ {{ _("Ajouter une étape") }}</button>
-<div class="np-total" id="total" aria-live="polite"></div>
 </div>
 <div class="np-nav"><button type="button" class="btn ghost" data-next="1">{{ _("Retour") }}</button><span class="np-err" id="err-2" role="alert"></span><button type="button" class="btn" data-next="3">{{ _("Continuer") }}</button></div>
 </section>
 
-{# ------------------------------------------------------------ 3. Les règles #}
+{# ------------------------------------------------------------ 3. Les étapes #}
 <section class="np-step" data-step="3">
+<div class="card stack">
+<b>{{ _("Étapes du chantier") }}</b>
+<span class="muted">{{ _("Chaque étape est payée quand elle est terminée et vérifiée sur photo.") }}</span>
+<div class="np-list" id="steps"></div>
+<button type="button" class="linkish" id="add-step">+ {{ _("Ajouter une étape") }}</button>
+<div class="np-total" id="total" aria-live="polite"></div>
+</div>
+<div class="np-nav"><button type="button" class="btn ghost" data-next="2">{{ _("Retour") }}</button><span class="np-err" id="err-3" role="alert"></span><button type="button" class="btn" data-next="4">{{ _("Continuer") }}</button></div>
+</section>
+
+{# ------------------------------------------------------------ 4. Les règles #}
+<section class="np-step" data-step="4">
 <div class="card stack">
 <b>{{ _("Comment vous payez les étapes") }}</b>
 <div class="freq-grid">
@@ -111,7 +119,7 @@
 </div></details>
 
 <div class="card np-recap" id="recap"></div>
-<div class="np-nav"><button type="button" class="btn ghost" data-next="2">{{ _("Retour") }}</button><button class="btn" type="submit">{{ _("Créer le chantier") }}</button></div>
+<div class="np-nav"><button type="button" class="btn ghost" data-next="3">{{ _("Retour") }}</button><button class="btn" type="submit">{{ _("Créer le chantier") }}</button></div>
 </section>
 </form>
 {% endblock %}
@@ -144,7 +152,7 @@
       var k = +l.dataset.go; l.classList.toggle('on', k === n); l.classList.toggle('done', k < n);
     });
     if (n === 1 && map) setTimeout(function () { map.invalidateSize(); }, 50);
-    if (n === 3) recap();
+    if (n === 4) recap();
     window.scrollTo({top: 0, behavior: 'smooth'});
   }
   function check(n) {
@@ -154,11 +162,11 @@
       if (!lat.value || !lng.value) { e1(T.need_place); return false; }
       document.getElementById('err-1').textContent = '';
     }
-    if (n >= 2) {
+    if (n >= 3) {
       var ok = Array.prototype.some.call(document.querySelectorAll('#steps .np-row'), function (r) {
         return r.querySelector('.n').value.trim() && num(r.querySelector('.a').value) > 0; });
-      document.getElementById('err-2').textContent = ok ? '' : T.need_step;
-      if (!ok) { if (cur !== 2) show(2); return false; }
+      document.getElementById('err-3').textContent = ok ? '' : T.need_step;
+      if (!ok) { if (cur !== 3) show(3); return false; }
     }
     return true;
     function e1(m) { document.getElementById('err-1').textContent = m; if (cur !== 1) show(1); }
@@ -169,7 +177,7 @@
   document.querySelectorAll('.np-steps li').forEach(function (l) {
     l.addEventListener('click', function () { var to = +l.dataset.go; if (to < cur || check(to - 1)) show(to); });
   });
-  form.addEventListener('submit', function (ev) { if (!check(2)) ev.preventDefault(); else renumber(); });
+  form.addEventListener('submit', function (ev) { if (!check(3)) ev.preventDefault(); else renumber(); });
 
   /* --- Carte : toucher le terrain, coller un lien, ma position, terrain vérifié --- */
   var map = null, mark = null, circle = null, shape = null;
@@ -276,6 +284,8 @@
   }
   document.getElementById('budget').addEventListener('input', function () { var v = num(this.value); this.value = v ? fmt(v) : ''; total(); });
   document.getElementById('split').addEventListener('click', propose);
+  /* Les étapes proposées s'affichent tout de suite sur leur page */
+  document.getElementById('split').addEventListener('click', function () { if (cur === 2 && check(2)) show(3); });
   document.getElementById('levels').addEventListener('change', function () { if (num(document.getElementById('budget').value)) propose(); });
   document.getElementById('add-step').addEventListener('click', function () { row('', '', '').querySelector('.n').focus(); });
   DEFAULT.forEach(function (s) { row(s[0], s[1], s[2]); });
