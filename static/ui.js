@@ -435,6 +435,7 @@ document.addEventListener('click', function (e) {
       if (g.hasAttribute('data-px-keep')) { g.hidden = words.length > 0; return; }
       g.hidden = words.length ? !g.querySelector('[data-px-it]:not([hidden])') : false;
     });
+    box.querySelectorAll('[data-px-fold]').forEach(function (d) { if (words.length) { if (!d.open) { d.open = true; d.dataset.auto = '1'; } } else if (d.dataset.auto) { d.open = false; delete d.dataset.auto; } });
     empty.hidden = !words.length || shown > 0;
   });
 })();

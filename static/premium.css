@@ -1,0 +1,111 @@
+/* ChantierVrai — finitions « haut de gamme »
+   Chargé en dernier : corrige la sensation au toucher, la lisibilité des chiffres et quelques défauts d'écran.
+   Rien ici ne change la structure des pages ; on peut retirer ce fichier sans rien casser. */
+
+/* ---------- Typographie : chiffres alignés, titres équilibrés ---------- */
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+.big,.band-big,.band-stats b,.decide-amt,.dec-amount,.pcard-prog b,.dk-num,.dk-table td,.pill,.tag,.tab-badge,
+.ab-dot,.kpi,.dk-kpi,td,.feed-when,.v-txt span{font-variant-numeric:tabular-nums}
+h1,h2,.pcard-name,.decide-txt b{text-wrap:balance}
+p,.muted,.px-tx span{text-wrap:pretty}
+
+/* ---------- Sensation au toucher : chaque élément cliquable répond ---------- */
+a.card,a.pcard,a.decide-card,a.px-it,a.feed-item,a.qs-item,.verif summary,.btn,.tabs a,.bottombar a,.bb-plus,.ab-btn,.dk-btn,.sheet-grid a{
+  transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .18s ease,box-shadow .18s ease,opacity .18s ease}
+@media (hover:none){
+  a.card:active,a.pcard:active,a.decide-card:active,a.px-it:active,a.feed-item:active,a.qs-item:active,.sheet-grid a:active{transform:scale(.985)}
+  .btn:active:not(:disabled),.bb-plus:active,.ab-btn:active{transform:scale(.96)}
+  .tabs a:active,.bottombar a:active{opacity:.7}
+}
+@media (hover:hover){
+  a.pcard:hover,a.decide-card:hover{transform:translateY(-2px)}
+}
+
+/* ---------- Accessibilité clavier : un anneau net, jamais à la souris ---------- */
+:focus{outline:none}
+:focus-visible{outline:2.5px solid #C9A25A;outline-offset:3px;border-radius:12px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:0;border-color:#0F6E45;box-shadow:0 0 0 4px rgba(15,110,69,.14)}
+body.theme-nuit input:focus-visible,body.theme-nuit textarea:focus-visible,body.theme-nuit select:focus-visible{border-color:#C9A25A;box-shadow:0 0 0 4px rgba(201,162,90,.18)}
+
+/* ---------- Défilement doux, respect du « moins d'animations » ---------- */
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+
+/* ---------- Téléphone : une seule porte de sortie, un seul retour ---------- */
+@media (max-width:999px){
+  /* Déconnexion : dans le menu (Plus) et le compte, pas en bas de chaque page */
+  body.has-app main .logout{display:none!important}
+  /* Le bouton retour de la barre du haut suffit ; le lien « ← chantier » en double disparaît */
+  body.has-app main .backlink{display:none}
+  /* Le contenu ne passe plus sous la barre flottante */
+  body.has-app main{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+  /* Cibles tactiles : au moins 44 px partout */
+  .btn.small{min-height:44px}
+  .verif summary{min-height:56px}
+}
+
+/* ---------- Page « Plus » : fonctions éteintes repliées ---------- */
+.px-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.px-fold>summary::-webkit-details-marker{display:none}
+.px-fold-ch{display:inline-flex;transition:transform .2s ease;opacity:.6}
+.px-fold-ch svg{width:18px;height:18px}
+.px-fold[open] .px-fold-ch{transform:rotate(90deg)}
+.px-off-p a{font-weight:650;color:var(--accent,#0F6E45);white-space:nowrap}
+
+/* ---------- Étape sans contrôle prévu ---------- */
+.step-nocheck{margin:-4px 2px 0}
+
+/* ---------- Ordinateur : le tableau des chantiers ne se coupe plus ---------- */
+@media (max-width:1560px){.dk-table .dk-hide-md{display:none}}
+.dk-card:has(>.dk-table){overflow-x:auto}
+@media (min-width:1100px){.dk-table th,.dk-table td{padding-left:14px;padding-right:14px}}
+
+/* ---------- Compte : la déconnexion vit ici sur téléphone ---------- */
+.acct-out{margin-top:6px}
+@media (min-width:1000px){.acct-out{display:none}}
+
+/* ---------- Barre du bas : opaque, nette, jamais de texte qui transparaît ---------- */
+@media (max-width:999px){
+  body.night .bottombar{background:#0E1D16;border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .bottombar,.tabs{box-shadow:0 18px 40px -12px rgba(5,14,10,.55),0 0 0 1px rgba(255,255,255,.04)}
+  body.theme-blanc .bottombar,body.theme-blanc .tabs{box-shadow:0 18px 40px -12px rgba(5,14,10,.35)}
+}
+
+/* ---------- Création d'un chantier : un parcours concentré ---------- */
+@media (max-width:999px){
+  /* Pas de menu pendant la création : on avance ou on revient, c'est tout */
+  body.np-flow .bottombar{display:none}
+  body.np-flow main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  /* Le bouton Continuer reste toujours sous le pouce */
+  body.np-flow #np.wizard .np-nav{position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;
+    padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+    background:rgba(245,243,238,.94);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);
+    box-shadow:0 -1px 0 rgba(27,31,29,.08)}
+  body.np-flow.theme-blanc .np-nav{background:rgba(255,255,255,.94)}
+  body.np-flow.theme-nuit .np-nav{background:rgba(7,15,11,.94);box-shadow:0 -1px 0 rgba(255,255,255,.08)}
+  body.np-flow .np-nav .btn{min-height:54px;border-radius:16px;font-size:16px}
+  body.np-flow .np-err:empty{display:none}
+  body.np-flow .np-err{flex-basis:100%;order:-1;margin:0 0 4px}
+  /* Étapes compactes : seule l'étape en cours affiche son nom */
+  body.np-flow .np-steps{display:flex;gap:8px}
+  body.np-flow .np-steps li{flex:0 0 auto;padding:6px;border-radius:999px}
+  body.np-flow .np-steps li span{display:none}
+  body.np-flow .np-steps li.on{flex:1;padding:6px 14px 6px 6px}
+  body.np-flow .np-steps li.on span{display:inline;font-size:14px}
+}
+  /* Choix du terrain : le badge passe sous le nom, le nom tient sur une ligne */
+@media (max-width:640px){
+  body.np-flow .pick{display:grid!important;grid-template-columns:auto 1fr;column-gap:12px;row-gap:6px;padding:14px 16px;border-radius:16px}
+  body.np-flow .pick input{grid-row:1 / span 2;align-self:center;width:20px;height:20px}
+  body.np-flow .pick .tag{grid-column:2;justify-self:start}
+}
+@media (max-width:640px){
+  /* Titre et consigne de la carte l'un sous l'autre, au lieu d'être serrés côte à côte */
+  body.np-flow .np-step .card>.row:first-child{flex-direction:column;align-items:flex-start;gap:2px}
+  /* Type et niveaux côte à côte : le formulaire est deux fois moins long */
+  body.np-flow .grid3{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  body.np-flow .grid3>label:nth-child(3){grid-column:1 / -1}
+}
