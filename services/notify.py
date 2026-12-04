@@ -7,14 +7,11 @@ WhatsApp et SMS via Twilio :
     TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN
     TWILIO_SMS_FROM        (ex. +15005550006)
     TWILIO_WHATSAPP_FROM   (ex. +14155238886, numero WhatsApp Business valide)
-E-mail via SMTP :
-    SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASSWORD, SMTP_FROM
+E-mail : voir services/mailer.py (Brevo, Resend ou SMTP ; expéditeur MAIL_FROM).
 Indicatif ajoute aux numeros locaux : DEFAULT_COUNTRY_CODE (225 par defaut).
 """
-import smtplib
-from email.message import EmailMessage
-
 from . import env, http_json
+from . import mailer as MAIL
 from .payments import split_phone
 
 
@@ -30,7 +27,7 @@ def configured(channel):
         base = env("TWILIO_ACCOUNT_SID") and env("TWILIO_AUTH_TOKEN")
         return bool(base and env("TWILIO_SMS_FROM" if channel == "sms" else "TWILIO_WHATSAPP_FROM"))
     if channel == "email":
-        return bool(env("SMTP_HOST") and env("SMTP_FROM"))
+        return MAIL.configured()
     return False
 
 
@@ -59,20 +56,16 @@ def send(channel, user, title, body, link=None):
     if channel == "email":
         if not user["email"]:
             return "echec", "Pas d'e-mail"
-        if not configured("email"):
-            return "simule", f"À {user['email']} (SMTP non configuré)"
-        msg = EmailMessage()
-        msg["Subject"], msg["From"], msg["To"] = f"ChantierVrai – {title}", env("SMTP_FROM"), user["email"]
-        msg.set_content(text)
-        try:
-            with smtplib.SMTP(env("SMTP_HOST"), int(env("SMTP_PORT", "587")), timeout=20) as s:
-                s.starttls()
-                if env("SMTP_USER"):
-                    s.login(env("SMTP_USER"), env("SMTP_PASSWORD"))
-                s.send_message(msg)
-            return "envoye", ""
-        except Exception as e:
-            return "echec", str(e)[:200]
+        get = lambda k: (user[k] if k in user.keys() else None)
+        lang = get("lang") or "fr"
+        reset = title in ("Réinitialisation du mot de passe", "Password reset")
+        if reset:
+            label = "Choose a new password" if lang == "en" else "Choisir un nouveau mot de passe"
+        else:
+            label = "Open in ChantierVrai" if lang == "en" else "Ouvrir dans ChantierVrai"
+        hello = (f"Hello {get('name')}," if lang == "en" else f"Bonjour {get('name')},") if get("name") else ""
+        txt, html_doc = MAIL.render(title, (hello + "\n\n" if hello else "") + body, label if link else None, link, lang=lang)
+        return MAIL.send(user["email"], f"ChantierVrai – {title}", txt, html_doc)
     return "echec", "Canal inconnu"
 
 
