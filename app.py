@@ -17,6 +17,7 @@ import re
 import secrets
 import shutil
 import sqlite3
+import sys
 import time
 import unicodedata
 from decimal import ROUND_HALF_UP, Decimal
@@ -2592,6 +2593,7 @@ def reset_password(token):
             db.execute("DELETE FROM login_attempts WHERE key = ?", ("e:" + user["email"],))
             db.commit()
             session.clear()
+            ENT.security_alert(user, "password")
             flash(_('Mot de passe changé. Toutes les autres sessions sont déconnectées. Connectez-vous.'), "ok")
             return redirect(url_for("login"))
     return render_template("reset.html")
@@ -2655,6 +2657,7 @@ def security():
                 db.commit()
                 start_session(db.execute("SELECT * FROM users WHERE id = ?", (me["id"],)).fetchone())
                 flash(_('Mot de passe changé. Vos autres appareils sont déconnectés.'), "ok")
+                ENT.security_alert(me, "password")
         elif action == "totp_start":
             session["totp_setup"] = SEC.new_secret()
         elif action == "totp_confirm":
@@ -2668,6 +2671,7 @@ def security():
                 db.commit()
                 session.pop("totp_setup", None)
                 flash(_('Double authentification activée.'), "ok")
+                ENT.security_alert(me, "totp_on")
             else:
                 flash(_("Code incorrect. Vérifiez que l'heure du téléphone est réglée automatiquement, et que le compte ajouté est bien « ChantierVrai » avec la clé affichée ici."), "error")
         elif action == "totp_off":
@@ -2676,6 +2680,7 @@ def security():
                            (me["id"],))
                 db.commit()
                 flash(_('Double authentification désactivée.'), "ok")
+                ENT.security_alert(me, "totp_off")
             else:
                 flash(_('Mot de passe incorrect.'), "error")
         elif action == "logout_all":
@@ -3857,11 +3862,20 @@ def manage_members(project_id):
         if not ok_ctrl:
             flash(_("Aucun compte vérifié de ce métier avec cet e-mail. Le bureau de contrôle ou l'ingénieur crée un compte « Professionnel du BTP » (ou « Inspecteur indépendant ») et attend la vérification de ses qualifications."), "error")
             return back
+    elif u is None:
+        # Pas encore de compte : on l'invite par e-mail, le compte se crée avec cette adresse et le rôle s'applique seul
+        if "@" not in email or "." not in email.split("@")[-1]:
+            flash(_("Adresse e-mail invalide."), "error")
+            return back
+        ENT.invite_project_member(p, email, mrole, me)
+        flash(_("Invitation envoyée à %(e)s : il crée son compte depuis l'e-mail et rejoint le chantier comme %(role)s.",
+                e=email, role=_(MEMBER_ROLES[mrole])), "ok")
+        return back
     elif mrole in ("coproprio", "finance"):
-        if u is None or u["role"] != "proprio":
+        if u["role"] != "proprio":
             flash(_("Aucun compte « Propriétaire » avec cet e-mail. Demandez-lui d'en créer un, puis réessayez."), "error")
             return back
-    elif u is None or u["role"] != "pro":
+    elif u["role"] != "pro":
         flash(_("Aucun compte « Professionnel du BTP » avec cet e-mail. Demandez-lui d'en créer un, puis réessayez."), "error")
         return back
     if u["id"] in (p["owner_id"], p["chef_id"]):
@@ -13651,6 +13665,10 @@ def too_large(_e):
     flash(_('Fichier trop lourd (120 Mo maximum).'), "error")
     return redirect(local_url(request.referrer))
 
+
+# Entreprises, sous-traitants, sécurité, audit, e-mails, connexion Microsoft/Google : module à part
+import entreprise as ENT  # noqa: E402
+ENT.init(sys.modules[__name__])
 
 init_db()
 

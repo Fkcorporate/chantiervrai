@@ -89,6 +89,14 @@ La fraude la plus courante, ce sont les matériaux surfacturés ou jamais livré
 - **Points d'accès** `GET /api/ext/v1/chantiers[/<id>[/etapes|preuves|paiements|stock|avancement|anomalies]]` et `POST /api/ext/v1/chantiers/<id>/quantites-prevues` (import depuis un logiciel de devis ou de métré). En-tête `Authorization: Bearer cvk_…`. Documentation publique sur `/api/docs`.
 - **Webhooks** : POST JSON vers une adresse https publique (les adresses internes sont refusées), signé HMAC-SHA256 avec horodatage (`X-ChantierVrai-Signature`, `X-ChantierVrai-Timestamp`). Événements : `etape.declaree`, `etape.payee`, `preuve.verifiee`, `preuve.refusee`, `controle.resultat`, `anomalie`, `commande.receptionnee`, `quantite.validee`. L'envoi se fait juste après l'action ; en cas d'échec, il est retenté 6 fois, de 1 min à 12 h, par la tâche `relancer`. Après 30 échecs de suite, le webhook est mis en pause. Un bouton « Tester » et le journal des derniers envois aident à brancher le logiciel.
 
+### Entreprises et grands comptes (module `entreprise.py`)
+- **Compte entreprise à plusieurs utilisateurs** (menu « Entreprise ») : administrateur, direction (tous les chantiers), conducteur de travaux (chantiers confiés), lecture seule. Invitation par e-mail ; si la personne n'a pas de compte, il se crée depuis l'e-mail et l'invitation s'applique seule. Tableau de bord : budget, payé sur preuves, étapes à valider, effectifs du jour, points de sécurité ouverts.
+- **Lots et sous-traitants** par chantier : entreprise, montant, réglé, avancement, période ; le sous-traitant est invité par e-mail, suit le chantier et pointe son équipe. Lot terminé : maître d'ouvrage prévenu.
+- **Sécurité et pointage** : effectifs par entreprise et par jour (14 jours en graphique), accidents, presque-accidents, situations dangereuses, EPI manquants, causeries, visites ; compteur de jours sans accident ; un accident ou un fait grave alerte aussitôt la direction et le maître d'ouvrage.
+- **Journal d'audit** : toute action qui modifie quelque chose, les connexions et les connexions refusées (qui, quoi, quand, IP), filtrable et exportable en CSV ; par entreprise (administration, direction) et complet pour l'équipe ChantierVrai.
+- **Connexion Microsoft 365 / Google Workspace** (OpenID Connect) : bouton sur la page de connexion dès que les variables sont présentes ; la double authentification ChantierVrai reste exigée pour ceux qui l'ont activée.
+- **E-mails** (`services/mailer.py`) : un modèle HTML aux couleurs de ChantierVrai pour la bienvenue (avec confirmation d'adresse), les invitations, les alertes de sécurité (mot de passe changé, double authentification), le mot de passe oublié et toutes les notifications importantes. Console : Administration → E-mails (bouton « Envoyer le test », derniers envois et échecs).
+
 ### Grands chantiers
 - **Carte de tous les chantiers**, couleur selon le retard prévu.
 - **Prédiction des retards** : rythme réel mesuré sur les étapes terminées, appliqué à ce qui reste, plus les signaux d'arrêt (silence, preuves refusées, inspection non conforme). Fiabilité indiquée.
@@ -290,7 +298,8 @@ Le schéma est créé automatiquement. Les sauvegardes utilisent alors `pg_dump`
 | Adresse publique (liens dans les messages, retours de paiement) | `PUBLIC_URL=https://votre-domaine` | liens absents des messages |
 | Paiement séquestre CinetPay | `CINETPAY_APIKEY`, `CINETPAY_SITE_ID`, `CINETPAY_TRANSFER_PASSWORD` | simulation, aucun argent réel |
 | WhatsApp et SMS (Twilio) | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, `TWILIO_SMS_FROM` | messages enregistrés « simulé » |
-| E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | idem |
+| E-mail | `BREVO_API_KEY` (recommandé sur Render gratuit) ou `RESEND_API_KEY` ou `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` ; expéditeur `MAIL_FROM` (défaut contact@egalyx.com), `MAIL_FROM_NAME`, `MAIL_REPLY_TO` | idem |
+| Connexion Microsoft / Google | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT` ; `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | bouton masqué |
 | Indicatif des numéros locaux | `DEFAULT_COUNTRY_CODE` (225) | |
 | IA de vision | `ANTHROPIC_API_KEY`, `AI_MODEL` (facultatif) | contrôles locaux seulement, factures à saisir |
 | Satellite (Copernicus Data Space, gratuit) | `SH_CLIENT_ID`, `SH_CLIENT_SECRET` (+ `SH_BASE`, `SH_TOKEN_URL` pour Sentinel Hub commercial) | images ajoutées à la main |
@@ -379,6 +388,7 @@ python3 test_avance.py                 # fiche et parcelle, profils, maquette IF
 python3 test_ia.py                     # entrepreneurs vérifiés et avis, assistant IA, lecture des plans
 python3 test_terrain.py                # zones, visites 360°, quantités installées, rapport, clés d'API, webhooks
 python3 test_equipe.py                 # accès équipe : rôles, sections visibles, 2FA obligatoire, journal
+python3 test_entreprise.py             # entreprise, invitations, lots, sécurité, audit, e-mails, connexion Microsoft/Google
 python3 test_paiements.py              # paiement suivi sans toucher l'argent, interrupteur du séquestre
 python3 test_abonnements.py            # essai, offres, factures, renouvellement, relances, suspension
 python3 test_demarrage.py              # liste « Bien démarrer », invitation WhatsApp, fonctions avancées

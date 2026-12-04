@@ -10,7 +10,7 @@ for f in glob.glob(os.path.join(ROOT, "templates", "*.html")):
         ids.add(ast.literal_eval(m.group(1)))
     for m in re.finditer(r'\bpl\([^,()]*(?:\([^()]*\)[^,()]*)*,\s*("(?:[^"\\]|\\.)*")', txt):   # {{ pl(n, "texte(s)") }}
         ids.add(ast.literal_eval(m.group(1)))
-for f in [os.path.join(ROOT, "app.py")] + glob.glob(os.path.join(ROOT, "services", "*.py")):
+for f in [os.path.join(ROOT, "app.py"), os.path.join(ROOT, "entreprise.py")] + glob.glob(os.path.join(ROOT, "services", "*.py")):
     for n in ast.walk(ast.parse(open(f, encoding="utf-8").read())):
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("_", "L") and n.args \
                 and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
