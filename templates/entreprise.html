@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ org.name if org else _("Espace entreprise") }} · ChantierVrai{% endblock %}
+{% block content %}
+{% if not org %}
+<div class="plots-hero">
+<span class="eyebrow">{{ _("Espace entreprise") }}</span>
+<h1>{{ _("Pilotez tous vos chantiers en équipe") }}</h1>
+<p class="muted">{{ _("Un espace pour votre entreprise : la direction voit tous les chantiers, chaque conducteur de travaux pilote les siens, et tout est tracé.") }}</p>
+</div>
+<div class="org-pitch">
+<div class="card"><b>{{ _("Une équipe, des rôles") }}</b><span class="muted">{{ _("Administrateur, direction, conducteur de travaux, lecture seule. Invitation par e-mail.") }}</span></div>
+<div class="card"><b>{{ _("Lots et sous-traitants") }}</b><span class="muted">{{ _("Chaque entreprise, son montant, son avancement, son équipe pointée.") }}</span></div>
+<div class="card"><b>{{ _("Sécurité et audit") }}</b><span class="muted">{{ _("Incidents, causeries, jours sans accident, journal de toutes les actions.") }}</span></div>
+</div>
+<form method="post" class="card stack org-create">{{ csrf() }}
+<input type="hidden" name="action" value="create">
+<b>{{ _("Créer l'espace de votre entreprise") }}</b>
+<label>{{ _("Nom de l'entreprise") }}<input name="name" required maxlength="150" placeholder="{{ _("Ex. Bâtir Ivoire SARL") }}"></label>
+<div class="grid2">
+<label>{{ _("RCCM (facultatif)") }}<input name="rccm" maxlength="60" placeholder="CI-ABJ-…"></label>
+<label>{{ _("Ville") }}<input name="city" maxlength="80" placeholder="Abidjan"></label>
+</div>
+<label>{{ _("Téléphone") }}<input name="phone" maxlength="40" inputmode="tel"></label>
+{% if mine %}<label class="check"><input type="checkbox" name="attach_all" value="1" checked> <span>{{ _("Rattacher mes %(n)s chantier(s) à l'entreprise", n=mine|length) }}</span></label>{% endif %}
+<button class="btn">{{ _("Créer l'espace entreprise") }}</button>
+<span class="muted small">{{ _("Vous en serez l'administrateur. Vous pourrez inviter votre équipe juste après.") }}</span>
+</form>
+{% else %}
+<div class="plots-hero org-hero">
+<span class="eyebrow">{{ ORG_ROLES[role] }}</span>
+<h1>{{ org.name }}</h1>
+<p class="muted">{% if org.city %}{{ org.city }} · {% endif %}{% if org.rccm %}RCCM {{ org.rccm }} · {% endif %}{{ _("%(n)s membre(s)", n=members|length) }}</p>
+{% if role in ('admin', 'direction') %}<div class="row org-actions"><a class="btn ghost small" href="{{ url_for('org_audit') }}">{{ _("Journal d'audit") }}</a>{% if role == 'admin' %}<a class="btn small" href="#inviter">{{ _("Inviter") }}</a>{% endif %}</div>{% endif %}
+</div>
+
+<div class="buy-kpis org-kpis">
+<div class="card"><span class="muted">{{ _("Chantiers") }}</span><b>{{ kpi.projects }}</b></div>
+<div class="card"><span class="muted">{{ _("Budget suivi") }}</span><b>{{ fcfa(kpi.budget) }}</b><small>FCFA</small></div>
+<div class="card"><span class="muted">{{ _("Payé sur preuves") }}</span><b>{{ fcfa(kpi.paid) }}</b><small>{% if kpi.budget %}{{ (100 * kpi.paid / kpi.budget)|round|int }} %{% else %}FCFA{% endif %}</small></div>
+<div class="card"><span class="muted">{{ _("À valider") }}</span><b>{{ kpi.to_validate }}</b><small>{{ _("étape(s)") }}</small></div>
+<div class="card"><span class="muted">{{ _("Sur les chantiers aujourd'hui") }}</span><b>{{ kpi.workers }}</b><small>{{ _("personne(s) pointée(s)") }}</small></div>
+<div class="card{% if kpi.open_safety %} org-alert{% endif %}"><span class="muted">{{ _("Sécurité") }}</span><b>{{ kpi.open_safety }}</b><small>{{ _("point(s) ouvert(s)") }}</small></div>
+</div>
+
+<section id="chantiers">
+<div class="row sec-h"><h2>{{ _("Chantiers de l'entreprise") }}</h2>{% if role in ('admin', 'direction', 'conducteur') %}<a class="btn ghost small" href="{{ url_for('new_project') }}">+ {{ _("Nouveau chantier") }}</a>{% endif %}</div>
+{% if cards %}
+<div class="card table-wrap"><table class="org-table">
+<thead><tr><th>{{ _("Chantier") }}</th><th>{{ _("Avancement") }}</th><th>{{ _("Budget") }}</th><th>{{ _("Payé") }}</th><th>{{ _("À valider") }}</th><th>{{ _("Aujourd'hui") }}</th><th>{{ _("Sécurité") }}</th><th>{{ _("Dernière photo") }}</th>{% if role == 'admin' %}<th></th>{% endif %}</tr></thead>
+<tbody>
+{% for c in cards %}<tr>
+<td><a href="{{ url_for('project', project_id=c.p.id) }}"><b>{{ c.p.name }}</b></a>{% if c.p.address %}<br><small class="muted">{{ c.p.address }}</small>{% endif %}</td>
+<td><div class="org-prog"><div class="bar"><div style="width:{{ c.pct }}%"></div></div><span>{{ c.pct }} %</span></div></td>
+<td>{{ fcfa(c.budget) }}</td>
+<td>{{ fcfa(c.paid) }}</td>
+<td>{% if c.to_validate %}<span class="tag amber">{{ c.to_validate }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+<td>{{ _("%(n)s pers.", n=c.workers_today) }}</td>
+<td>{% if c.open_safety %}<span class="tag bad">{{ _("%(n)s ouvert(s)", n=c.open_safety) }}</span>{% elif c.had_accident %}<span class="tag green">{{ _("%(n)s j sans accident", n=c.days_safe) }}</span>{% else %}<span class="tag green">{{ _("Aucun accident") }}</span>{% endif %}</td>
+<td>{% if c.last_proof %}{{ dts(c.last_proof) }}{% else %}<span class="muted">{{ _("aucune") }}</span>{% endif %}</td>
+{% if role == 'admin' %}<td><form method="post" onsubmit="return confirm('{{ _("Retirer ce chantier de l'entreprise ? Il reste au propriétaire.") }}')">{{ csrf() }}<input type="hidden" name="action" value="detach"><input type="hidden" name="project_id" value="{{ c.p.id }}"><button class="linkish small">{{ _("Retirer") }}</button></form></td>{% endif %}
+</tr>{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="card muted">{% if role == 'conducteur' %}{{ _("Aucun chantier ne vous est encore confié. L'administrateur vous en attribue depuis cette page.") }}{% else %}{{ _("Aucun chantier pour l'instant. Créez-en un ou rattachez vos chantiers existants.") }}{% endif %}</div>
+{% endif %}
+{% if mine and role == 'admin' %}
+<form method="post" class="card org-attach">{{ csrf() }}<input type="hidden" name="action" value="attach">
+<label>{{ _("Rattacher un de mes chantiers") }}<select name="project_id">{% for p in mine %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+<button class="btn ghost small">{{ _("Rattacher") }}</button>
+</form>
+{% endif %}
+</section>
+
+<section id="membres">
+<h2>{{ _("Équipe") }}</h2>
+<div class="org-members">
+{% for m in members %}
+<article class="card org-member">
+<div class="org-mh">
+<span class="org-av" aria-hidden="true">{{ (m.name or '?')[:1]|upper }}</span>
+<div><b>{{ m.name }}</b>{% if m.id == me.id %} <span class="muted">({{ _("vous") }})</span>{% endif %}<br><span class="muted">{{ m.email }}</span></div>
+<span class="tag {{ 'green' if m.role == 'admin' else ('blue' if m.role == 'direction' else ('amber' if m.role == 'conducteur' else 'grey')) }}">{{ ORG_ROLES[m.role] }}</span>
+</div>
+<div class="org-mmeta muted">{% if m.totp_on %}{{ _("Double authentification active") }}{% else %}{{ _("Sans double authentification") }}{% endif %}{% if m.sso_provider %} · {{ m.sso_provider|capitalize }}{% endif %}</div>
+{% if m.role == 'conducteur' %}
+<div class="org-mprojects">{% set mine_ = access.get(m.id, []) %}{% for p in all_projects if p.id in mine_ %}<span class="tag grey">{{ p.name }}</span>{% else %}<span class="muted">{{ _("Aucun chantier confié") }}</span>{% endfor %}</div>
+{% endif %}
+{% if role == 'admin' and m.id != me.id %}
+<details class="org-manage"><summary>{{ _("Gérer") }}</summary>
+<form method="post" class="row">{{ csrf() }}<input type="hidden" name="action" value="role"><input type="hidden" name="user_id" value="{{ m.id }}">
+<select name="role" aria-label="{{ _("Rôle") }}">{% for k, v in ORG_ROLES.items() %}<option value="{{ k }}"{% if k == m.role %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+<button class="btn ghost small">{{ _("Changer le rôle") }}</button></form>
+{% if m.role == 'conducteur' and all_projects %}
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="assign"><input type="hidden" name="user_id" value="{{ m.id }}">
+<span class="muted small">{{ _("Chantiers confiés") }}</span>
+<div class="org-checks">{% for p in all_projects %}<label class="check"><input type="checkbox" name="projects" value="{{ p.id }}"{% if p.id in access.get(m.id, []) %} checked{% endif %}> <span>{{ p.name }}</span></label>{% endfor %}</div>
+<button class="btn ghost small">{{ _("Enregistrer") }}</button></form>
+{% endif %}
+<form method="post" onsubmit="return confirm('{{ _("Retirer cette personne de l'entreprise ?") }}')">{{ csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ m.id }}"><button class="linkish danger-link">{{ _("Retirer de l'entreprise") }}</button></form>
+</details>
+{% endif %}
+</article>
+{% endfor %}
+</div>
+</section>
+
+{% if role == 'admin' %}
+<section id="inviter">
+<h2>{{ _("Inviter quelqu'un") }}</h2>
+<form method="post" class="card stack">{{ csrf() }}<input type="hidden" name="action" value="invite">
+<label>{{ _("Adresse e-mail") }}<input type="email" name="email" required placeholder="nom@entreprise.ci" autocomplete="off"></label>
+<fieldset class="org-roles"><legend class="muted small">{{ _("Rôle") }}</legend>
+{% for k, v in ORG_ROLES.items() %}<label class="org-role"><input type="radio" name="role" value="{{ k }}"{% if k == 'conducteur' %} checked{% endif %}><span><b>{{ v }}</b><small>{{ ORG_ROLE_HELP[k] }}</small></span></label>{% endfor %}
+</fieldset>
+{% if all_projects %}
+<div class="stack org-for-conducteur"><span class="muted small">{{ _("Chantiers confiés (conducteur de travaux)") }}</span>
+<div class="org-checks">{% for p in all_projects %}<label class="check"><input type="checkbox" name="projects" value="{{ p.id }}"> <span>{{ p.name }}</span></label>{% endfor %}</div></div>
+{% endif %}
+<button class="btn">{{ _("Envoyer l'invitation") }}</button>
+<span class="muted small">{% if mail_on %}{{ _("La personne reçoit un e-mail avec un lien valable 14 jours. Si elle n'a pas de compte, il se crée en une minute.") }}{% else %}{{ _("Aucun service d'e-mail n'est encore configuré : l'invitation est créée et son envoi est simulé.") }}{% endif %}</span>
+</form>
+</section>
+
+{% if invites %}
+<section id="invitations">
+<h2>{{ _("Invitations en attente") }}</h2>
+<div class="card table-wrap"><table>
+<thead><tr><th>{{ _("E-mail") }}</th><th>{{ _("Rôle") }}</th><th>{{ _("Envoyée") }}</th><th>{{ _("Expire") }}</th><th></th></tr></thead>
+<tbody>{% for i in invites %}<tr>
+<td><b>{{ i.email }}</b></td><td>{{ ORG_ROLES.get(i.role, i.role) }}</td><td>{{ dts(i.sent_at or i.created_at) }}</td><td>{{ d(i.expires_at) }}</td>
+<td><div class="row" style="gap:6px;justify-content:flex-end">
+<form method="post">{{ csrf() }}<input type="hidden" name="action" value="resend"><input type="hidden" name="invite_id" value="{{ i.id }}"><button class="btn ghost small">{{ _("Renvoyer") }}</button></form>
+<form method="post">{{ csrf() }}<input type="hidden" name="action" value="revoke"><input type="hidden" name="invite_id" value="{{ i.id }}"><button class="linkish small">{{ _("Annuler") }}</button></form>
+</div></td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+
+<section id="reglages">
+<details class="card"><summary><b>{{ _("Informations de l'entreprise") }}</b></summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="update">
+<label>{{ _("Nom de l'entreprise") }}<input name="name" value="{{ org.name }}" required maxlength="150"></label>
+<div class="grid2"><label>{{ _("RCCM") }}<input name="rccm" value="{{ org.rccm or '' }}" maxlength="60"></label>
+<label>{{ _("Ville") }}<input name="city" value="{{ org.city or '' }}" maxlength="80"></label></div>
+<label>{{ _("Téléphone") }}<input name="phone" value="{{ org.phone or '' }}" maxlength="40"></label>
+<button class="btn ghost">{{ _("Enregistrer") }}</button>
+</form>
+</details>
+<div class="card org-sso">
+<b>{{ _("Connexion avec le compte de l'entreprise") }}</b>
+{% if sso %}<span class="muted">{{ _("Votre équipe peut se connecter avec : %(p)s. La double authentification de ChantierVrai reste exigée pour ceux qui l'ont activée.", p=sso.values()|map(attribute='label')|join(', ')) }}</span>
+{% else %}<span class="muted">{{ _("La connexion avec Microsoft 365 ou Google Workspace s'active sur demande : écrivez-nous, nous la branchons pour votre entreprise.") }}</span>{% endif %}
+</div>
+</section>
+{% endif %}
+
+<section class="org-leave">
+<form method="post" onsubmit="return confirm('{{ _("Quitter l'entreprise ? Vous ne verrez plus ses chantiers.") }}')">{{ csrf() }}<input type="hidden" name="action" value="leave"><button class="linkish danger-link">{{ _("Quitter %(o)s", o=org.name) }}</button></form>
+</section>
+{% endif %}
+{% endblock %}

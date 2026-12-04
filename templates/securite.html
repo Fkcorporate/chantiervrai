@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Sécurité et pointage") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="plots-hero">
+<span class="eyebrow">{{ p.name }}</span>
+<h1>{{ _("Sécurité et pointage") }}</h1>
+<p class="muted">{{ _("Qui est sur le chantier chaque jour, et tout ce qui touche à la sécurité : incidents, presque-accidents, équipements manquants, causeries. Les accidents et les faits graves préviennent aussitôt la direction et le maître d'ouvrage.") }}</p>
+</div>
+
+<div class="buy-kpis sf-kpis">
+<div class="card sf-safe"><span class="muted">{{ _("Jours sans accident") }}</span><b>{{ stats.days_safe if stats.days_safe is not none else '–' }}</b></div>
+<div class="card"><span class="muted">{{ _("Sur le chantier aujourd'hui") }}</span><b>{{ stats.today }}</b><small>{{ _("personne(s)") }}</small></div>
+<div class="card{% if stats.open %} org-alert{% endif %}"><span class="muted">{{ _("Points ouverts") }}</span><b>{{ stats.open }}</b><small>{{ _("à traiter") }}</small></div>
+<div class="card"><span class="muted">{{ _("Causeries (30 j)") }}</span><b>{{ stats.talks }}</b><small>{{ _("%(n)s presque-accident(s)", n=stats.near) }}</small></div>
+</div>
+
+<section class="card sf-chart" aria-label="{{ _("Effectifs des 14 derniers jours") }}">
+<div class="row"><b>{{ _("Effectifs des 14 derniers jours") }}</b><span class="muted small">{{ _("≈ %(h)s heures travaillées", h=fcfa(stats.hours)) }}</span></div>
+<div class="sf-bars">
+{% for s in series %}<div class="sf-col{% if loop.last %} today{% endif %}" title="{{ d(s.day) }} : {{ s.n }}"><span class="sf-n">{{ s.n if s.n else '' }}</span><i style="height:{{ (100 * s.n / peak)|round|int if s.n else 2 }}%"{% if s.from_journal %} class="from-j"{% endif %}></i><small>{{ s.day[8:10] }}</small></div>{% endfor %}
+</div>
+</section>
+
+{% if can_report %}
+<section id="pointage" class="card stack">
+<b>{{ _("Pointer une équipe") }}</b>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="pointage">
+<div class="grid2">
+<label>{{ _("Jour") }}<input type="date" name="day" value="{{ today }}" min="{{ min_day }}" max="{{ today }}"></label>
+<label>{{ _("Entreprise") }}<select name="lot_id"><option value="">{{ _("Équipe principale") }}</option>{% for l in lots %}<option value="{{ l.id }}">{{ l.name }}{% if l.company %} · {{ l.company }}{% endif %}</option>{% endfor %}</select></label>
+</div>
+<div class="grid2">
+<label>{{ _("Nombre de personnes") }}<input name="workers" inputmode="numeric" placeholder="0"></label>
+<label>{{ _("Heures par personne") }}<input name="hours" inputmode="decimal" placeholder="8"></label>
+</div>
+<label>{{ _("Noms (un par ligne, facultatif)") }}<textarea name="names" rows="3" placeholder="{{ _("Ex. Koffi Yao\nAwa Diallo") }}"></textarea></label>
+<button class="btn">{{ _("Enregistrer le pointage") }}</button>
+</form>
+</section>
+
+<section id="signaler" class="card stack">
+<b>{{ _("Signaler ou noter") }}</b>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="event">
+<div class="sf-kinds" role="radiogroup" aria-label="{{ _("Type") }}">
+{% for k, v in SAFETY_KINDS.items() %}<label class="sf-kind k-{{ k }}"><input type="radio" name="kind" value="{{ k }}"{% if loop.first %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}
+</div>
+<div class="grid2">
+<label>{{ _("Jour") }}<input type="date" name="day" value="{{ today }}" min="{{ min_day }}" max="{{ today }}"></label>
+<label>{{ _("Gravité") }}<select name="level">{% for k, v in SAFETY_LEVELS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+</div>
+<label>{{ _("En une ligne") }}<input name="title" required maxlength="160" placeholder="{{ _("Ex. Ouvrier sans casque sur l'échafaudage nord") }}"></label>
+<label>{{ _("Ce qui s'est passé (facultatif)") }}<textarea name="description" maxlength="2000" rows="3"></textarea></label>
+<label>{{ _("Mesure prise (facultatif)") }}<input name="action_taken" maxlength="1000" placeholder="{{ _("Ex. Casques distribués, rappel en causerie") }}"></label>
+<label class="sf-att">{{ _("Participants à la causerie") }}<input name="attendees" inputmode="numeric" placeholder="0"></label>
+<button class="btn">{{ _("Enregistrer") }}</button>
+</form>
+</section>
+{% endif %}
+
+<section id="evenements">
+<h2>{{ _("Registre sécurité") }}</h2>
+<div class="sf-list">
+{% for e in events %}
+<article class="card sf-ev{% if e.status == 'ouvert' %} open{% endif %} lv-{{ e.level }}">
+<div class="row sf-evh">
+<span class="tag {{ 'bad' if e.kind == 'accident' or e.level == 'grave' else ('amber' if e.status == 'ouvert' else ('green' if e.kind in ('causerie', 'visite') else 'grey')) }}">{{ SAFETY_KINDS.get(e.kind, e.kind) }}</span>
+<span class="muted small">{{ d(e.day) }}{% if e.author %} · {{ e.author }}{% endif %}</span>
+</div>
+<b class="sf-title">{{ e.title }}</b>
+{% if e.description %}<p>{{ e.description }}</p>{% endif %}
+<div class="muted small">{% if e.kind not in ('causerie', 'visite') %}{{ _("Gravité") }} : {{ SAFETY_LEVELS.get(e.level, e.level) }}{% endif %}{% if e.attendees %}{{ _("%(n)s participant(s)", n=e.attendees) }}{% endif %}{% if e.action %} · {{ _("Mesure") }} : {{ e.action }}{% endif %}{% if e.status == 'clos' and e.closed_at %} · {{ _("clos le %(d)s", d=d(e.closed_at)) }}{% endif %}</div>
+{% if e.status == 'ouvert' and can_edit %}
+<form method="post" class="row sf-close">{{ csrf() }}<input type="hidden" name="action" value="close"><input type="hidden" name="event_id" value="{{ e.id }}">
+<input name="action_taken" maxlength="1000" placeholder="{{ _("Mesure prise (facultatif)") }}" aria-label="{{ _("Mesure prise") }}"><button class="btn ghost small">{{ _("Clore") }}</button></form>
+{% endif %}
+</article>
+{% else %}
+<div class="card muted">{{ _("Rien de signalé. Notez aussi les causeries sécurité : elles montrent que la prévention est faite.") }}</div>
+{% endfor %}
+</div>
+</section>
+
+{% if att %}
+<section>
+<h2>{{ _("Pointages récents") }}</h2>
+<div class="card table-wrap"><table>
+<thead><tr><th>{{ _("Jour") }}</th><th>{{ _("Entreprise") }}</th><th>{{ _("Personnes") }}</th><th>{{ _("Heures") }}</th><th>{{ _("Noms") }}</th><th>{{ _("Saisi par") }}</th></tr></thead>
+<tbody>{% for a in att %}<tr><td>{{ d(a.day) }}</td><td>{{ a.company }}</td><td>{{ a.workers }}</td><td>{{ a.hours if a.hours is not none else 8 }}</td><td>{{ (a.names or '')|replace('\n', ', ') or '–' }}</td><td>{{ a.author or '' }}</td></tr>{% endfor %}</tbody>
+</table></div>
+</section>
+{% endif %}
+<script>
+(function () {
+  var att = document.querySelector('.sf-att'), lvl = document.querySelector('select[name=level]');
+  function sync() {
+    var k = (document.querySelector('input[name=kind]:checked') || {}).value;
+    if (att) att.style.display = k === 'causerie' ? '' : 'none';
+    if (lvl) lvl.closest('label').style.visibility = (k === 'causerie' || k === 'visite') ? 'hidden' : '';
+  }
+  document.querySelectorAll('input[name=kind]').forEach(function (r) { r.addEventListener('change', sync); });
+  sync();
+})();
+</script>
+{% endblock %}

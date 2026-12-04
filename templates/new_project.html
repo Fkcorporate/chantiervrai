@@ -24,6 +24,9 @@
 <div class="card stack">
 <label>{{ _("Nom du chantier") }}<input name="name" id="name" required maxlength="150" placeholder="{{ _("Ex. Villa R+1 à Bingerville") }}"></label>
 <label>{{ _("Adresse ou quartier") }}<input name="address" id="address" maxlength="200" placeholder="{{ _("Ex. Bingerville, quartier Santé") }}"></label>
+{% if my_org and my_org_role in ('admin', 'direction', 'conducteur') %}
+<label class="check np-org"><input type="checkbox" name="for_org" value="1" checked> <span>{{ _("Chantier de l'entreprise %(o)s", o=my_org.name) }}<small class="muted">{{ _("La direction le voit et le pilote avec vous.") }}</small></span></label>
+{% endif %}
 </div>
 
 {% if plots %}

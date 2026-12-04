@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Lots et sous-traitants") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="plots-hero">
+<span class="eyebrow">{{ p.name }}</span>
+<h1>{{ _("Lots et sous-traitants") }}</h1>
+<p class="muted">{{ _("Chaque corps de métier, l'entreprise qui le réalise, son montant et son avancement. Le sous-traitant invité suit le chantier et pointe son équipe.") }}</p>
+</div>
+
+<div class="buy-kpis">
+<div class="card"><span class="muted">{{ _("Lots") }}</span><b>{{ lots|length }}</b></div>
+<div class="card"><span class="muted">{{ _("Montant des lots") }}</span><b>{{ fcfa(total) }}</b><small>FCFA</small></div>
+<div class="card"><span class="muted">{{ _("Réglé aux sous-traitants") }}</span><b>{{ fcfa(paid) }}</b><small>{% if total %}{{ (100 * paid / total)|round|int }} %{% else %}FCFA{% endif %}</small></div>
+<div class="card"><span class="muted">{{ _("Avancement pondéré") }}</span><b>{{ weighted }} %</b><div class="bar"><div style="width:{{ weighted }}%"></div></div></div>
+</div>
+
+<div class="lots-list">
+{% for l in lots %}
+<article class="card lot{% if edit == l.id %} lot-editing{% endif %}" id="lot-{{ l.id }}">
+<div class="lot-h">
+<div><b class="lot-name">{{ l.name }}</b><span class="muted">{{ l.company or _("Entreprise à désigner") }}{% if l.contact_name %} · {{ l.contact_name }}{% endif %}</span></div>
+<span class="tag {{ {'prevu': 'grey', 'en_cours': 'blue', 'termine': 'green', 'reserves': 'amber'}[l.status] }}">{{ LOT_STATUS[l.status] }}</span>
+</div>
+<div class="lot-prog"><div class="bar"><div style="width:{{ l.progress }}%"></div></div><b>{{ l.progress }} %</b></div>
+<div class="lot-facts">
+<span><small class="muted">{{ _("Montant") }}</small><b>{{ fcfa(l.amount) }}</b></span>
+<span><small class="muted">{{ _("Réglé") }}</small><b>{{ fcfa(l.paid) }}</b></span>
+{% if l.start_date or l.end_date %}<span><small class="muted">{{ _("Période") }}</small><b>{% if l.start_date %}{{ d(l.start_date) }}{% else %}…{% endif %} → {% if l.end_date %}{{ d(l.end_date) }}{% else %}…{% endif %}</b></span>{% endif %}
+</div>
+<div class="lot-who">
+{% if l.user_id %}<span class="tag green">{{ _("Sur ChantierVrai : %(n)s", n=l.user_name) }}</span>
+{% elif l.id in pending %}<span class="tag amber">{{ _("Invitation envoyée à %(e)s", e=pending[l.id].email) }}</span>
+{% elif l.contact_email %}<span class="muted">{{ l.contact_email }}</span>
+{% else %}<span class="muted">{{ _("Pas encore d'e-mail pour ce sous-traitant") }}</span>{% endif %}
+{% if l.contact_phone %}<a class="muted" href="tel:{{ l.contact_phone }}">{{ l.contact_phone }}</a>{% endif %}
+</div>
+{% if l.note %}<p class="muted lot-note">{{ l.note }}</p>{% endif %}
+{% if can_edit %}
+<div class="row lot-actions">
+<a class="btn ghost small" href="?modifier={{ l.id }}#lot-{{ l.id }}">{{ _("Modifier") }}</a>
+{% if l.contact_email and not l.user_id %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="invite"><input type="hidden" name="lot_id" value="{{ l.id }}"><button class="btn ghost small">{{ _("Renvoyer l'invitation") if l.id in pending else _("Inviter sur ChantierVrai") }}</button></form>{% endif %}
+</div>
+{% if edit == l.id %}
+<form method="post" class="stack lot-form">{{ csrf() }}<input type="hidden" name="action" value="save"><input type="hidden" name="lot_id" value="{{ l.id }}">
+{% include "_lot_fields.html" %}
+<div class="row"><button class="btn">{{ _("Enregistrer") }}</button><a class="btn ghost" href="{{ url_for('lots_page', project_id=p.id) }}#lot-{{ l.id }}">{{ _("Annuler") }}</a></div>
+</form>
+<form method="post" onsubmit="return confirm('{{ _("Supprimer ce lot ?") }}')">{{ csrf() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="lot_id" value="{{ l.id }}"><button class="linkish danger-link">{{ _("Supprimer le lot") }}</button></form>
+{% endif %}
+{% endif %}
+</article>
+{% else %}
+<div class="card muted">{{ _("Aucun lot pour l'instant. Ajoutez par exemple : Gros œuvre, Charpente, Électricité, Plomberie, Menuiserie, Peinture.") }}</div>
+{% endfor %}
+</div>
+
+{% if can_edit and not edit %}
+<details class="card" id="ajouter"{% if not lots %} open{% endif %}><summary><b>+ {{ _("Ajouter un lot") }}</b></summary>
+<form method="post" class="stack lot-form">{{ csrf() }}<input type="hidden" name="action" value="create">
+{% set l = none %}
+{% include "_lot_fields.html" %}
+<label class="check"><input type="checkbox" name="invite" value="1" checked> <span>{{ _("Inviter le sous-traitant par e-mail (s'il a une adresse)") }}</span></label>
+<button class="btn">{{ _("Ajouter le lot") }}</button>
+</form>
+</details>
+{% endif %}
+{% endblock %}

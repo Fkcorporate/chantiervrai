@@ -1,0 +1,21 @@
+<label>{{ _("Lot") }}<input name="name" required maxlength="120" value="{{ l.name if l else '' }}" placeholder="{{ _("Ex. Électricité") }}" list="lot-names"></label>
+<datalist id="lot-names">{% for n in [_("Terrassement"), _("Gros œuvre"), _("Charpente et couverture"), _("Électricité"), _("Plomberie et sanitaires"), _("Menuiserie"), _("Carrelage"), _("Peinture"), _("Étanchéité"), _("VRD")] %}<option value="{{ n }}">{% endfor %}</datalist>
+<label>{{ _("Entreprise sous-traitante") }}<input name="company" maxlength="150" value="{{ l.company if l and l.company else '' }}" placeholder="{{ _("Ex. Elec Plus SARL") }}"></label>
+<div class="grid2">
+<label>{{ _("Contact") }}<input name="contact_name" maxlength="120" value="{{ l.contact_name if l and l.contact_name else '' }}"></label>
+<label>{{ _("Téléphone") }}<input name="contact_phone" maxlength="40" inputmode="tel" value="{{ l.contact_phone if l and l.contact_phone else '' }}"></label>
+</div>
+<label>{{ _("E-mail du sous-traitant") }}<input type="email" name="contact_email" maxlength="160" value="{{ l.contact_email if l and l.contact_email else '' }}" placeholder="contact@entreprise.ci"></label>
+<div class="grid2">
+<label>{{ _("Montant du lot (FCFA)") }}<input name="amount" inputmode="numeric" value="{{ l.amount if l else '' }}" placeholder="0"></label>
+<label>{{ _("Déjà réglé (FCFA)") }}<input name="paid" inputmode="numeric" value="{{ l.paid if l else '' }}" placeholder="0"></label>
+</div>
+<div class="grid2">
+<label>{{ _("Avancement (%)") }}<input type="number" name="progress" min="0" max="100" step="5" value="{{ l.progress if l else 0 }}"></label>
+<label>{{ _("État") }}<select name="status">{% for k, v in LOT_STATUS.items() %}<option value="{{ k }}"{% if l and l.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+</div>
+<div class="grid2">
+<label>{{ _("Début") }}<input type="date" name="start_date" value="{{ l.start_date if l and l.start_date else '' }}"></label>
+<label>{{ _("Fin prévue") }}<input type="date" name="end_date" value="{{ l.end_date if l and l.end_date else '' }}"></label>
+</div>
+<label>{{ _("Note (facultatif)") }}<textarea name="note" maxlength="800">{{ l.note if l and l.note else '' }}</textarea></label>

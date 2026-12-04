@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Journal d'audit") }} · ChantierVrai{% endblock %}
+{% block content %}
+<div class="plots-hero">
+<span class="eyebrow">{{ org.name if org else _("Administration") }}</span>
+<h1>{{ _("Journal d'audit") }}</h1>
+<p class="muted">{{ _("Toutes les actions qui modifient quelque chose : connexions, validations, paiements, invitations, réglages. Qui, quoi, quand, depuis quelle adresse. Rien ne peut y être effacé depuis l'application.") }}</p>
+</div>
+<form method="get" class="card row audit-filter">
+<label>{{ _("Rechercher") }}<input name="q" value="{{ q }}" placeholder="{{ _("Nom, e-mail, chantier, action") }}"></label>
+<label>{{ _("Période") }}<select name="jours">{% for n in (7, 30, 90, 366) %}<option value="{{ n }}"{% if n == days %} selected{% endif %}>{{ _("%(n)s derniers jours", n=n) if n < 366 else _("Un an") }}</option>{% endfor %}</select></label>
+<button class="btn ghost small">{{ _("Filtrer") }}</button>
+<a class="btn small" href="?{{ request.query_string.decode() }}{% if request.query_string %}&{% endif %}csv=1">{{ _("Exporter en CSV") }}</a>
+</form>
+<p class="muted small">{{ _("%(n)s action(s)", n=total) }}{% if total > 500 %} · {{ _("les 500 plus récentes sont affichées, l'export contient tout") }}{% endif %}</p>
+<div class="card table-wrap"><table class="audit-table">
+<thead><tr><th>{{ _("Date") }}</th><th>{{ _("Personne") }}</th><th>{{ _("Action") }}</th><th>{{ _("Chantier") }}</th><th>{{ _("Adresse IP") }}</th></tr></thead>
+<tbody>
+{% for r in rows %}<tr{% if r.action == 'login_failed' %} class="audit-bad"{% endif %}>
+<td>{{ dt(r.at) }}</td>
+<td>{% if r.user_name %}<b>{{ r.user_name }}</b><br><small class="muted">{{ r.user_email }}</small>{% else %}<span class="muted">{{ r.target if r.action == 'login_failed' else '–' }}</span>{% endif %}</td>
+<td>{{ label(r.action) }}{% if r.target and r.action != 'login_failed' %} <small class="muted">· {{ r.target }}</small>{% endif %}</td>
+<td>{% if r.project_name %}<a href="{{ url_for('project', project_id=r.project_id) }}">{{ r.project_name }}</a>{% else %}<span class="muted">–</span>{% endif %}</td>
+<td><small class="muted">{{ r.ip or '–' }}</small></td>
+</tr>{% else %}<tr><td colspan="5" class="muted">{{ _("Aucune action sur cette période.") }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

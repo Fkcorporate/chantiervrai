@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Invitation") }} · ChantierVrai{% endblock %}
+{% block content %}
+<div class="card stack invite-card">
+<span class="eyebrow">{{ _("Invitation") }}</span>
+<h1>{{ target }}</h1>
+<p>{{ problem }}</p>
+<p class="muted">{{ _("Déconnectez-vous, puis ouvrez à nouveau le lien de l'e-mail : vous pourrez vous connecter ou créer le compte avec la bonne adresse.") }}</p>
+<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn">{{ _("Me déconnecter") }}</button></form>
+</div>
+{% endblock %}

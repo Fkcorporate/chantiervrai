@@ -2,9 +2,17 @@
 {% block title %}{{ _("Mon compte · ChantierVrai") }}{% endblock %}
 {% block content %}
 <h1>{{ _("Mon compte") }}</h1>
+{% if not me.email_confirmed_at %}
+<form method="post" action="{{ url_for('email_confirm_resend') }}" class="card acct-confirm">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<div><b>{{ _("Confirmez votre adresse e-mail") }}</b>
+<span class="muted">{{ _("Pour recevoir à coup sûr les alertes importantes à %(e)s.", e=me.email) }}</span></div>
+<button class="btn ghost small" type="submit">{{ _("Renvoyer le lien") }}</button>
+</form>
+{% endif %}
 <form method="post" class="card">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<span class="muted">{{ ROLES[me.role] }} · {{ me.email }}</span>
+<span class="muted">{{ ROLES[me.role] }} · {{ me.email }}{% if me.email_confirmed_at %} · <span class="acct-ok">{{ _("adresse confirmée") }}</span>{% endif %}{% if my_org %} · <a href="{{ url_for('org_page') }}">{{ my_org.name }}</a>{% elif me.role in ('proprio', 'pro') %} · <a href="{{ url_for('org_page') }}">{{ _("Créer un espace entreprise") }}</a>{% endif %}</span>
 <label>{{ _("Nom complet") }}<input name="name" value="{{ me.name }}" required></label>
 <label>{{ _("Téléphone (WhatsApp, SMS, Mobile Money)") }}<input name="phone" value="{{ me.phone or '' }}" inputmode="tel" placeholder="{{ _("07 00 00 00 00 ou +225…") }}"></label>
 <b>{{ _("Me prévenir des événements importants par") }}</b>
