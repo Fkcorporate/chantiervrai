@@ -89,7 +89,8 @@
       "apiUrl": "https://chantiervrai.ci",
       "eas": {
         "projectId": ""
-      }
+      },
+      "playIntegrityCloudProject": ""
     }
   }
 }

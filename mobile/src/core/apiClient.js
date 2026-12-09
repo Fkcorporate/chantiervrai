@@ -63,6 +63,7 @@ export function createApi({ baseUrl, getToken, onUnauthorized, fetchImpl, lang }
     project: (id) => request('GET', `/api/v1/chantiers/${id}`),
     joinProject: (code) => request('POST', '/api/v1/rejoindre', { json: { code } }),
     attestationNonce: () => request('POST', '/api/v1/attestation/defi'),
+    registerAttestationKey: (body) => request('POST', '/api/v1/attestation/cle', { json: body }),
     uploadProof: (projectId, form) => request('POST', `/api/v1/chantiers/${projectId}/preuves`, { form }),
     stepAction: (projectId, stepId, action, fields) =>
       request('POST', `/api/v1/chantiers/${projectId}/etapes/${stepId}/${action}`, { json: fields || {} }),
@@ -93,7 +94,7 @@ export function createApi({ baseUrl, getToken, onUnauthorized, fetchImpl, lang }
 
 // Champs du formulaire d'une preuve (les memes que la version web, capture = « native »)
 export function proofFields({ captureToken, capturedAt, clientNow, coords, note, platform, attestation, nonce,
-  offline, inspectionId, zoneId }) {
+  attestationKey, offline, inspectionId, zoneId }) {
   const f = {
     capture: 'native',
     capture_token: captureToken,
@@ -113,6 +114,7 @@ export function proofFields({ captureToken, capturedAt, clientNow, coords, note,
   if (attestation && nonce) {
     f.attestation = attestation;
     f.attestation_nonce = nonce;
+    if (attestationKey) f.attestation_key = attestationKey;   // iPhone : cle App Attest qui a signe
   }
   if (inspectionId) f.inspection_id = String(inspectionId);
   if (zoneId) f.zone_id = String(zoneId);           // zone choisie en glissant sur le viseur

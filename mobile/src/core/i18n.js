@@ -162,6 +162,7 @@ const EN = {
   'Envoi…': 'Sending…',
   'Preuve vérifiée et envoyée au propriétaire.': 'Evidence verified and sent to the owner.',
   'Preuve refusée': 'Evidence rejected',
+  'Conseil': 'Tip',
   'Pas de réseau : preuve gardée sur le téléphone. Elle partira toute seule au retour du réseau.':
     'No network: evidence kept on the phone. It will be sent automatically when the network is back.',
   '%(n)s preuve(s) en attente de réseau': '%(n)s piece(s) of evidence waiting for network',

@@ -12,7 +12,8 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from outils import (Api, PW, SITE, Serveur, Web, ago, jpeg, offset, recrop, reshoot, scene, screen_photo)
+from outils import (Api, PW, SITE, Serveur, Web, ago, crop_anywhere, jpeg, offset, recrop, reshoot, reshoot_real, scene,
+                    scene_layers, screen_photo, screen_tilted)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sortie")
 os.makedirs(OUT, exist_ok=True)
@@ -37,7 +38,7 @@ def totp_login(web, srv, email):
     from services import security as SEC
     web.form("/compte/securite", dict(action="totp_start"), "/compte/securite")
     page = web.get("/compte/securite").text
-    secret = re.search(r'class="code"[^>]*>([A-Z2-7 ]+)<', page).group(1).replace(" ", "")
+    secret = re.search(r'class="code[^"]*"[^>]*>([A-Z2-7 ]+)<', page).group(1).replace(" ", "")
     web.form("/compte/securite", dict(action="totp_confirm", code=SEC.totp_now(secret)), "/compte/securite")
     return secret
 
@@ -75,7 +76,8 @@ def scenario(srv):
         page = b.new_page(viewport={"width": 1280, "height": 900}, locale="fr-FR")
         t0 = time.time(); clicks = 0
         page.goto(base + "/inscription")
-        page.check("input[name=role][value=proprio]"); clicks += 1
+        page.click("label.role-card:has(input[value=proprio])"); clicks += 1     # carte du rôle, comme un vrai utilisateur
+        assert page.is_checked("input[name=role][value=proprio]")
         page.fill("input[name=name]", "Aminata Koné"); page.fill("input[name=email]", "aminata@exemple.fr")
         page.fill("input[name=phone]", "+33 6 12 34 56 78"); page.fill("input[name=password]", PW)
         page.check("input[name=terms]"); clicks += 1
@@ -85,11 +87,16 @@ def scenario(srv):
         page.screenshot(path=os.path.join(OUT, "01_bien_demarrer.png"), full_page=True)
         page.click("text=Créer votre premier chantier"); clicks += 1
         page.wait_for_load_state()
+        # Assistant en 4 étapes : lieu, budget, étapes, paiement
         page.fill("input[name=name]", "Villa familiale Bingerville")
         page.fill("input[name=address]", "Bingerville, quartier Akandjé")
-        page.fill("input[name=lat]", str(SITE[0])); page.fill("input[name=lng]", str(SITE[1]))
-        page.fill("#budget", "18000000"); page.click("#split"); clicks += 2
-        page.check("input[name=require_inspection]"); clicks += 1
+        page.fill("#paste", f"{SITE[0]}, {SITE[1]}"); page.click("#paste-go"); clicks += 1     # coordonnées collées
+        page.click("section[data-step='1'] button[data-next='2']"); clicks += 1
+        page.fill("#budget", "18000000"); page.click("#split"); clicks += 1     # répartit et passe aux étapes
+        page.click("section[data-step='3'] button[data-next='4']"); clicks += 1
+        box = page.locator("input[name=require_inspection]")
+        if not box.is_checked():
+            page.click("label.check:has(input[name=require_inspection])"); clicks += 1
         page.screenshot(path=os.path.join(OUT, "02_creation.png"), full_page=True)
         page.click("text=Créer le chantier"); clicks += 1
         page.wait_for_load_state()
@@ -129,6 +136,19 @@ def scenario(srv):
     R["parcours"].append({"parcours": "Envoi d'une photo par le chef (application, moyenne)",
                           "secondes": round((time.time() - t0) / 6, 2), "clics": 2, "champs_saisis": 0})
     st1 = steps[0]
+    # Béton : point d'arrêt avant coulage, puis essai d'affaissement et éprouvettes (sinon l'étape ne se paie pas)
+    chef_web = Web(base)
+    chef_web.form("/connexion", dict(email="koffi@chef.ci", password=PW), "/connexion")
+    hub = f"/chantiers/{pid}/beton-reception"
+    chef_web.form(f"{hub}/beton", dict(action="demander", step_id=st1["id"], element="Semelles", concrete_class="C25/30"), hub)
+    pour = srv.one("SELECT * FROM pours WHERE project_id=? ORDER BY id DESC", pid)
+    check(S, "Chef : demande la validation du ferraillage avant de couler", pour and pour["status"] == "arret")
+    own.form(f"{hub}/beton", dict(action="valider_arret", pour_id=pour["id"], vu_cales="1", vu_espacement="1", vu_ligatures="1", vu_coffrage="1"), hub)
+    check(S, "Propriétaire : valide le ferraillage à distance, sur les photos",
+          srv.one("SELECT status, hold_remote FROM pours WHERE id=?", pour["id"])["status"] == "pret")
+    chef_web.form(f"{hub}/beton", dict(action="coulage", pour_id=pour["id"], slump_mm="120", samples="3", lab="LBTP"), hub)
+    check(S, "Chef : coulage déclaré (affaissement 120 mm, 3 éprouvettes)",
+          srv.one("SELECT status FROM pours WHERE id=?", pour["id"])["status"] == "coule")
     j = chef.call("POST", f"/api/v1/chantiers/{pid}/etapes/{st1['id']}/declarer", json={}).json()
     check(S, "Chef : déclare « Fondations » terminée", j.get("ok"), j)
     check(S, "Propriétaire : alerté de l'inspection à commander (étape critique)", notes(srv, "aminata@exemple.fr", "Inspection à commander") == 1)
@@ -261,6 +281,13 @@ def fraude(srv):
         if r.status_code != 201:
             return None, r.text[:200]
         j = r.json()
+        if j["ok"] and not j.get("a_verifier"):
+            # contrôle de copie partielle : il tourne en arrière-plan juste après l'envoi
+            for _w in range(40):
+                row = srv.one("SELECT suspect, warnings FROM proofs WHERE id = ?", j["proof_id"])
+                if row and row["suspect"]:
+                    return "signalee", "acceptée, signalée au propriétaire (copie partielle)"
+                time.sleep(0.1)
         return ("signalee" if j["ok"] and j.get("a_verifier") else j["ok"]), "; ".join(j["reasons"]) or (
             "acceptée, signalée au propriétaire" if j.get("a_verifier") else "")
 
@@ -286,14 +313,14 @@ def fraude(srv):
 
     def legit(i):
         lat, lng = site(i)
-        im = scene(1000 + i); originals.append(im)
+        im = scene_layers(1000 + i); originals.append(im)
         return dict(img_bytes=jpeg(im, lat, lng), lat=lat, lng=lng)
     lot("Vraies photos, scènes différentes", "acceptation", 40, legit)
 
     def same_place(i):
         lat, lng = site(i)
-        return dict(img_bytes=jpeg(reshoot(originals[i], 50 + i), lat, lng), lat=lat, lng=lng)
-    lot("Vraies photos du même endroit, autre jour (cadrage et lumière différents)", "acceptation", 20, same_place)
+        return dict(img_bytes=jpeg(reshoot_real(1000 + i, 1 + i % 7), lat, lng), lat=lat, lng=lng)
+    lot("Vraies photos du même endroit, 1 à 7 jours après (autre point de vue, lumière, avancement)", "acceptation", 20, same_place)
 
     def far(i):
         lat, lng = offset(*SITE, 2000 + 2000 * i, 1500)
@@ -344,6 +371,13 @@ def fraude(srv):
         lambda i: dict(img_bytes=jpeg(screen_photo(originals[20 + i], 90 + i), *SITE), lat=SITE[0], lng=SITE[1]))
     lot("Photo d'écran avec le bord de l'écran visible", "refus", 10,
         lambda i: dict(img_bytes=jpeg(screen_photo(originals[i], 110 + i, bezel=True), *SITE), lat=SITE[0], lng=SITE[1]))
+    lot("Recadrage d'une preuve avec la lumière modifiée (ancien « même endroit »)", "refus", 10,
+        lambda i: dict(img_bytes=jpeg(reshoot(originals[25 + i], 50 + i), *SITE), lat=SITE[0], lng=SITE[1]))
+    lot("Partie d'une preuve, prise n'importe où (45 à 85 % de l'image)", "refus", 20,
+        lambda i: dict(img_bytes=jpeg(crop_anywhere(originals[i], 300 + i), *SITE), lat=SITE[0], lng=SITE[1]))
+    lot("Photo d'écran prise de travers (4 à 10°, perspective)", "refus", 20,
+        lambda i: dict(img_bytes=jpeg(screen_tilted(originals[20 + i], 130 + i), *SITE),
+                       lat=SITE[0], lng=SITE[1]))
     lot("Photo d'un autre chantier prise sur le terrain (sans IA)", "refus", 10,
         lambda i: dict(img_bytes=jpeg(scene(9000 + i), *SITE), lat=SITE[0], lng=SITE[1]))
 

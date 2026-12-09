@@ -83,12 +83,20 @@ Les stores demandent :
 
 ## Attestation de l'appareil (recommandé avant le lancement)
 
-C'est le principal intérêt d'une application native contre la fraude : prouver que la photo vient de la vraie application, installée depuis le store, sur un téléphone non modifié. Le serveur est prêt (défi à usage unique, contrôle Play Integrity, statut affiché sur chaque preuve). Côté téléphone, il reste à brancher un module natif dans `src/services/device.js`, fonction `attest(nonce)` :
+C'est le principal intérêt d'une application native contre la fraude : prouver que la photo vient de la vraie application, installée depuis le store, sur un téléphone non modifié. C'est branché dans `src/services/device.js` avec le module `@expo/app-integrity` (Expo, encore en version alpha).
 
-- **Android** : Play Integrity (par exemple le module `@expo/app-integrity` s'il est disponible pour votre version d'Expo, ou `react-native-google-play-integrity`). Côté serveur : `PLAY_INTEGRITY_PACKAGE=ci.chantiervrai.app` et `PLAY_INTEGRITY_SERVICE_ACCOUNT` (compte de service Google Cloud).
-- **iPhone** : App Attest (module DeviceCheck). La vérification côté serveur (chaîne de certificats Apple) reste à ajouter dans `services/attestation.py`.
+1. Installer le module à la version prévue pour le SDK Expo du projet :
+   ```bash
+   npx expo install @expo/app-integrity
+   ```
+2. **Android (Play Integrity)** : activer l'API Play Integrity dans Google Cloud, lier l'application dans la Play Console, puis renseigner le numéro du projet Google Cloud dans `app.json` → `expo.extra.playIntegrityCloudProject`. Côté serveur : `PLAY_INTEGRITY_PACKAGE=ci.chantiervrai.app` et `PLAY_INTEGRITY_SERVICE_ACCOUNT`.
+3. **iPhone (App Attest)** : activer la capacité « App Attest » sur l'identifiant `ci.chantiervrai.app` dans le compte Apple Developer. Côté serveur : `APP_ATTEST_APP_ID=<identifiant d'équipe>.ci.chantiervrai.app`, et déposer le certificat racine d'Apple dans `services/certs/Apple_App_Attestation_Root_CA.pem` (téléchargé sur <https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem>). Pour les versions installées depuis Xcode ou TestFlight interne : `APP_ATTEST_DEV=1`.
 
-Tant que ce n'est pas branché, les preuves sont acceptées et marquées « attestation absente ». Une attestation présente mais fausse fait refuser la preuve.
+Déroulé sur iPhone : au premier envoi, l'application crée une clé dans la puce sécurisée et la fait attester par Apple ; le serveur vérifie l'attestation et garde la clé publique (`/api/v1/attestation/cle`). Ensuite chaque photo est signée avec cette clé, et le serveur vérifie la signature et le compteur (une signature rejouée est refusée).
+
+Sans configuration, ou si le service Apple/Google ne répond pas, les preuves partent quand même et sont marquées « attestation absente » ou « non vérifiée ». Une attestation présente mais fausse fait refuser la preuve.
+
+À vérifier sur un vrai iPhone : que le module hache bien le défi en SHA-256 avant de le signer, comme le recommande Apple (c'est ce que le serveur attend).
 
 ## Tests
 

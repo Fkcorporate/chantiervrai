@@ -55,7 +55,7 @@ def multi_distance(a, b):
 
 
 def features(img):
-    """Empreinte visuelle : dHash 64 bits + histogramme de couleurs 64 cases."""
+    """Empreinte visuelle : dHash 64 bits, histogramme de couleurs 64 cases, cadrages centres."""
     g = np.asarray(img.convert("L").resize((9, 8), Image.BILINEAR), dtype=np.int16)
     bits = (g[:, 1:] > g[:, :-1]).flatten()
     dh = 0
@@ -79,6 +79,111 @@ def nearest(feat, refs):
         if best is None or d < best:
             best, idx = d, i
     return best, idx
+
+
+# --------------------------------------------------------------------------
+# Copie partielle d'une ancienne photo : points caracteristiques (ORB), puis comparaison des pixels
+# --------------------------------------------------------------------------
+# L'empreinte (dHash) ne tolere qu'environ 2 % d'ecart d'echelle : un recadrage pris n'importe ou dans une
+# ancienne photo lui echappe. Ici on retrouve la nouvelle photo DANS l'ancienne, quelle que soit sa position,
+# sa taille ou sa rotation (homographie), puis on compare les pixels une fois superposes :
+#   - copie (recadrage, photo d'ecran) : le contenu est le meme, au bruit pres -> correlation tres forte ;
+#   - vraie nouvelle photo du meme endroit : autre point de vue (parallaxe), autre lumiere, chantier avance
+#     -> la geometrie colle en partie, mais les pixels different.
+ORB_SIDE = 800              # cote max des images comparees (px)
+ORB_MIN_INLIERS = 25        # points concordants minimum pour croire a une superposition
+TILE_BLUR = 3.0             # flou avant comparaison : efface le moire d'une photo d'ecran
+TILE_NCC = 0.80             # correlation minimale pour qu'un carreau concorde
+COPY_TILES = 0.70           # part des carreaux superposes qui concordent au-dessus de laquelle c'est une copie
+# Reglage mesure sur 270 cas (recette/outils.py) : 89 % des copies signalees, 5 % des vraies photos du meme endroit
+# signalees a tort (surtout le lendemain, sous le meme angle). Le controle signale, il ne refuse jamais.
+
+
+def _gray(img):
+    import cv2
+    g = np.asarray(img.convert("L"))
+    s = ORB_SIDE / max(g.shape)
+    if s < 1:
+        g = cv2.resize(g, (int(g.shape[1] * s), int(g.shape[0] * s)), interpolation=cv2.INTER_AREA)
+    return g
+
+
+def orb_signature(img):
+    """Image reduite et points caracteristiques, a calculer une fois par image."""
+    import cv2
+    g = _gray(img)
+    orb = cv2.ORB_create(nfeatures=1500)
+    kp, des = orb.detectAndCompute(g, None)
+    return {"g": g, "kp": kp, "des": des}
+
+
+def copy_score(new, old):
+    """Mesure si `new` est une copie (eventuellement partielle, tournee, photographiee sur un ecran) de `old`.
+    new, old : resultats de orb_signature. Retourne dict(inliers, ncc, part) ou None si rien ne se superpose."""
+    import cv2
+    if new["des"] is None or old["des"] is None or len(new["kp"]) < 10 or len(old["kp"]) < 10:
+        return None
+    m = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(new["des"], old["des"], k=2)
+    good = [a for a, b in (p for p in m if len(p) == 2) if a.distance < 0.75 * b.distance]
+    if len(good) < 12:
+        return None
+    src = np.float32([new["kp"][x.queryIdx].pt for x in good]).reshape(-1, 1, 2)
+    dst = np.float32([old["kp"][x.trainIdx].pt for x in good]).reshape(-1, 1, 2)
+    H, mask = cv2.findHomography(src, dst, cv2.RANSAC, 4.0)
+    if H is None:
+        return None
+    inliers = int(mask.sum())
+    if inliers < ORB_MIN_INLIERS:
+        return {"inliers": inliers, "ratio": 0.0, "tiles": 0.0, "n_tiles": 0, "part": 0.0}
+    gn, go = new["g"], old["g"]
+    warped = cv2.warpPerspective(gn, H, (go.shape[1], go.shape[0]))
+    cover = cv2.warpPerspective(np.full(gn.shape, 255, np.uint8), H, (go.shape[1], go.shape[0]))
+    cover = cv2.erode(cover, np.ones((9, 9), np.uint8)) > 0          # on ecarte les bords de la superposition
+    part = float(cover.mean())                                         # part de l'ancienne photo recouverte
+    a_img = cv2.GaussianBlur(warped, (0, 0), TILE_BLUR).astype(np.float32)
+    b_img = cv2.GaussianBlur(go, (0, 0), TILE_BLUR).astype(np.float32)
+    # Comparaison par carreaux : une copie concorde partout, une vraie nouvelle photo differe par endroits
+    # (objets decales par la parallaxe, chantier avance, ombres). Seuls les carreaux qui ont du relief comptent.
+    T = max(24, min(go.shape) // 12)
+    agree = total = 0
+    for y in range(0, go.shape[0] - T + 1, T):
+        for x in range(0, go.shape[1] - T + 1, T):
+            c = cover[y:y + T, x:x + T]
+            if c.mean() < 0.98:
+                continue
+            a = a_img[y:y + T, x:x + T]; b = b_img[y:y + T, x:x + T]
+            if b.std() < 6:
+                continue                                                # carreau uni (ciel, mur lisse) : sans valeur
+            a = a - a.mean(); b = b - b.mean()
+            ncc = float((a * b).sum() / (np.sqrt((a * a).sum() * (b * b).sum()) or 1))
+            total += 1
+            agree += ncc >= TILE_NCC
+    tiles = round(agree / total, 3) if total >= 6 else 0.0
+    return {"inliers": inliers, "ratio": round(inliers / len(good), 3), "tiles": tiles, "n_tiles": total, "part": round(part, 3)}
+
+
+def rank_candidates(feat, refs, top=12):
+    """Preselection pour copy_score : indices des `top` empreintes les plus proches, au meilleur de deux classements
+    (forme : dHash des cadrages centres ; couleurs : histogramme). Mesure : l'originale d'une copie partielle, d'une
+    photo d'ecran de travers ou avec son bord est dans les 10 premieres sur 120 photos d'un meme chantier, 90 fois sur 90."""
+    if not refs:
+        return []
+    hf = np.array(feat["hist"])
+    shape, color = [], []
+    for r in refs:
+        best = 1.0
+        for ca in feat["mh"].values():
+            for cb in (r.get("mh") or {}).values():
+                best = min(best, bin(int(ca, 16) ^ int(cb, 16)).count("1") / 256)
+        shape.append(best)
+        color.append(1 - float(np.minimum(hf, np.array(r["hist"])).sum()))
+    rank = lambda d: np.argsort(np.argsort(np.array(d)))
+    score = np.minimum(rank(shape), rank(color))
+    return [int(i) for i in np.argsort(score, kind="stable")[:top]]
+
+
+def is_copy(score):
+    return bool(score) and score["inliers"] >= ORB_MIN_INLIERS and score.get("tiles", 0) >= COPY_TILES
 
 
 def compare(feat, refs):
@@ -165,8 +270,12 @@ def analyse_photo(img, ref_img, step_names, current_step):
         '"meme_chantier" (true, false, ou null s\'il n\'y a pas de photo de référence),\n'
         '"etape" (le nom exact de l\'étape la plus avancée visible, choisi dans la liste),\n'
         '"confiance" (nombre entre 0 et 1),\n'
-        '"description" (une phrase en français : ce qu\'on voit, et tout signe de fraude possible '
-        "comme une photo d'écran ou un autre bâtiment).")})
+        '"description" (une phrase en français simple, pour un propriétaire qui n\'est pas du métier : ce qu\'on voit, '
+        "et tout signe de fraude possible comme une photo d'écran ou un autre bâtiment),\n"
+        '"photo" ("bonne" si on voit clairement le travail de l\'étape, "a_reprendre" si un défaut visible ou un '
+        'élément important n\'est pas montré, "insuffisante" si la photo ne permet pas de juger),\n'
+        '"conseil" (une phrase courte, en français simple, adressée au chef de chantier : quoi reprendre sur place ou '
+        "quoi photographier de plus près ; vide si rien. Ne dis jamais que l'ouvrage est conforme ou solide).")})
     r = _call(content)
     return {
         "construction": bool(r.get("chantier", True)),
@@ -174,6 +283,8 @@ def analyse_photo(img, ref_img, step_names, current_step):
         "step": str(r.get("etape") or "")[:80],
         "confidence": float(r.get("confiance") or 0),
         "description": str(r.get("description") or "")[:400],
+        "photo": str(r.get("photo") or "")[:20],
+        "conseil": str(r.get("conseil") or "")[:300],
     }
 
 

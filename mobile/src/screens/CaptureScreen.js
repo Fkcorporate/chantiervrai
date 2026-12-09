@@ -102,11 +102,12 @@ export default function CaptureScreen({ back, go, params }) {
     setBusy(true); setError('');
     try {
       const fresh = nonce && Date.now() - nonce.at < 25 * 60 * 1000 ? nonce.value : null;
-      const attestation = fresh ? await attest(fresh) : null;
+      const att = fresh ? await attest(fresh, api) : null;
+      const attestation = att ? att.token : null, attestationKey = att ? att.keyId : null;
       if (order) {
         // Livraison : envoi direct (le fournisseur est sur le terrain, la preuve doit partir maintenant)
         const meta = { captureToken: order.capture_token, capturedAt: shot.capturedAt, coords, note, platform,
-          attestation, nonce: attestation ? fresh : null };
+          attestation, attestationKey, nonce: attestation ? fresh : null };
         try {
           const r = await api.uploadDelivery(order.id, buildForm({ kind: shot.kind, fileUri: shot.uri, meta, offline: false }));
           go('order', { order: { ...order, status: 'livree' }, message: (r.messages || []).join(' ') }, true);
@@ -119,12 +120,14 @@ export default function CaptureScreen({ back, go, params }) {
       const r = await sendProof({
         projectId: project.id, kind: shot.kind, uri: shot.uri,
         meta: { captureToken: project.capture_token, capturedAt: shot.capturedAt, coords, note, platform,
-          attestation, nonce: attestation ? fresh : null, inspectionId, zoneId: chosen.zone || null },
+          attestation, attestationKey, nonce: attestation ? fresh : null, inspectionId, zoneId: chosen.zone || null },
       });
       if (r.queued) {
         go('project', { id: project.id, message: t('Pas de réseau : preuve gardée sur le téléphone. Elle partira toute seule au retour du réseau.') }, true);
       } else if (r.ok) {
-        go('project', { id: project.id, message: t('Preuve vérifiée et envoyée au propriétaire.') }, true);
+        // Conseil immédiat (photo sombre, floue…) : le chef peut en reprendre une tout de suite
+        const tip = r.conseil ? ` ${t('Conseil')} : ${r.conseil}` : '';
+        go('project', { id: project.id, message: t('Preuve vérifiée et envoyée au propriétaire.') + tip }, true);
       } else {
         setError(`${t('Preuve refusée')} : ${(r.reasons || []).join(' ; ')}`);
         setShot(null);

@@ -177,6 +177,17 @@ def store_list(items):
     return _MARK + json.dumps({"l": [_jsonable(i) for i in items]}, ensure_ascii=False) if items else ""
 
 
+def append_list(value, item):
+    """Ajoute un texte a une liste deja enregistree par store_list (sans la traduire)."""
+    raw = []
+    if isinstance(value, str) and value.startswith(_MARK):
+        try:
+            raw = json.loads(value[1:]).get("l", [])
+        except (ValueError, AttributeError):
+            raw = []
+    return _MARK + json.dumps({"l": raw + [_jsonable(item)]}, ensure_ascii=False)
+
+
 def render_list(value, lang=None):
     """Liste enregistree par store_list, ou ancienne forme « a | b »."""
     if not value:

@@ -183,6 +183,73 @@ def reshoot(img, seed):
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
 
 
+def scene_layers(seed, size=(960, 720), day=0, view=0.0):
+    """Meme chantier qu'avec scene(seed), redessine un autre jour et d'un point de vue un peu different :
+    les objets proches (bas de l'image) se decalent plus que les lointains (parallaxe), le chantier avance
+    (nouveaux blocs), la lumiere et l'ombre changent, le bruit du capteur est nouveau."""
+    rng = np.random.default_rng(seed)
+    day_rng = np.random.default_rng(seed * 1000 + day)
+    w, h = size
+    sky = np.array(rng.integers(150, 220, 3)) * day_rng.uniform(0.8, 1.15, 3)
+    img = Image.new("RGB", size, tuple(int(x) for x in np.clip(sky, 0, 255)))
+    d = ImageDraw.Draw(img)
+    horizon = int(h * rng.uniform(0.35, 0.55))
+    d.rectangle([0, horizon, w, h], fill=tuple(int(x) for x in rng.integers(90, 160, 3)))
+    shift = lambda y: int(view * w * (0.03 + 0.12 * max(0, y - horizon + 200) / h))   # proche = bas = decale davantage
+    blocks = []
+    for _ in range(int(rng.integers(4, 9))):
+        x0 = int(rng.integers(0, w - 120)); bw = int(rng.integers(80, 320))
+        y1 = horizon + int(rng.integers(-20, 60)); bh = int(rng.integers(60, 300))
+        col = tuple(int(x) for x in rng.integers(60, 230, 3))
+        holes = [(int(rng.integers(5, max(6, bw - 30))), int(rng.integers(5, max(6, bh - 30)))) for _k in range(int(rng.integers(0, 4)))]
+        blocks.append((x0, y1, bw, bh, col, holes))
+    for _ in range(day):                                         # avancement : un bloc de plus par jour
+        x0 = int(day_rng.integers(0, w - 120)); y1 = horizon + int(day_rng.integers(0, 80))
+        blocks.append((x0, y1, int(day_rng.integers(60, 200)), int(day_rng.integers(50, 200)),
+                       tuple(int(x) for x in day_rng.integers(60, 230, 3)), []))
+    for x0, y1, bw, bh, col, holes in blocks:
+        s = shift(y1)
+        d.rectangle([x0 + s, y1 - bh, x0 + s + bw, y1], fill=col)
+        d.rectangle([x0 + s + bw, y1 - bh + 10, x0 + s + bw + int(bh * 0.25 * day_rng.uniform(0.3, 1.0)), y1],
+                    fill=tuple(max(0, c - 70) for c in col))       # ombre portee, differente selon l'heure
+        for ox, oy in holes:
+            d.rectangle([x0 + s + ox, y1 - bh + oy, x0 + s + ox + 25, y1 - bh + oy + 25], fill=(30, 30, 35))
+    for _ in range(int(rng.integers(3, 8))):
+        x = int(rng.integers(0, w)); dx = int(rng.integers(-40, 40))
+        d.line([x + shift(horizon - 200), horizon - 200, x + dx + shift(h), h], fill=(90, 70, 50), width=6)
+    arr = np.asarray(img).astype(np.float32) * day_rng.uniform(0.85, 1.15) + day_rng.normal(0, 7, (h, w, 3))
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+
+
+def reshoot_real(seed, day):
+    """Vraie nouvelle photo du meme endroit, un autre jour : autre point de vue (parallaxe), chantier avance, autre lumiere."""
+    rng = np.random.default_rng(seed + 77 * day)
+    return scene_layers(seed, day=day, view=float(rng.uniform(-1, 1)))
+
+
+def crop_anywhere(img, seed):
+    """Fraude : une partie (45 a 85 %) d'une preuve deja envoyee, prise n'importe ou dans l'image."""
+    rng = np.random.default_rng(seed)
+    w, h = img.size
+    c = rng.uniform(0.45, 0.85)
+    cw, ch = int(w * c), int(h * c)
+    x0, y0 = int(rng.integers(0, w - cw + 1)), int(rng.integers(0, h - ch + 1))
+    out = img.crop((x0, y0, x0 + cw, y0 + ch)).resize((w, h))
+    b = io.BytesIO(); out.save(b, "JPEG", quality=75); b.seek(0)
+    return Image.open(b).convert("RGB")
+
+
+def screen_tilted(img, seed):
+    """Fraude : photo d'ecran prise de travers (4 a 10 degres), avec un peu de perspective."""
+    rng = np.random.default_rng(seed)
+    shot = screen_photo(img, seed)
+    ang = float(rng.uniform(4, 10)) * (1 if rng.random() < 0.5 else -1)
+    w, h = shot.size
+    k = rng.uniform(0.02, 0.06)
+    shot = shot.transform((w, h), Image.QUAD, (w * k, 0, 0, h, w, h, w * (1 - k), 0), fillcolor=(12, 12, 14))
+    return shot.rotate(ang, fillcolor=(12, 12, 14))
+
+
 def recrop(img, seed):
     """Fraude : recadrage leger d'une preuve deja envoyee, recompressee."""
     rng = np.random.default_rng(seed)

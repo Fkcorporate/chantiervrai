@@ -31,7 +31,8 @@ def predict(project, steps, days_silent=None, refused=0, total_proofs=0, non_con
 
     ratios, weights = [], []
     for s in steps:
-        if s["status"] in ("declare", "paye") and s["planned_days"]:
+        # Etape finie : declaree, validee en attente de paiement (mode « paiement suivi ») ou payee
+        if s["status"] in ("declare", "versement", "paye") and s["planned_days"]:
             b, e = _d(s["started_at"]), _d(s["declared_at"] or s["paid_at"])
             if b and e:
                 ratios.append(max((e - b).total_seconds() / 86400, 0.5) / s["planned_days"])

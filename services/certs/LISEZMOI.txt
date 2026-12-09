@@ -1,0 +1,5 @@
+Déposer ici le certificat racine d'Apple pour App Attest (vérification des iPhone) :
+  Apple_App_Attestation_Root_CA.pem
+Téléchargement : https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem
+Le serveur vérifie à la lecture que le fichier est bien auto-signé et s'appelle « Apple App Attestation Root CA ».
+Sans ce fichier, les preuves iPhone sont marquées « non vérifiée » (jamais refusées pour cette raison).

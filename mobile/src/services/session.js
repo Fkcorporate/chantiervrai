@@ -133,7 +133,7 @@ export async function sendProof({ projectId, kind, uri, meta }) {
     const dest = `${QUEUE_DIR}${Date.now()}.${kind === 'video' ? 'mp4' : 'jpg'}`;
     await FileSystem.copyAsync({ from: uri, to: dest });
     // l'attestation de l'appareil exige du reseau : la preuve differee part sans elle
-    const m = { ...meta, attestation: null, nonce: null };
+    const m = { ...meta, attestation: null, attestationKey: null, nonce: null };
     await queue.add({ projectId, kind, fileUri: dest, meta: m, capturedAt: meta.capturedAt });
     return { queued: true };
   }

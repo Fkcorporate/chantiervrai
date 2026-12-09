@@ -117,17 +117,61 @@ def probe(path):
             info.setdefault(k, v)
     if info.get("created") and info["created"].year < 2000:   # date absente (valeur 0)
         info.pop("created")
+    if not info.get("duration"):
+        d = opencv_duration(path)
+        if d:
+            info["duration"] = d
     return info
 
 
-def thumbnail(path, out_path):
-    """Extrait une image de la video. Retourne True si reussi."""
-    if not shutil.which("ffmpeg"):
-        return False
+def _opencv_frame(path, out_path):
+    """Image extraite par OpenCV (deja installe pour le floutage des visages) quand ffmpeg manque sur le serveur."""
     try:
-        subprocess.run(["ffmpeg", "-y", "-v", "quiet", "-ss", "0.5", "-i", path, "-frames:v", "1",
-                        "-vf", "scale='min(1280,iw)':-2", out_path], timeout=60, check=False)
-    except subprocess.SubprocessError:
+        import cv2
+    except ImportError:
         return False
+    cap = cv2.VideoCapture(path)
+    try:
+        if not cap.isOpened():
+            return False
+        cap.set(cv2.CAP_PROP_POS_MSEC, 500)
+        ok, frame = cap.read()
+        if not ok:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            ok, frame = cap.read()
+        if not ok or frame is None:
+            return False
+        h, w = frame.shape[:2]
+        if w > 1280:
+            frame = cv2.resize(frame, (1280, int(h * 1280 / w)))
+        return bool(cv2.imwrite(out_path, frame))
+    finally:
+        cap.release()
+
+
+def opencv_duration(path):
+    """Duree en secondes lue par OpenCV, ou None."""
+    try:
+        import cv2
+    except ImportError:
+        return None
+    cap = cv2.VideoCapture(path)
+    try:
+        n, fps = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS)
+        return n / fps if n > 0 and fps > 0 else None
+    finally:
+        cap.release()
+
+
+def thumbnail(path, out_path):
+    """Extrait une image de la video (ffmpeg, sinon OpenCV). Retourne True si reussi."""
     import os
-    return os.path.exists(out_path) and os.path.getsize(out_path) > 0
+    if shutil.which("ffmpeg"):
+        try:
+            subprocess.run(["ffmpeg", "-y", "-v", "quiet", "-ss", "0.5", "-i", path, "-frames:v", "1",
+                            "-vf", "scale='min(1280,iw)':-2", out_path], timeout=60, check=False)
+        except subprocess.SubprocessError:
+            pass
+        if os.path.exists(out_path) and os.path.getsize(out_path) > 0:
+            return True
+    return _opencv_frame(path, out_path) and os.path.exists(out_path) and os.path.getsize(out_path) > 0
