@@ -86,7 +86,10 @@ print("liste et détail des chantiers ok")
 def jpg(seed, exif=False):
     b = io.BytesIO(); im = Image.fromarray(np.random.default_rng(seed).integers(0, 255, (240, 320, 3), dtype=np.uint8))
     if exif:                                       # la camera native ecrit des EXIF (date) : c'est normal
-        ex = Image.Exif(); ex.get_ifd(0x8769)[0x9003] = datetime.now().strftime('%Y:%m:%d %H:%M:%S'); im.save(b, "JPEG", exif=ex.tobytes())
+        # heure locale de l'ordinateur de test, avec son fuseau (OffsetTimeOriginal), comme un vrai telephone
+        now = datetime.now().astimezone(); off = now.strftime('%z'); off = off[:3] + ':' + off[3:]
+        ex = Image.Exif(); ifd = ex.get_ifd(0x8769); ifd[0x9003] = now.strftime('%Y:%m:%d %H:%M:%S'); ifd[0x9011] = off
+        im.save(b, "JPEG", exif=ex.tobytes())
     else:
         im.save(b, "JPEG")
     return b.getvalue()

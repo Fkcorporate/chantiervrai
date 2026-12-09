@@ -196,6 +196,8 @@ post(ctrl, act, dict(action="result", check_id=added, status="conforme"), stp)
 assert post(chef, act, dict(action="demander"), stp).status_code == 200
 print("contrôles obligatoires : bibliothèque, blocage, contrôleur habilité, essai béton ok")
 
+s.execute("INSERT INTO pours (project_id, step_id, element, status, poured_at, slump_mm, samples, created_by, created_at) "
+          "VALUES (?,?,?,?,?,?,?,?,?)", (pid, st1["id"], "Béton", "coule", A.now_iso(), 120, 3, 1, A.now_iso())); s.commit()   # coulage avec essais (qualite.py)
 # --- 5. Circuit a deux niveaux : maitre d'ouvrage puis responsable financier ---
 h = html(post(fin, f"/chantiers/{pid}/etapes/{st1['id']}/valider", {}, stp))
 assert "maître d&#39;ouvrage doit d&#39;abord approuver" in h, h[:2000]

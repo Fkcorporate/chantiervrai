@@ -222,6 +222,8 @@ assert s.execute("SELECT status FROM disputes WHERE id=?", (did,)).fetchone()[0]
 for c_ in s.execute("SELECT id FROM step_checks WHERE step_id=? AND required=1", (st1["id"],)).fetchall():
     s.execute("UPDATE step_checks SET status='conforme', checked_at=? WHERE id=?", (A.now_iso(), c_[0]))   # controles faits
 s.commit()
+s.execute("INSERT INTO pours (project_id, step_id, element, status, poured_at, slump_mm, samples, created_by, created_at) "
+          "VALUES (?,?,?,?,?,?,?,?,?)", (pid, st1["id"], "Béton", "coule", A.now_iso(), 120, 3, 1, A.now_iso())); s.commit()   # coulage avec essais (qualite.py)
 r = post(co, f"/chantiers/{pid}/etapes/{st1['id']}/valider", {}, f"/chantiers/{pid}?onglet=etapes")
 assert "versés au chef de chantier" in html(r)
 print("litige, médiation, validation par le co-propriétaire ok")

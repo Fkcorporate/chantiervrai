@@ -8,7 +8,17 @@ Tout fonctionne **sans aucune clé** : les services externes (paiement, WhatsApp
 
 ### Suivi diaspora
 - **Comptes séparés** : propriétaire, chef de chantier, inspecteur indépendant. Invitation du chef par code.
-- **Preuves photo et vidéo contrôlées** : position GPS (dans le fichier ou du téléphone) comparée au terrain, cohérence des deux positions, date de prise de vue (moins de 15 min), doublon exact (SHA-256), **doublon visuel** (photo d'écran, recadrage d'une ancienne preuve), vidéo de 90 s maximum.
+- **Preuves photo et vidéo contrôlées**, chaque contrôle dans sa fonction (`app.py`, section « Preuves ») :
+  1. **lieu** (`check_place`) : position GPS du fichier ou du téléphone comparée à la parcelle, cohérence des deux, faux GPS ;
+  2. **date** (`check_date`) : prise depuis moins de 15 min, jeton de la caméra de l'application ; si le chantier exige la caméra, une vidéo sans date de tournage est refusée ;
+  3. **originalité** (`check_originality`) : doublon exact (SHA-256) et **doublon visuel** quasi certain (photo d'écran, recadrage léger) refusés ; une ressemblance moyenne est confiée au contrôle de copie ci-dessous ;
+  4. **analyse IA** (`analyse_proof`, en arrière-plan) : comparée à la dernière preuve vérifiée de la même zone ; si l'étape visible est en retard sur l'étape déclarée, la preuve passe « à vérifier » et le propriétaire est alerté.
+
+  5. **copie partielle** (`copy_check`, en arrière-plan) : la photo est comparée en détail aux 12 preuves les plus proches (présélection par empreinte et couleurs sur tout le chantier et les autres chantiers de l'auteur) et aux 10 plus récentes (points caractéristiques, puis comparaison des pixels carreau par carreau) ; une partie d'une ancienne preuve, prise n'importe où, ou une photo d'écran de travers passe « à vérifier ». Recette : 80 % des copies partielles et photos d'écran de travers signalées, aucune vraie photo signalée à tort. Couvre aussi les preuves d'avant cette version, et les photos déjà envoyées par le même auteur pour un autre chantier.
+
+  Vidéos : filmées dans l'application (site : caméra + MediaRecorder ; application : caméra native), avec le même jeton que les photos. Si le chantier exige la caméra, une vidéo choisie dans les fichiers est refusée. La date propre du fichier doit correspondre à l'heure de prise annoncée.
+
+  Le propriétaire lit sur chaque preuve un verdict (**Fiable**, **À vérifier**, **Refusée**) et une ligne par contrôle (`proof_verdict`). Vidéos de 90 s maximum ; image d'aperçu et durée lues par ffmpeg, ou par OpenCV si ffmpeg manque sur le serveur.
 - **Intelligence artificielle** :
   - toujours active, en local : empreinte visuelle de chaque photo, ressemblance avec les photos déjà vérifiées du chantier ;
   - avec `ANTHROPIC_API_KEY` : reconnaissance de l'étape visible, « même chantier ou non » par comparaison à une photo de référence, signes de fraude. Le propriétaire est alerté si une photo est douteuse.
@@ -96,6 +106,33 @@ La fraude la plus courante, ce sont les matériaux surfacturés ou jamais livré
 - **Journal d'audit** : toute action qui modifie quelque chose, les connexions et les connexions refusées (qui, quoi, quand, IP), filtrable et exportable en CSV ; par entreprise (administration, direction) et complet pour l'équipe ChantierVrai.
 - **Connexion Microsoft 365 / Google Workspace** (OpenID Connect) : bouton sur la page de connexion dès que les variables sont présentes ; la double authentification ChantierVrai reste exigée pour ceux qui l'ont activée.
 - **E-mails** (`services/mailer.py`) : un modèle HTML aux couleurs de ChantierVrai pour la bienvenue (avec confirmation d'adresse), les invitations, les alertes de sécurité (mot de passe changé, double authentification), le mot de passe oublié et toutes les notifications importantes. Console : Administration → E-mails (bouton « Envoyer le test », derniers envois et échecs).
+
+### Vues précises : carte et 3D calculées, scan 3D au sol, satellite 30 cm partagé (module `vues.py`)
+- **Carte et 3D calculées** : à la fin d'un passage de drone (5 photos avec GPS au moins), les photos partent vers un moteur de photogrammétrie qui parle l'API NodeODM (`services/photogrammetry.py`). Il renvoie une **orthophoto** à quelques centimètres par pixel, posée à sa place sur la carte des vues (transparence réglable), et un **modèle 3D** (GLB) affiché dans le navigateur. Les photos de drone sont gardées telles qu'envoyées (GPS dans l'EXIF) pour ce calcul. Suivi en arrière-plan, repris par la tâche `relancer` si le serveur redémarre ou si le moteur est occupé. Le propriétaire et le chef peuvent relancer un calcul depuis les vues.
+- **Scan 3D au sol** (`/chantiers/<id>/scan-3d`) : une vidéo de 1 à 3 minutes ou au moins 15 photos prises en faisant le tour du chantier donnent un modèle 3D dans lequel on se déplace. La position du téléphone doit être sur le terrain ; la vidéo est découpée en images (OpenCV).
+- **Moteur** : NodeODM ou NodeODX installé sur un serveur (logiciel libre, `docker run -p 3000:3000 opendronemap/nodeodm`), à pointer avec `PHOTOGRAMMETRY_URL`. Les orthophotos sont lues dans leurs balises GeoTIFF (UTM converti sans dépendance). Sans moteur : aperçu simulé, signalé comme tel.
+- **Satellite 30 cm partagé par quartier** (Admin → Images satellite → « Regrouper par quartier ») : les demandes d'images des chantiers à moins de 1,1 km l'un de l'autre sont regroupées en une zone de 5 km² (minimum de commande Pléiades Neo), avec le coût estimé et la part de chacun. L'équipe commande l'image chez le fournisseur et dépose le GeoTIFF : chaque chantier couvert qui l'a demandée reçoit son morceau, recadré sur lui, dans la comparaison mois par mois, et le coût réel est réparti entre eux.
+
+### Béton, réception et garanties (module `qualite.py`, page `/chantiers/<id>/beton-reception`)
+- **Point d'arrêt avant coulage** : pour une étape en béton armé (fondations, soubassement, poteaux, chaînages, dalles…), le chef envoie des photos du ferraillage et du coffrage, puis demande leur validation. Le contrôleur du chantier valide ou fait reprendre ; sans contrôleur, le propriétaire valide à distance, sur photos, et c'est noté. Couler sans validation reste possible mais est signalé au propriétaire et reste visible.
+- **Essais du béton** : au coulage, affaissement au cône d'Abrams (50 à 180 mm attendus ; au-dessus, eau ajoutée sur le chantier) et au moins 3 éprouvettes pour le laboratoire. Puis résistances à 7 et 28 jours, avec le procès-verbal du laboratoire (obligatoire à 28 jours). Un résultat saisi par l'entreprise doit être confirmé par le propriétaire ou le contrôleur. Il remplit le contrôle « essai béton » de l'étape.
+- **Ce qui bloque le paiement** : une étape en béton ne se paie pas sans coulage déclaré avec essai et éprouvettes (le propriétaire principal peut passer outre, c'est noté ; réglage « Essais exigés avant de payer », activé pour les nouveaux chantiers). Un béton sous la résistance de sa classe (C20/25, C25/30, C30/37) suspend **tous** les paiements jusqu'à l'enregistrement de la décision d'expertise (carottage, renforcement…), sans dérogation possible.
+- **Réception avec réserves** : le propriétaire ou le contrôleur liste les défauts à reprendre et prononce la réception ; le chef lève chaque réserve avec une photo ; le propriétaire confirme ou rouvre avec un motif.
+- **Deux cadres d'affichage, Standard et Expert** (choix en haut de la page et dans le compte ; Standard par défaut pour les propriétaires et les chefs, Expert pour les professionnels) : en Standard, des mots simples (« Béton solide : 28 sur 25 exigés », jauge, « Trop d'eau dans le béton ») et le détail technique replié ; en Expert, classes, MPa, affaissement, éprouvettes et alertes chiffrées.
+- **Ce qui attend chacun** : ferraillage à vérifier, béton trop faible, résultat à confirmer, réparation à vérifier (propriétaire, contrôleur) ; ferraillage à reprendre, feu vert pour couler, défaut à réparer (chef). Ces demandes apparaissent en haut de la page, dans l'onglet « À valider » (et son compteur), sur l'accueil mobile et dans « À décider » du tableau de bord sur ordinateur, tous chantiers confondus.
+- **Feu vert à distance guidé** : sans contrôleur, le propriétaire coche les 4 points vus sur les photos (cales, espacements, barres propres et attachées, coffrage) avant de pouvoir valider ; sinon il fait reprendre.
+- **Réception à la fin seulement** : le bouton n'apparaît qu'à la dernière étape (refusée côté serveur avant), avec une confirmation.
+- **Retenue de garantie et pénalités de retard** : une part de chaque paiement d'étape est retenue (5 % conseillés), et une pénalité par jour de retard (‰ du marché, plafonnée) est déduite après la fin du contrat, repoussée des délais acceptés dans les avenants. Le bon à payer, le séquestre et le décompte portent le montant net. La retenue est rendue à la levée des réserves (ou un an après la réception), moins les pénalités non encore déduites.
+
+### L'IA au service du chantier (modules `ia_chantier.py`, `services/coach.py`)
+- **Plan de chantier proposé** (création d'un chantier, « Proposer mon plan de chantier ») : à partir du type, des niveaux, de la surface, du budget, de la date de début, de la finition et des options (clôture, fosse, forage), l'appli propose les étapes, leur montant et leur durée, ce qui sera vérifié avant chaque paiement, et des alertes (budget bas pour la surface, coulages en saison des pluies avec délai allongé, avance limitée). Le socle est fait de règles ; avec `ANTHROPIC_API_KEY`, l'IA ajuste d'après la description libre (piscine, terrasse…), et ses ajouts sont marqués. Tout reste modifiable.
+- **Devis comparé** : photo ou PDF du devis lu par l'IA (ou avance et total saisis à la main) ; avance trop forte, écart au budget, postes absents (étanchéité, électricité…), trop peu d'échéances.
+- **Coach du chef** : chaque photo est jugée tout de suite (trop sombre, trop claire, floue : sans IA) et, avec l'IA, un conseil précis (« posez des cales puis reprenez la photo de près ») part au chef en notification et apparaît sur la fiche de la preuve, marqué « Conseil de l'IA ». Les chiffres du coulage (affaissement, éprouvettes) sont commentés pendant la saisie.
+- **Ce que voit l'IA, en clair** : en affichage Standard, l'explication de chaque photo est visible sur la fiche de la preuve.
+- **Le chef parle, le journal se remplit** : une note vocale ou un message (« 7 ouvriers, il a plu, on a fini le ferraillage ») pré-remplit le journal du jour ; le chef vérifie et enregistre.
+- **Photos qui ne bougent pas** : quand les photos récentes ressemblent trait pour trait à celles d'il y a plusieurs semaines alors que des étapes ont été déclarées, le propriétaire est alerté (à vérifier, pas une preuve de fraude).
+- **Contrôle qualité au bon moment** : 20 ouvrages (cuisine, salle de bain et WC, étanchéité de terrasse, clôture et portail, fosse septique, faux plafond ajoutés) ; la page de chaque étape propose les contrôles qui la concernent ; les photos à prendre et les problèmes probables arrivent dans « À valider » et sur l'accueil ; le ferraillage du point d'arrêt et le contrôle qualité « ferraillage » ne font qu'un.
+- **Limites voulues** : l'IA ne valide jamais seule un paiement ou un coulage, ne dit jamais « conforme » ni « solide », et ses repères chiffrés (prix au m², distances) sont marqués indicatifs.
 
 ### Grands chantiers
 - **Carte de tous les chantiers**, couleur selon le retard prévu.
@@ -310,6 +347,8 @@ Le schéma est créé automatiquement. Les sauvegardes utilisent alors `pg_dump`
 | Base PostgreSQL | `DATABASE_URL` | SQLite |
 | Notifications sur le téléphone (Expo) | actives par défaut ; `EXPO_PUSH=0` pour couper, `EXPO_ACCESS_TOKEN` si besoin | |
 | Attestation Android (Play Integrity) | `PLAY_INTEGRITY_PACKAGE`, `PLAY_INTEGRITY_SERVICE_ACCOUNT` | preuves marquées « non vérifiée » |
+| Carte et 3D calculées, scan 3D au sol (photogrammétrie) | `PHOTOGRAMMETRY_URL` (nœud NodeODM ou NodeODX, ClusterODM, ou service compatible), `PHOTOGRAMMETRY_TOKEN` si le nœud en demande un | aperçu simulé (photos posées à leur position GPS), sans modèle 3D |
+| Attestation iPhone (App Attest) | `APP_ATTEST_APP_ID` (identifiant d'équipe Apple + `.ci.chantiervrai.app`), fichier `services/certs/Apple_App_Attestation_Root_CA.pem` (ou `APP_ATTEST_ROOT_CA`), `APP_ATTEST_DEV=1` pour les versions de test | preuves marquées « non vérifiée » |
 | Version minimale de l'application mobile | `MIN_APP_VERSION` | 1.0.0 |
 | Commission sur l'achat direct des matériaux (en %) | `COMMISSION_MATERIAUX` | 3 |
 | Météo automatique quotidienne (Open-Meteo) | `METEO_AUTO` | désactivée (mettre 1) |
@@ -368,7 +407,7 @@ flask restaurer --avec-fichiers --oui             # seulement redescendre les ph
 
 ## Limites connues
 
-- **Applications mobiles** : écrites et testées sur ordinateur (logique, API, parcours complet contre le serveur, rendu de tous les écrans), mais pas encore compilées ni essayées sur un vrai téléphone. L'attestation de l'appareil reste à brancher côté téléphone (voir `mobile/README.md`) ; sa vérification iPhone reste à ajouter côté serveur.
+- **Applications mobiles** : écrites et testées sur ordinateur (logique, API, parcours complet contre le serveur, rendu de tous les écrans), mais pas encore compilées ni essayées sur un vrai téléphone. L'attestation de l'appareil est branchée (module `@expo/app-integrity`, encore en version alpha chez Expo) et vérifiée par le serveur sur Android et iPhone ; elle reste à essayer sur de vrais téléphones, avec les comptes Google Play et Apple.
 - **Calcul 3D** : l'application affiche les modèles 3D, elle ne les calcule pas (WebODM, Pix4D).
 - **Satellite** : 10 m par pixel. On voit le terrain se transformer, pas le détail des murs.
 - **Floutage des visages** : détection automatique des visages de face et de profil ; un visage très petit ou caché peut échapper. Le maître d'ouvrage choisit chaque photo publiée.

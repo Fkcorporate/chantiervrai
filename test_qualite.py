@@ -116,7 +116,7 @@ check(Q.check_measure(fnd, "70", ref_value="80")[0] == "probleme" and Q.check_me
 sc, n = Q.score([{"status": "ok", "severity": "critique"}, {"status": "probleme", "severity": "mineur"},
                  {"status": "a_controler", "severity": "majeur"}])
 check(sc == 75 and n == 2, "note pondérée par la gravité, points non jugés exclus")
-check(len(Q.OUVRAGES) == 14 and all(o["shots"] and o["points"] for o in Q.OUVRAGES), "14 ouvrages avec prises de vue et points")
+check(len(Q.OUVRAGES) == 20 and all(o["shots"] and o["points"] for o in Q.OUVRAGES), "20 ouvrages avec prises de vue et points (dont cuisine, salle de bain, étanchéité, clôture, fosse, faux plafond)")
 for o in Q.OUVRAGES:
     ids = {p["id"] for p in o["points"]}
     assert all(m["point"] in ids for m in o["measures"]), o["slug"]

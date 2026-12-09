@@ -61,7 +61,9 @@ check(order == sorted(order), "Accueil · Preuves · À valider · Messages · P
 with A.app.test_request_context():
     from flask import g as _g
     n_dec = A.pending_decisions(vid)
-check(n_dec >= 1 and f'aria-label="{n_dec} à valider">{n_dec}</em>' in tabs, f"pastille « À valider » : {n_dec} décision(s) en attente")
+badge = re.search(r'aria-label="(\d+) à valider">(\d+)</em>', tabs)
+check(n_dec >= 1 and badge and int(badge.group(1)) >= n_dec,   # + ce qui attend côté béton et qualité, pour ce propriétaire
+      f"pastille « À valider » : {badge and badge.group(1)} décision(s) en attente")
 check("bb-plus" not in tabs and 'class="tabs-fn"' not in tabs, "ni bouton « + » ni « Toutes les fonctions » en double dans la barre")
 
 print("Accueil court")
@@ -76,7 +78,7 @@ check(full.count('class="post') >= 4 and "Argent suivi" in full and "Accueil du 
 
 print("À valider")
 hv = own.get(P + "?onglet=valider").get_data(as_text=True)
-check("À valider" in hv and "attendent votre accord" in hv and hv.count('class="dv"') == n_dec, "une carte par décision, avec le total en attente")
+check("À valider" in hv and "attendent votre accord" in hv and hv.count('class="dv"') == int(badge.group(1)), "une carte par décision (béton et qualité compris), avec le total en attente")
 buy = s.execute("SELECT id FROM purchase_requests WHERE project_id = ? AND status = 'demande' ORDER BY id LIMIT 1", (vid,)).fetchone()
 if buy:
     tk = csrf(own, P + "?onglet=valider")
@@ -147,8 +149,8 @@ s.execute("UPDATE users SET role = 'proprio', profession = NULL WHERE email = ?"
 
 print("Vues : carte satellite nette")
 h = web(AMI).get(P + "?onglet=vues").get_data(as_text=True)
-check('id="sat-map"' in h and "World_Imagery" in h and h.index('id="sat-map"') < h.index("Suivi mois par mois"),
-      "la carte satellite Esri est en tête des vues, le suivi mensuel Sentinel en dessous")
+check('id="sat-map"' in h and "World_Imagery" in h and h.index("Suivi mois par mois") < h.index('id="sat-map"'),
+      "le suivi mois par mois d'abord, la carte Esri (pour situer le terrain) en dessous")
 check("Parcelle" in h and "photos vérifiées" in h and "pas du jour" in h, "légende : parcelle, photos vérifiées, date de l'image expliquée")
 
 print("Anglais")

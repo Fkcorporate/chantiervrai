@@ -141,6 +141,8 @@ if has_checks:
     assert one("SELECT status FROM steps WHERE id=?", steps[0])[0] == "declare"
     s.execute("UPDATE steps SET owner_reminders=3 WHERE id=?", (steps[0],)); s.commit()
     checks_done(steps[0])
+s.execute("INSERT INTO pours (project_id, step_id, element, status, poured_at, slump_mm, samples, created_by, created_at) "
+          "VALUES (?,?,?,?,?,?,?,?,?)", (pid, steps[0], "Béton", "coule", A.now_iso(), 120, 3, 1, A.now_iso())); s.commit()   # coulage avec essais (qualite.py)
 out = job(A.auto_validate_steps)
 assert out["validees"] == 1
 st = one("SELECT status, auto_validated, pay_ref FROM steps WHERE id=?", steps[0])

@@ -53,6 +53,7 @@ from services import payments as PAY
 from services import billing as BILL
 from services import guide_content as GUIDE
 from services import quality as QUAL
+from services import coach as COACH
 from services import whatsapp as WA
 from services import voice as VOICE
 from services import finance as FIN
@@ -155,6 +156,7 @@ JS_STRINGS = [
     "Pas de réseau : preuve gardée sur le téléphone, envoi automatique au retour du réseau.",
     "Impossible de garder la photo hors ligne sur ce téléphone.",
     "%(n)s preuve(s) en attente de réseau : envoi automatique dès le retour de la connexion.",
+    "Filmer", "Arrêter", "Carte indisponible pour le moment.", "Ouvrir dans Google Maps",
 ]
 
 app = Flask(__name__, instance_path=INSTANCE_DIR)
@@ -534,6 +536,15 @@ CREATE TABLE IF NOT EXISTS attestation_nonces (
     nonce TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS device_keys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key_id TEXT NOT NULL UNIQUE,
+    public_key TEXT NOT NULL,
+    sign_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    last_used_at TEXT
 );
 CREATE TABLE IF NOT EXISTS products (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1248,14 +1259,17 @@ MIGRATIONS = {
     "steps": [("planned_days", "INTEGER"), ("started_at", "TEXT"), ("checks_init", "INTEGER NOT NULL DEFAULT 0"),
               ("owner_reminders", "INTEGER NOT NULL DEFAULT 0"), ("auto_validated", "INTEGER NOT NULL DEFAULT 0"),
               ("insp_reminded", "INTEGER NOT NULL DEFAULT 0")],
+    "site_notes": [("journal", "TEXT")],
     "proofs": [("kind", "TEXT NOT NULL DEFAULT 'photo'"), ("source", "TEXT NOT NULL DEFAULT 'chef'"),
+               ("coach_level", "TEXT"), ("coach_tip", "TEXT"),
                ("thumb", "TEXT"), ("duration", "REAL"), ("feat", "TEXT"), ("sim_dist", "INTEGER"),
                ("sim_color", "REAL"), ("ai_status", "TEXT"), ("ai_step", "TEXT"), ("ai_conf", "REAL"),
                ("ai_same_site", "INTEGER"), ("ai_construction", "INTEGER"), ("ai_note", "TEXT"),
                ("inspection_id", "INTEGER"), ("capture", "TEXT"), ("delayed_minutes", "INTEGER"),
                ("is_published", "INTEGER NOT NULL DEFAULT 0"), ("public_file", "TEXT"),
                ("attestation", "TEXT"), ("order_id", "INTEGER"), ("zone_id", "INTEGER"),
-               ("sim_score", "REAL"), ("sim_ref", "INTEGER"), ("suspect", "INTEGER NOT NULL DEFAULT 0")],
+               ("sim_score", "REAL"), ("sim_ref", "INTEGER"), ("suspect", "INTEGER NOT NULL DEFAULT 0"),
+               ("warnings", "TEXT"), ("ai_doubts", "TEXT"), ("checks", "TEXT")],
     "signalements": [("hidden", "INTEGER NOT NULL DEFAULT 0"), ("reminded", "INTEGER NOT NULL DEFAULT 0"),
                      ("answered_at", "TEXT"), ("moderation_note", "TEXT")],
     "transactions": [("inspection_id", "INTEGER"), ("order_id", "INTEGER")],
@@ -1863,7 +1877,7 @@ FEATURE_MODULES = [
 ]
 FEATURE_KEYS = [k for k, *_r in FEATURE_MODULES]
 # Fonction -> module (les autres font partie du cœur, toujours visibles)
-FEATURE_OF = {("project", "vues"): "vues", "aerial_page": "vues", ("project", "dossier#inspections"): "inspection",
+FEATURE_OF = {("project", "vues"): "vues", "aerial_page": "vues", "scan_page": "vues", ("project", "dossier#inspections"): "inspection",
               "quality_list": "qualite", "plan_real": "qualite", "financing": "financement", "financing_file": "financement",
               "reports": "rapports", "site_notes_page": "rapports", "journal_page": "journal", "project_stock": "stock",
               ("project", "dossier#materiaux"): "stock", "calculator": "stock", "calculator_public": "stock",
@@ -1931,6 +1945,7 @@ def project_functions(p, role=None, advanced=None, features=None):
             it(_("Avancement par zone"), _("Pièce par pièce, niveau par niveau"), u("zones_page"), "zones"),
         ])
         grp("controle", _("Contrôle et qualité"), [
+            it(_("Béton, réception et garanties"), _("Ferraillage avant coulage, essais, réserves, retenue"), u("quality_hub"), "insp"),
             it(_("Contrôle qualité des ouvrages"), _("Défauts repérés sur les photos"), u("quality_list"), "quality"),
             it(_("Plan et réalité"), _("Ce qui est bâti face au plan"), u("plan_real"), "plan"),
             it(_("Quantités installées"), _("Mètres, m² et m³ réellement posés"), u("quantities"), "qty"),
@@ -1961,6 +1976,7 @@ def project_functions(p, role=None, advanced=None, features=None):
             it(_("Étapes et paiements"), _("Avancement, validations, bons à payer"), tab("etapes"), "steps"),
             it(_("Vues satellite et plan"), _("Comparer le terrain dans le temps"), tab("vues"), "sat"),
             it(_("Drone et caméra"), _("Passages de drone programmés, caméra du chantier"), u("aerial_page"), "drone"),
+            it(_("Scan 3D au sol"), _("Faire le tour du chantier : modèle 3D"), u("scan_page"), "drone"),
             it(_("Notes du chantier"), _("Messages vocaux et écrits du chef"), u("site_notes_page"), "note"),
             it(_("Conversation du chantier"), _("Messages, notes vocales et photos avec le chef"), u("chat_page"), "talk"),
             it(_("Journal de chantier"), _("Chaque jour : ouvriers, météo, arrêts"), u("journal_page"), "sheet"),
@@ -1968,6 +1984,7 @@ def project_functions(p, role=None, advanced=None, features=None):
             advanced and it(_("Avancement par zone"), _("Pièce par pièce, niveau par niveau"), u("zones_page"), "zones"),
         ])
         grp("controle", _("Contrôle et qualité"), [
+            it(_("Béton, réception et garanties"), _("Ferraillage avant coulage, essais, réserves, retenue"), u("quality_hub"), "insp"),
             it(_("Contrôle qualité des ouvrages"), _("Défauts repérés sur les photos"), u("quality_list"), "quality"),
             it(_("Plan et réalité"), _("Ce qui est bâti face au plan"), u("plan_real"), "plan"),
             owner and it(_("Inspection indépendante"), _("Faire passer un inspecteur sur place"), tab("dossier", "inspections"), "insp"),
@@ -2022,6 +2039,7 @@ def project_functions(p, role=None, advanced=None, features=None):
             it(_("Calculateur de matériaux"), _("Béton, fer, parpaings, enduit"), u("calculator"), "calc"),
         ])
         grp("controle", _("Contrôle et qualité"), [
+            it(_("Béton et réserves"), _("Faire valider le ferraillage, déclarer un coulage, lever une réserve"), u("quality_hub"), "insp"),
             it(_("Contrôle qualité"), _("Points à corriger signalés"), u("quality_list"), "quality"),
             it(_("Plan et réalité"), _("Ce qui est bâti face au plan"), u("plan_real"), "plan"),
             advanced and it(_("Quantités posées"), _("Déclarer ce qui est posé"), u("quantities"), "qty"),
@@ -2036,10 +2054,12 @@ def project_functions(p, role=None, advanced=None, features=None):
                 it(_("Maquette numérique"), _("Fichier IFC et avancement en 3D"), u("bim"), "bim"),
                 it(_("Visites 360°"), _("Se déplacer dans le chantier"), u("panos"), "pano"),
                 it(_("Drone et caméra"), _("Vues aériennes et caméra du chantier"), u("aerial_page"), "drone"),
+                it(_("Scan 3D au sol"), _("Faire le tour du chantier : modèle 3D"), u("scan_page"), "drone"),
                 it(_("Capteurs et météo"), _("Pluie, température, humidité du béton"), u("sensors_page"), "sensor"),
             ])
     elif role == "inspecteur":
         grp("controle", _("Contrôle et qualité"), [
+            it(_("Béton et réception"), _("Point d'arrêt, essais du laboratoire, réserves"), u("quality_hub"), "insp"),
             it(_("Contrôle qualité"), _("Points à vérifier sur les photos"), u("quality_list"), "quality"),
             it(_("Plan et réalité"), _("Ce qui est bâti face au plan"), u("plan_real"), "plan"),
             it(_("Quantités à valider"), _("Mètres, m² et m³ déclarés"), u("quantities"), "qty"),
@@ -2052,6 +2072,7 @@ def project_functions(p, role=None, advanced=None, features=None):
             it(_("Maquette numérique"), _("Fichier IFC et avancement en 3D"), u("bim"), "bim"),
             it(_("Visites 360°"), _("Se déplacer dans le chantier"), u("panos"), "pano"),
             it(_("Capteurs et météo"), _("Pluie, température, humidité du béton"), u("sensors_page"), "sensor"),
+            it(_("Scan 3D au sol"), _("Faire le tour du chantier : modèle 3D"), u("scan_page"), "drone"),
         ])
     if module_of:
         hidden = []
@@ -2106,6 +2127,21 @@ def _ratio(x):
         return float(x)
     except (TypeError, ValueError):
         return float(x[0]) / float(x[1]) if x[1] else 0.0
+
+
+def exif_utc_offset_minutes(img):
+    """Fuseau horaire ecrit par l'appareil avec la date de prise (EXIF OffsetTimeOriginal, ex. « +01:00 »),
+    en minutes a ajouter a l'heure locale pour obtenir l'UTC (meme sens que getTimezoneOffset). None si absent."""
+    try:
+        exif = img.getexif().get_ifd(0x8769)
+        raw = str(exif.get(0x9011) or exif.get(0x9010) or "").strip("\x00 ")
+        m = re.fullmatch(r"([+-])(\d{2}):?(\d{2})", raw)
+        if not m:
+            return None
+        minutes = int(m.group(2)) * 60 + int(m.group(3))
+        return -minutes if m.group(1) == "+" else minutes
+    except Exception:
+        return None
 
 
 def read_exif(img):
@@ -2228,11 +2264,19 @@ def pending_decisions(project_id):
         n += db.execute("SELECT COUNT(*) FROM purchase_requests WHERE project_id = ? AND status IN ('demande', 'acceptee')",
                         (project_id,)).fetchone()[0]
         n += db.execute("SELECT COUNT(*) FROM change_orders WHERE project_id = ? AND status = 'proposee'", (project_id,)).fetchone()[0]
+        p = db.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        n += len(quality_todo(db, p, current_user())) if p else 0
         cache[project_id] = n
     return cache[project_id]
 
 
 app.jinja_env.globals["pending_decisions"] = pending_decisions
+
+
+def quality_todo(db, p, user):
+    """Ce qui attend cette personne côté béton et réception (ferraillage à vérifier, réserve à confirmer…).
+    Remplacé par qualite.py. Liste de dict : title, sub, url, cta, urgent, kind."""
+    return []
 
 
 def decisions_context(db, p, stats):
@@ -2253,8 +2297,14 @@ def decisions_context(db, p, stats):
     cos = db.execute("SELECT c.*, u.name AS author FROM change_orders c JOIN users u ON u.id = c.user_id "
                      "WHERE c.project_id = ? AND c.status = 'proposee' ORDER BY c.id", (pid,)).fetchall()
     total = sum(x["amount"] for x in steps) + sum(b["amount"] for b in buys) + sum(c["amount"] for c in cos)
-    return {"dec_steps": steps, "dec_buys": buys, "dec_cos": cos, "dec_total": total,
-            "dec_count": len(steps) + len(buys) + len(cos)}
+    quality = quality_todo(db, p, current_user())
+    return {"dec_steps": steps, "dec_buys": buys, "dec_cos": cos, "dec_total": total, "dec_quality": quality,
+            "dec_count": len(steps) + len(buys) + len(cos) + len(quality)}
+
+
+def extra_alerts(db, p, s):
+    """Alertes venues des modules (photos qui ne bougent pas…). Remplacé par ia_chantier.py."""
+    return []
 
 
 def project_alerts(p, s, pred, db=None, decisions=True):
@@ -2323,6 +2373,7 @@ def project_alerts(p, s, pred, db=None, decisions=True):
     nd = db.execute("SELECT COUNT(*) FROM disputes WHERE project_id = ? AND status = 'ouvert'", (p["id"],)).fetchone()[0]
     if nd:
         out.append((_('%(nd)s litige(s) en cours', nd=nd), 'dossier', _('Suivez la médiation dans le dossier du chantier.')))
+    out += extra_alerts(db, p, s)
     return out
 
 
@@ -3006,6 +3057,10 @@ def desk_home(db, user, cards, trusts, covers, portfolio):
     for r in db.execute(f"SELECT * FROM change_orders WHERE status = 'proposee' AND project_id IN ({marks}) ORDER BY id", ids):
         decisions.append({"kind": "change", "title": r["title"], "sub": _("Travaux en plus") + (f" · +{r['extra_days']} " + _("jours") if r["extra_days"] else "") + f" · {names[r['project_id']]}",
                           "amount": r["amount"], "url": url_for("change_orders_page", project_id=r["project_id"]) + f"#c{r['id']}", "cta": _("Ouvrir")})
+    for p, _s, _r in cards:
+        for q in quality_todo(db, p, user):
+            decisions.append({"kind": "quality", "title": q["title"], "sub": f"{q['sub']} · {p['name']}" if q.get("sub") else p["name"],
+                              "amount": None, "url": q["url"], "cta": q["cta"]})
     proofs = db.execute(f"SELECT pr.id, pr.project_id, pr.created_at, st.name AS step FROM proofs pr LEFT JOIN steps st ON st.id = pr.step_id "
                         f"WHERE pr.ok = 1 AND pr.project_id IN ({marks}) AND (pr.kind IS NULL OR pr.kind != 'video' OR pr.thumb IS NOT NULL) "
                         "ORDER BY pr.created_at DESC LIMIT 6", ids).fetchall()
@@ -3479,15 +3534,8 @@ def owner_feed(db, p, stats, proofs, limit=10):
         stories.append({"id": st["id"], "name": st["name"], "state": state, "thumb": last_by_step.get(st["id"])})
 
     def checks(pr):
-        out = []
-        if pr["distance"] is not None:
-            out.append(_("Prise sur le terrain, à %(n)s m", n=pr["distance"]))
-        if pr["capture"] == "app":
-            out.append(_("Photo prise dans l'application, à l'instant"))
-        out.append(_("Différente des photos précédentes"))
-        if pr["ai_status"] == "ok" and pr["ai_construction"]:
-            out.append(_("Analyse de l'image : chantier reconnu") + (f" · {pr['ai_step']}" if pr["ai_step"] else ""))
-        return out
+        """Ce qui rend la preuve fiable, et ce qui reste à vérifier : (état, texte)."""
+        return [(state, detail) for state, _t, detail in proof_verdict(pr)["lines"] if state in ("ok", "doute")]
     items = []
     for pr in proofs[:40]:
         if not pr["ok"] or (pr["kind"] == "video" and not pr["thumb"]):
@@ -3534,7 +3582,7 @@ def owner_feed(db, p, stats, proofs, limit=10):
                            "ORDER BY id LIMIT 1", (p["id"],)).fetchone()
     viewer = [{"id": it["id"], "src": url_for("proof_thumb" if it["video"] else "proof_photo", proof_id=it["id"]),
                "title": it["title"], "kicker": f"{it['author'] or ''} · {format_dt(it['at']) if it['at'] else ''}",
-               "sub": " · ".join(it["checks"][:2]), "step": it["step_id"]}
+               "sub": " · ".join(c for _s, c in it["checks"][:2]), "step": it["step_id"]}
               for _l, its in days for it in its if it["type"] == "proof"]
     for st in stories:                      # les vignettes des étapes ouvrent aussi la visionneuse
         if st["thumb"] and st["thumb"] not in {v["id"] for v in viewer}:
@@ -3913,235 +3961,472 @@ def member_can(right):
 
 # --------------------------------------------------------------------------
 # Preuves : photos et videos
+#
+# Chaque preuve passe quatre controles, chacun dans sa fonction :
+#   1. lieu        check_place        GPS du fichier ou du telephone, dans la parcelle, coherents entre eux
+#   2. date        check_date         prise a l'instant (camera de l'application, date du fichier, jeton de capture)
+#   3. originalite check_originality  jamais envoyee, ni photo d'ecran ni recadrage d'une ancienne preuve
+#   4. analyse IA  analyse_proof      en arriere-plan, si ANTHROPIC_API_KEY est defini
+# Un controle rate : preuve refusee, avec son motif. Un doute : preuve acceptee mais « a verifier », avec un
+# avertissement. Le resultat de chaque controle est garde dans proofs.checks pour l'affichage (proof_verdict).
 # --------------------------------------------------------------------------
-def process_proof(p, step, user, source="chef", inspection_id=None, order_id=None):
-    """Controle et enregistre une preuve. Retourne (ok, raisons) ou (None, message d'erreur)."""
-    file = request.files.get("photo") or request.files.get("video")
-    if not file or not file.filename:
-        return None, "Prenez une photo ou une vidéo."
+def read_media(file):
+    """Lit et range le fichier envoye. Retourne un dict, ou un message d'erreur (str)."""
     ext = ext_of(file.filename) or "jpg"
     is_video = ext in MEDIA.VIDEO_EXT or (file.mimetype or "").startswith("video/")
     if not is_video and ext not in IMG_EXT:
-        return None, "Format non accepté."
+        return "Format non accepté."
     raw = file.read()
-    sha = hashlib.sha256(raw).hexdigest()
-    db = get_db()
-    dev_lat, dev_lng = to_float(request.form.get("lat")), to_float(request.form.get("lng"))
-    dev_acc = to_float(request.form.get("acc"))
-    tz_offset = to_float(request.form.get("tz_offset"))          # minutes, comme getTimezoneOffset()
-    client_last_modified = to_float(request.form.get("last_modified"))  # ms
-    client_now = to_float(request.form.get("client_now"))               # ms
-    now_utc = datetime.now(timezone.utc)
-    reasons = []
-    thumb = None
-    duration = None
-    img_for_features = None
-
-    taken_naive = None
+    m = dict(is_video=is_video, sha=hashlib.sha256(raw).hexdigest(), lat=None, lng=None, taken_naive=None,
+             taken_utc=None, duration=None, thumb=None, image=None, name=None)
     if is_video:
         ext = ext if ext in MEDIA.VIDEO_EXT else "mp4"
-        name = f"{secrets.token_hex(12)}.{ext}"
-        path = os.path.join(UPLOAD_DIR, name)
+        m["name"] = f"{secrets.token_hex(12)}.{ext}"
+        path = os.path.join(UPLOAD_DIR, m["name"])
         with open(path, "wb") as fh:
             fh.write(raw)
         info = MEDIA.probe(path)
-        photo_lat, photo_lng = info.get("lat"), info.get("lng")
-        taken_utc = info.get("created")
-        duration = info.get("duration")
-        if duration and duration > MEDIA.MAX_SECONDS:
-            reasons.append(L('Vidéo trop longue (%(round)s s, maximum %(MAX_SECONDS)s s)', round=round(duration), MAX_SECONDS=MEDIA.MAX_SECONDS))
-        tname = name.rsplit(".", 1)[0] + "_v.jpg"
+        m.update(lat=info.get("lat"), lng=info.get("lng"), taken_utc=info.get("created"), duration=info.get("duration"))
+        tname = m["name"].rsplit(".", 1)[0] + "_v.jpg"
         if MEDIA.thumbnail(path, os.path.join(UPLOAD_DIR, tname)):
-            thumb = tname
-            img_for_features = Image.open(os.path.join(UPLOAD_DIR, tname))
-    else:
-        try:
-            img = Image.open(io.BytesIO(raw))
-            img.load()
-        except Exception:
-            return None, "Ce fichier n'est pas une image lisible."
-        photo_lat, photo_lng, taken_naive = read_exif(img)
-        taken_utc = None
-        if taken_naive is not None and tz_offset is not None:
-            taken_utc = (taken_naive + timedelta(minutes=tz_offset)).replace(tzinfo=timezone.utc)
-        name = save_image(img, UPLOAD_DIR)
-        img_for_features = img
+            m["thumb"] = tname
+            m["image"] = Image.open(os.path.join(UPLOAD_DIR, tname))
+        return m
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img.load()
+    except Exception:
+        return "Ce fichier n'est pas une image lisible."
+    m["lat"], m["lng"], m["taken_naive"] = read_exif(img)
+    m["exif_tz"] = exif_utc_offset_minutes(img)
+    m["name"] = save_image(img, UPLOAD_DIR)
+    m["image"] = img
+    return m
 
-    # 1. Position : fichier en priorite, sinon telephone
-    if photo_lat is not None:
-        ref_lat, ref_lng = photo_lat, photo_lng
-    elif dev_lat is not None:
-        ref_lat, ref_lng = dev_lat, dev_lng
-    else:
-        ref_lat = ref_lng = None
-        reasons.append(L('Aucune position GPS (ni dans le fichier, ni du téléphone)'))
+
+def check_place(p, m, form):
+    """1. Lieu. Retourne (motifs de refus, distance au terrain en m)."""
+    refused = []
+    dev_lat, dev_lng = to_float(form.get("lat")), to_float(form.get("lng"))
+    lat, lng = (m["lat"], m["lng"]) if m["lat"] is not None else (dev_lat, dev_lng)
     distance = None
-    if ref_lat is not None:
-        distance, limit, by_parcel = site_distance(p, ref_lat, ref_lng)
+    if lat is None:
+        refused.append(L('Aucune position GPS (ni dans le fichier, ni du téléphone)'))
+    else:
+        distance, limit, by_parcel = site_distance(p, lat, lng)
         if distance > limit:
-            reasons.append(L('Prise à %(distance)s m de la parcelle (limite %(radius)s m)', distance=distance, radius=limit)
+            refused.append(L('Prise à %(distance)s m de la parcelle (limite %(radius)s m)', distance=distance, radius=limit)
                            if by_parcel else
                            L('Prise à %(distance)s m du terrain (limite %(radius)s m)', distance=distance, radius=limit))
-    if request.form.get("mocked") == "1":
-        reasons.append(L("Position GPS simulée par une application (faux GPS)"))
-    if photo_lat is not None and dev_lat is not None:
-        gap = haversine(photo_lat, photo_lng, dev_lat, dev_lng)
+    if form.get("mocked") == "1":
+        refused.append(L("Position GPS simulée par une application (faux GPS)"))
+    if m["lat"] is not None and dev_lat is not None:
+        gap = haversine(m["lat"], m["lng"], dev_lat, dev_lng)
         if gap > COHERENCE_METERS:
-            reasons.append(L('Position du fichier et du téléphone incohérentes (%(round)s m)', round=round(gap)))
+            refused.append(L('Position du fichier et du téléphone incohérentes (%(round)s m)', round=round(gap)))
+    return refused, distance
 
-    # 2. Fraicheur
-    capture = request.form.get("capture") if not is_video else "video"
-    delayed = None
+
+def _check_capture_token(db, p, user, m, form, capture, now_utc):
+    """Photo prise avec la camera integree : le jeton prouve qu'elle est posterieure a l'ouverture de la page,
+    et le decalage d'horloge du telephone est corrige. Retourne (motifs, date de prise, minutes de retard hors reseau)."""
+    tok = db.execute("SELECT * FROM capture_tokens WHERE token = ? AND user_id = ? AND project_id = ?",
+                     (form.get("capture_token", ""), user["id"], p["id"])).fetchone()
+    captured_at, client_now = to_float(form.get("captured_at")), to_float(form.get("client_now"))
+    if m["taken_naive"] is not None and capture == "app":
+        return [L("Fichier importé présenté comme une capture de l'application")], None, None
+    if tok is None or not captured_at or not client_now:
+        return [L('Jeton de capture invalide : rechargez la page')], None, None
+    db.execute("UPDATE capture_tokens SET uses = uses + 1 WHERE token = ?", (tok["token"],))
+    offset_ms = now_utc.timestamp() * 1000 - client_now
+    captured = datetime.fromtimestamp((captured_at + offset_ms) / 1000, timezone.utc)
+    age = (now_utc - captured).total_seconds()
+    if captured < datetime.fromisoformat(tok["issued_at"]) - timedelta(minutes=2):
+        return [L("Photo antérieure à l'ouverture de l'application")], captured, None
+    if form.get("offline") == "1" and age <= OFFLINE_HOURS * 3600:
+        return [], captured, (round(age / 60) if age > FRESH_MINUTES * 60 else None)
+    if age > FRESH_MINUTES * 60:
+        return [L('Prise de vue ancienne (date trop éloignée)')], captured, None
+    return [], captured, None
+
+
+def check_date(db, p, user, m, form, source):
+    """2. Date. Retourne un dict : refused, taken_utc, capture, delayed, attestation."""
+    now_utc = datetime.now(timezone.utc)
+    capture = form.get("capture")
+    if m["is_video"] and capture not in ("app", "native"):
+        capture = "video"                                # video choisie dans les fichiers du telephone
+    taken_utc = m["taken_utc"]
+    # minutes, comme getTimezoneOffset() ; le fuseau ecrit dans la photo par l'appareil fait foi s'il existe
+    tz_offset = m.get("exif_tz")
+    if tz_offset is None:
+        tz_offset = to_float(form.get("tz_offset"))
+    if m["taken_naive"] is not None and tz_offset is not None:
+        taken_utc = (m["taken_naive"] + timedelta(minutes=tz_offset)).replace(tzinfo=timezone.utc)
+    refused, delayed, att = [], None, None
+    fresh = lambda d: abs((now_utc - d).total_seconds()) <= FRESH_MINUTES * 60
+    chef_must_use_app = p["require_app_capture"] and source == "chef"
+
     if capture in ("app", "native"):
-        # Photo prise avec la camera integree : pas de galerie possible. Le jeton prouve que la
-        # photo est posterieure a l'ouverture de la page ; le decalage d'horloge du telephone est corrige.
-        tok = db.execute("SELECT * FROM capture_tokens WHERE token = ? AND user_id = ? AND project_id = ?",
-                         (request.form.get("capture_token", ""), user["id"], p["id"])).fetchone()
-        captured_at = to_float(request.form.get("captured_at"))
-        offline = request.form.get("offline") == "1"
-        if taken_naive is not None and capture == "app":
-            reasons.append(L("Fichier importé présenté comme une capture de l'application"))
-        elif tok is None or not captured_at or not client_now:
-            reasons.append(L('Jeton de capture invalide : rechargez la page'))
-        else:
-            offset_ms = now_utc.timestamp() * 1000 - client_now
-            captured = datetime.fromtimestamp((captured_at + offset_ms) / 1000, timezone.utc)
-            issued = datetime.fromisoformat(tok["issued_at"])
-            age = (now_utc - captured).total_seconds()
-            taken_utc = taken_utc or captured
-            if captured < issued - timedelta(minutes=2):
-                reasons.append(L("Photo antérieure à l'ouverture de l'application"))
-            elif offline and age <= OFFLINE_HOURS * 3600:
-                if age > FRESH_MINUTES * 60:
-                    delayed = round(age / 60)
-            elif age > FRESH_MINUTES * 60:
-                reasons.append(L('Prise de vue ancienne (date trop éloignée)'))
-            db.execute("UPDATE capture_tokens SET uses = uses + 1 WHERE token = ?", (tok["token"],))
-    att_status = None
-    if capture == "native":
-        att_status = check_attestation(request.form.get("attestation"), request.form.get("attestation_nonce"),
-                                       request.form.get("platform"), user)
-        if att_status == "refusee":
-            reasons.append(L("Appareil ou application non reconnus (téléphone modifié ou application non officielle)"))
-    if capture in ("app", "native"):
-        pass
-    elif capture == "whatsapp" and not is_video:
-        # WhatsApp retire la date et la position du fichier : position partagee dans le fil, date de reception
+        refused, captured, delayed = _check_capture_token(db, p, user, m, form, capture, now_utc)
+        # Le fichier porte sa propre date (camera native, video) : elle doit etre celle de la prise annoncee.
+        # Sinon c'est un ancien fichier presente comme une capture de l'application.
+        if not refused and taken_utc is not None and captured is not None \
+                and abs((taken_utc - captured).total_seconds()) > FRESH_MINUTES * 60:
+            refused.append(L("Date du fichier différente de l'heure de prise : ancien fichier présenté comme une capture"))
+        taken_utc = taken_utc or captured
+        if capture == "native":
+            att = check_attestation(form.get("attestation"), form.get("attestation_nonce"), form.get("platform"), user,
+                                    form.get("attestation_key"))
+            if att == "refusee":
+                refused.append(L("Appareil ou application non reconnus (téléphone modifié ou application non officielle)"))
+    elif capture == "whatsapp" and not m["is_video"]:
+        # WhatsApp retire la date et la position du fichier : position partagee dans le fil, date de reception.
+        # La date reelle reste inconnue : la preuve est marquee « date non garantie » (voir proof_verdict).
         if p["require_app_capture"]:
-            reasons.append(L("Ce chantier exige la caméra de l'application : photo reçue par WhatsApp refusée"))
+            refused.append(L("Ce chantier exige la caméra de l'application : photo reçue par WhatsApp refusée"))
         taken_utc = now_utc
-    elif not is_video and ((p["require_app_capture"] and source == "chef") or source == "fournisseur"):
-        reasons.append(L("Photo importée : ce chantier exige la caméra de l'application"))
+    elif not m["is_video"] and (chef_must_use_app or source == "fournisseur"):
+        refused.append(L("Photo importée : ce chantier exige la caméra de l'application"))
+    elif m["is_video"] and chef_must_use_app:
+        refused.append(L("Vidéo importée : ce chantier exige de filmer avec la caméra de l'application"))
     elif taken_utc is not None:
-        if abs((now_utc - taken_utc).total_seconds()) > FRESH_MINUTES * 60:
-            reasons.append(L('Prise de vue ancienne (date trop éloignée)'))
-    elif client_last_modified and client_now:
-        if client_now - client_last_modified > FRESH_MINUTES * 60 * 1000:
-            reasons.append(L('Fichier ancien ou importé de la galerie'))
+        if not fresh(taken_utc):
+            refused.append(L('Prise de vue ancienne (date trop éloignée)'))
     else:
-        reasons.append(L('Date de prise de vue inconnue'))
+        last_modified, client_now = to_float(form.get("last_modified")), to_float(form.get("client_now"))
+        if last_modified and client_now:
+            if client_now - last_modified > FRESH_MINUTES * 60 * 1000:
+                refused.append(L('Fichier ancien ou importé de la galerie'))
+        else:
+            refused.append(L('Date de prise de vue inconnue'))
+    return dict(refused=refused, taken_utc=taken_utc, capture=capture, delayed=delayed, attestation=att)
 
-    # 3. Doublon exact, puis doublon visuel (photo d'ecran, recadrage)
-    exact_dup = bool(db.execute("SELECT 1 FROM proofs WHERE sha256 = ?", (sha,)).fetchone())
-    if exact_dup:
-        reasons.append(L('Fichier déjà envoyé'))
-    feat = sim_dist = sim_color = None
-    sim_score = sim_ref = None
-    suspect = 0
-    if img_for_features is not None:
-        feat = VISION.features(img_for_features)
-        rows = db.execute("SELECT id, feat, created_at FROM proofs WHERE project_id = ? AND ok = 1 AND feat IS NOT NULL "
-                          "ORDER BY id DESC LIMIT 200", (p["id"],)).fetchall()
-        refs = [json.loads(r["feat"]) for r in rows]
-        uniform = float(np.asarray(img_for_features.convert("L").resize((64, 64))).std()) < 6
-        if refs:
-            sim_dist, sim_color = VISION.compare(feat, refs)
-            sim_score, i = VISION.nearest(feat, refs)
-            near = rows[i]
-            if not uniform and not exact_dup and sim_score is not None:
-                if sim_score <= NEAR_DUP_REFUSE:
-                    reasons.append(L("Image quasi identique à la preuve du %(d)s (photo d'écran ou recadrage ?)",
-                                     d=format_d(near["created_at"])))
-                elif sim_score <= NEAR_DUP_FLAG:
-                    suspect, sim_ref = 1, near["id"]
 
+def check_originality(db, p, user, m):
+    """3. Originalite immediate. Retourne un dict : refused, doubts, feat, sim_*.
+    Refus : fichier deja envoye, ou copie quasi certaine d'une preuve du chantier (empreinte visuelle).
+    Ressemblance moyenne : la preuve est acceptee et la preuve ressemblante est confiee en priorite au controle
+    approfondi en arriere-plan (copy_check), qui seul decide de la signaler : l'empreinte seule se trompe trop
+    souvent sur deux vraies photos du meme endroit."""
+    out = dict(refused=[], doubts=[], feat=None, sim_dist=None, sim_color=None, sim_score=None, sim_ref=None)
+    exact = bool(db.execute("SELECT 1 FROM proofs WHERE sha256 = ?", (m["sha"],)).fetchone())
+    if exact:
+        out["refused"].append(L('Fichier déjà envoyé'))
+    img = m["image"]
+    if img is None:
+        if m["is_video"]:
+            out["doubts"].append(L("Vidéo non analysable : impossible de la comparer aux anciennes preuves"))
+        return out
+    feat = out["feat"] = VISION.features(img)
+    if exact or float(np.asarray(img.convert("L").resize((64, 64))).std()) < 6:   # image unie : comparaison sans valeur
+        return out
+    rows = db.execute("SELECT id, feat, created_at FROM proofs WHERE project_id = ? AND ok = 1 AND feat IS NOT NULL "
+                      "ORDER BY id DESC LIMIT 200", (p["id"],)).fetchall()
+    refs = [json.loads(r["feat"]) for r in rows]
+    if refs:
+        out["sim_dist"], out["sim_color"] = VISION.compare(feat, refs)
+        d, i = VISION.nearest(feat, refs)
+        out["sim_score"] = d
+        if d <= NEAR_DUP_REFUSE:
+            out["refused"].append(L("Image quasi identique à la preuve du %(d)s (photo d'écran ou recadrage ?)",
+                                    d=format_d(rows[i]["created_at"])))
+        elif d <= NEAR_DUP_FLAG:
+            out["sim_ref"] = rows[i]["id"]          # a verifier en priorite par copy_check
+    return out
+
+
+def process_proof(p, step, user, source="chef", inspection_id=None, order_id=None):
+    """Controle et enregistre une preuve. Retourne (ok, motifs de refus) ou (None, message d'erreur)."""
+    file = request.files.get("photo") or request.files.get("video")
+    if not file or not file.filename:
+        return None, "Prenez une photo ou une vidéo."
+    m = read_media(file)
+    if isinstance(m, str):
+        return None, m
+    db = get_db()
+    form = request.form
+    place, distance = check_place(p, m, form)
+    when = check_date(db, p, user, m, form, source)
+    orig = check_originality(db, p, user, m)
+    reasons = place + when["refused"] + orig["refused"]
     ok = 0 if reasons else 1
+    doubts = orig["doubts"] if ok else []
+    checks = {"lieu": I18N.store_list(place), "date": I18N.store_list(when["refused"]),
+              "originalite": I18N.store_list(orig["refused"])}
+
+    taken = when["taken_utc"]
     cur = db.execute(
         "INSERT INTO proofs (project_id, step_id, user_id, filename, sha256, note, created_at, photo_lat, photo_lng, "
         "photo_taken, device_lat, device_lng, device_acc, distance, ok, reasons, kind, source, thumb, duration, feat, "
         "sim_dist, sim_color, ai_status, inspection_id, capture, delayed_minutes) "
         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (p["id"], step["id"], user["id"], name, sha, request.form.get("note", "").strip()[:500], now_iso(),
-         photo_lat, photo_lng, taken_utc.isoformat(timespec="seconds") if taken_utc else None,
-         dev_lat, dev_lng, dev_acc, distance, ok, I18N.store_list(reasons), "video" if is_video else "photo", source,
-         thumb, duration, json.dumps(feat) if feat else None, sim_dist, sim_color,
-         "en_cours" if VISION.ai_enabled() and (thumb or not is_video) else "off", inspection_id,
-         capture or "fichier", delayed))
-    if att_status:
-        db.execute("UPDATE proofs SET attestation = ? WHERE id = ?", (att_status, cur.lastrowid))
-    if sim_score is not None:
-        db.execute("UPDATE proofs SET sim_score = ?, sim_ref = ?, suspect = ? WHERE id = ?",
-                   (round(sim_score, 3), sim_ref, suspect if ok else 0, cur.lastrowid))
-    g.last_proof_suspect = bool(suspect and ok)
-    if order_id:
-        db.execute("UPDATE proofs SET order_id = ? WHERE id = ?", (order_id, cur.lastrowid))
-    zid = to_int(request.form.get("zone_id"), None)
-    if zid and db.execute("SELECT 1 FROM zones WHERE id = ? AND project_id = ?", (zid, p["id"])).fetchone():
-        db.execute("UPDATE proofs SET zone_id = ? WHERE id = ?", (zid, cur.lastrowid))
+        (p["id"], step["id"], user["id"], m["name"], m["sha"], form.get("note", "").strip()[:500], now_iso(),
+         m["lat"], m["lng"], taken.isoformat(timespec="seconds") if taken else None,
+         to_float(form.get("lat")), to_float(form.get("lng")), to_float(form.get("acc")), distance, ok,
+         I18N.store_list(reasons), "video" if m["is_video"] else "photo", source, m["thumb"], m["duration"],
+         json.dumps(orig["feat"]) if orig["feat"] else None, orig["sim_dist"], orig["sim_color"],
+         "en_cours" if VISION.ai_enabled() and m["image"] is not None else "off", inspection_id,
+         when["capture"] or "fichier", when["delayed"]))
     proof_id = cur.lastrowid
-    g.last_proof_id = proof_id
+    zid = to_int(form.get("zone_id"), None)
+    if zid and not db.execute("SELECT 1 FROM zones WHERE id = ? AND project_id = ?", (zid, p["id"])).fetchone():
+        zid = None
+    db.execute("UPDATE proofs SET attestation = ?, order_id = ?, zone_id = ?, sim_score = ?, sim_ref = ?, suspect = ?, "
+               "warnings = ?, checks = ? WHERE id = ?",
+               (when["attestation"], order_id, zid, round(orig["sim_score"], 3) if orig["sim_score"] is not None else None,
+                orig["sim_ref"], 1 if doubts else 0, I18N.store_list(doubts), json.dumps(checks), proof_id))
+    g.last_proof_id, g.last_proof_suspect = proof_id, bool(doubts)
+
     emit_event(db, p["id"], "preuve.verifiee" if ok else "preuve.refusee",
                {"preuve_id": proof_id, "etape_id": step["id"], "etape": step["name"], "source": source, "zone_id": zid,
-                "distance_m": distance, "motifs": [I18N.render(r) for r in reasons]})
-    what = L("Vidéo") if is_video else L("Preuve")
+                "distance_m": distance, "motifs": [I18N.render(r) for r in reasons],
+                "a_verifier": [I18N.render(r) for r in doubts]})
+    what = L("Vidéo") if m["is_video"] else L("Preuve")
     log(p["id"], (L('%(what)s vérifiée', what=what) if ok else L('%(what)s refusée', what=what)) + L(' pour « %(name)s »', name=step['name'])
         + (L(' (inspecteur)') if source == "inspecteur" else L(' (livraison du fournisseur)') if source == "fournisseur" else ""))
     db.commit()
+    url = url_for("project", project_id=p["id"], onglet="preuves")
     if not ok:
-        notify(p["id"], owners_of(p), L('Preuve refusée'), f"« {step['name']} » : " + I18N.join("; ", reasons),
-               url_for("project", project_id=p["id"], onglet="preuves"), important=True)
-    elif suspect:
+        notify(p["id"], owners_of(p), L('Preuve refusée'), f"« {step['name']} » : " + I18N.join("; ", reasons), url, important=True)
+    elif doubts:
         notify(p["id"], owners_of(p), L("Preuve à vérifier"),
-               L("« %(name)s » : la photo ressemble beaucoup à une preuve déjà envoyée (même cadrage, photo d'écran ou recadrage ?). Comparez-les.",
-                 name=step["name"]), url_for("project", project_id=p["id"], onglet="preuves"), important=True)
+               f"« {step['name']} » : " + I18N.join("; ", doubts) + L(". Comparez-les avant de valider l'étape."), url, important=True)
     else:
-        notify(p["id"], owners_of(p), L('Nouvelle vidéo vérifiée') if is_video else L('Nouvelle preuve vérifiée'), f"« {step['name']} »",
-               url_for("project", project_id=p["id"], onglet="preuves"))
+        notify(p["id"], owners_of(p), L('Nouvelle vidéo vérifiée') if m["is_video"] else L('Nouvelle preuve vérifiée'),
+               f"« {step['name']} »", url)
     db.commit()
-    if VISION.ai_enabled() and (thumb or not is_video):
+    if ok and m["image"] is not None and not m["is_video"]:
+        coach_photo(db, proof_id, m["image"])
+        db.commit()
+    if ok and not doubts and m["image"] is not None:
+        run_async(copy_check, proof_id)
+    if VISION.ai_enabled() and m["image"] is not None:
         run_async(analyse_proof, proof_id)
     return ok, reasons
 
 
+COACH_TIPS = {
+    "sombre": L("Photo trop sombre : reprenez-la avec plus de lumière (lampe du téléphone, ou plus tard dans la journée)."),
+    "brulee": L("Photo trop claire : évitez le soleil en face, reprenez-la de l'autre côté."),
+    "floue": L("Photo floue : tenez le téléphone immobile et touchez l'écran sur ce qu'il faut voir avant de prendre."),
+}
+
+
+def coach_photo(db, proof_id, img):
+    """Avis immédiat sur la photo elle-même (sans IA) : le chef peut en reprendre une tout de suite."""
+    issues = COACH.photo_issues(img) if img is not None else []
+    g.last_coach_tip = None
+    if issues:
+        tip = COACH_TIPS[issues[0]]
+        db.execute("UPDATE proofs SET coach_level = 'a_revoir', coach_tip = ? WHERE id = ?", (I18N.store(tip), proof_id))
+        g.last_coach_tip = tip
+    return issues
+
+
+def add_ai_doubt(db, proof_id, text):
+    """Ajoute un doute de l'IA a une preuve deja enregistree."""
+    row = db.execute("SELECT ai_doubts FROM proofs WHERE id = ?", (proof_id,)).fetchone()
+    db.execute("UPDATE proofs SET ai_doubts = ?, suspect = 1 WHERE id = ?", (I18N.append_list(row["ai_doubts"], text), proof_id))
+
+
+COPY_CHECK_POOL = 600            # preuves passees au crible rapide (chantier + autres chantiers de l'auteur)
+COPY_CHECK_NEAREST = 12          # les plus proches au crible, comparees en detail
+COPY_CHECK_RECENT = 10           # plus les plus recentes du chantier
+
+
+def copy_check(proof_id):
+    """3 bis. Originalite approfondie, en arriere-plan : la photo est-elle une partie d'une ancienne preuve
+    (recadrage n'importe ou, photo d'ecran de travers) ? Points caracteristiques + comparaison des pixels
+    (VISION.copy_score). Couvre aussi les preuves enregistrees avant cette version, sans empreinte a recalculer."""
+    db = connect()
+    try:
+        pr = db.execute("SELECT * FROM proofs WHERE id = ?", (proof_id,)).fetchone()
+        if not pr or not pr["ok"] or pr["suspect"] or (pr["kind"] == "video" and not pr["thumb"]):
+            return
+        sig = VISION.orb_signature(Image.open(os.path.join(UPLOAD_DIR, pr["thumb"] or pr["filename"])))
+        # Candidates : la preuve ressemblante reperee a l'envoi, les plus proches sur tout le chantier et les autres
+        # chantiers de l'auteur (presselection rapide par empreinte et couleurs), et les plus recentes du chantier.
+        cols = "id, filename, thumb, created_at, project_id, feat"
+        pool = db.execute(f"SELECT {cols} FROM proofs WHERE ok = 1 AND id < ? AND feat IS NOT NULL "
+                          "AND (project_id = ? OR user_id = ?) ORDER BY id DESC LIMIT ?",
+                          (proof_id, pr["project_id"], pr["user_id"], COPY_CHECK_POOL)).fetchall()
+        feat = json.loads(pr["feat"]) if pr["feat"] else None
+        picked = []
+        if pr["sim_ref"]:
+            picked += [r for r in pool if r["id"] == pr["sim_ref"]]
+        if feat:
+            picked += [pool[i] for i in VISION.rank_candidates(feat, [json.loads(r["feat"]) for r in pool], COPY_CHECK_NEAREST)]
+        picked += [r for r in pool if r["project_id"] == pr["project_id"]][:COPY_CHECK_RECENT]
+        seen, cands = set(), []
+        for r in picked:
+            if r["id"] not in seen:
+                seen.add(r["id"]); cands.append(r)
+        for c in cands:
+            try:
+                with Image.open(os.path.join(UPLOAD_DIR, c["thumb"] or c["filename"])) as im:
+                    score = VISION.copy_score(sig, VISION.orb_signature(im))
+            except Exception:
+                continue
+            if not VISION.is_copy(score):
+                continue
+            where = "" if c["project_id"] == pr["project_id"] else " " + I18N.render(L("(autre chantier)"))
+            doubt = L("Reprend la preuve du %(d)s%(w)s, en tout ou en partie (photo d'écran ou recadrage ?)",
+                      d=format_d(c["created_at"]), w=where)
+            db.execute("UPDATE proofs SET warnings = ?, suspect = 1, sim_ref = ? WHERE id = ?",
+                       (I18N.append_list(pr["warnings"], doubt), c["id"], proof_id))
+            db.commit()
+            p = db.execute("SELECT * FROM projects WHERE id = ?", (pr["project_id"],)).fetchone()
+            step = db.execute("SELECT name FROM steps WHERE id = ?", (pr["step_id"],)).fetchone()
+            with app.test_request_context():
+                notify(p["id"], owners_of(p, db), L("Preuve à vérifier"),
+                       f"« {I18N.render(step['name']) if step else ''} » : " + I18N.render(doubt),
+                       f"/chantiers/{p['id']}?onglet=preuves", important=True, db=db)
+            db.commit()
+            return
+    except Exception as e:                      # ce controle ne doit jamais bloquer le chantier
+        app.logger.warning("Contrôle de copie impossible pour la preuve %s : %s", proof_id, e)
+    finally:
+        db.close()
+
+
+AI_STEP_MIN_CONFIDENCE = 0.6     # en dessous, l'etape reconnue par l'IA est affichee mais ne declenche rien
+
+
+def ai_reference(db, pr):
+    """Photo de reference pour « meme chantier ? » : la derniere preuve verifiee de la meme zone, sinon du chantier.
+    La plus recente ressemble le plus a l'etat actuel ; la toute premiere montre souvent un terrain nu."""
+    q = ("SELECT filename, thumb FROM proofs WHERE project_id = ? AND ok = 1 AND id < ? AND (kind = 'photo' OR thumb IS NOT NULL) "
+         "{zone} ORDER BY id DESC LIMIT 1")
+    if pr["zone_id"]:
+        row = db.execute(q.format(zone="AND zone_id = ?"), (pr["project_id"], pr["id"], pr["zone_id"])).fetchone()
+        if row:
+            return row
+    return db.execute(q.format(zone=""), (pr["project_id"], pr["id"])).fetchone()
+
+
 def analyse_proof(proof_id):
-    """Analyse IA en arriere-plan : etape visible, meme chantier, signes de fraude."""
+    """4. Analyse IA en arriere-plan : chantier reconnu, meme lieu, etape visible. Ne bloque jamais le chantier."""
     db = connect()
     try:
         pr = db.execute("SELECT * FROM proofs WHERE id = ?", (proof_id,)).fetchone()
         steps = db.execute("SELECT * FROM steps WHERE project_id = ? ORDER BY position", (pr["project_id"],)).fetchall()
         step = next(s for s in steps if s["id"] == pr["step_id"])
+        names = [I18N.render(s["name"], "fr") for s in steps]
         img = Image.open(os.path.join(UPLOAD_DIR, pr["thumb"] or pr["filename"]))
-        ref = db.execute("SELECT filename, thumb FROM proofs WHERE project_id = ? AND ok = 1 AND id < ? "
-                         "ORDER BY id LIMIT 1", (pr["project_id"], proof_id)).fetchone()
+        ref = ai_reference(db, pr)
         ref_img = Image.open(os.path.join(UPLOAD_DIR, ref["thumb"] or ref["filename"])) if ref else None
-        r = VISION.analyse_photo(img, ref_img, [s["name"] for s in steps], step["name"])
+        r = VISION.analyse_photo(img, ref_img, names, I18N.render(step["name"], "fr"))
         db.execute("UPDATE proofs SET ai_status = 'ok', ai_step = ?, ai_conf = ?, ai_same_site = ?, "
                    "ai_construction = ?, ai_note = ? WHERE id = ?",
                    (r["step"], r["confidence"], None if r["same_site"] is None else int(bool(r["same_site"])),
                     int(r["construction"]), r["description"], proof_id))
-        doubt = r["same_site"] is False or not r["construction"]
-        db.commit()
-        if doubt and pr["ok"]:
+        level = COACH.level_from_ai(r.get("photo"))
+        if level and pr["coach_level"] != "a_revoir":       # un défaut net de la photo reste prioritaire
+            db.execute("UPDATE proofs SET coach_level = ?, coach_tip = ? WHERE id = ?",
+                       (level, (r.get("conseil") or "")[:300] or None, proof_id))
+            if level == "a_revoir" and r.get("conseil") and pr["source"] == "chef" and pr["ok"]:
+                with app.test_request_context():
+                    notify(pr["project_id"], [pr["user_id"]], L("Conseil de l'IA sur votre photo"),
+                           L("« %(s)s » : %(t)s", s=I18N.render(step["name"]), t=r["conseil"][:300]),
+                           f"/chantiers/{pr['project_id']}#preuve-{proof_id}", important=True, db=db)
+        doubts = []
+        if not r["construction"]:
+            doubts.append(L("L'IA ne reconnaît pas un chantier sur cette photo"))
+        if r["same_site"] is False:
+            doubts.append(L("L'IA ne reconnaît pas le même chantier que la photo précédente"))
+        # Etape visible en retard sur l'etape declaree (ex. fondations visibles, toiture declaree)
+        seen = names.index(r["step"]) if r["step"] in names else None
+        declared = names.index(I18N.render(step["name"], "fr"))
+        if seen is not None and seen < declared and r["confidence"] >= AI_STEP_MIN_CONFIDENCE:
+            doubts.append(L("L'IA voit « %(seen)s », pas encore « %(declared)s »", seen=r["step"], declared=names[declared]))
+        if doubts and pr["ok"]:
+            for d in doubts:
+                add_ai_doubt(db, proof_id, d)
+            db.commit()
             p = db.execute("SELECT * FROM projects WHERE id = ?", (pr["project_id"],)).fetchone()
             with app.test_request_context():
-                notify(p["id"], owners_of(p, db), L("Photo douteuse selon l'IA"), r["description"],
+                notify(p["id"], owners_of(p, db), L("Photo douteuse selon l'IA"),
+                       I18N.join("; ", doubts) + (". " + r["description"] if r["description"] else ""),
                        f"/chantiers/{p['id']}?onglet=preuves", important=True, db=db)
-            db.commit()
+        db.commit()
     except Exception as e:  # l'IA ne doit jamais bloquer le chantier
         db.execute("UPDATE proofs SET ai_status = 'erreur', ai_note = ? WHERE id = ?", (str(e)[:300], proof_id))
         db.commit()
     finally:
         db.close()
+
+
+def proof_verdict(pr):
+    """Verdict d'une preuve, lisible d'un coup d'oeil : un niveau (fiable, a verifier, refusee) et une ligne par controle.
+    Chaque ligne : (etat ok|doute|refus|attente, titre, detail)."""
+    try:
+        checks = json.loads(pr["checks"]) if pr["checks"] else None
+    except ValueError:
+        checks = None
+    doubts = I18N.render_list(pr["warnings"])
+    ai_doubts = I18N.render_list(pr["ai_doubts"])
+    lines = []
+
+    def line(state, title, detail):
+        lines.append((state, title, detail))
+
+    if checks is None and pr["reasons"]:
+        # Preuve enregistree avant le detail par controle : on montre les motifs tels quels
+        line("refus", _("Contrôles"), "; ".join(I18N.render_list(pr["reasons"])))
+    else:
+        failed = lambda k: I18N.render_list((checks or {}).get(k))
+        # 1. Lieu
+        if failed("lieu"):
+            line("refus", _("Lieu"), "; ".join(failed("lieu")))
+        elif pr["distance"] is not None:
+            src = _("GPS de la photo") if pr["photo_lat"] is not None else _("GPS du téléphone")
+            line("ok", _("Lieu"), _("Prise sur le terrain, à %(n)s m", n=pr["distance"]) + f" ({src})")
+        # 2. Date
+        if failed("date"):
+            line("refus", _("Date"), "; ".join(failed("date")))
+        elif pr["capture"] == "whatsapp":
+            line("doute", _("Date"), _("Reçue par WhatsApp : la date réelle de la photo n'est pas connue"))
+        elif pr["delayed_minutes"]:
+            line("ok", _("Date"), _("Envoyée sans réseau, %(h)s h après la prise", h=round(pr["delayed_minutes"] / 60, 1)))
+        elif pr["capture"] in ("app", "native"):
+            line("ok", _("Date"), _("Prise à l'instant avec la caméra de l'application"))
+        elif pr["capture"] == "fichier" and pr["kind"] == "photo":
+            line("ok", _("Date"), _("Photo importée, prise à l'instant d'après le fichier"))
+        else:
+            line("ok", _("Date"), _("Prise à l'instant"))
+        # 3. Originalite
+        if failed("originalite"):
+            line("refus", _("Originalité"), "; ".join(failed("originalite")))
+        elif doubts or pr["suspect"] and not ai_doubts:
+            line("doute", _("Originalité"), "; ".join(doubts) or _("Ressemble beaucoup à une preuve déjà envoyée"))
+        else:
+            line("ok", _("Originalité"), _("Jamais envoyée, différente des anciennes preuves"))
+    if pr["ok"] and pr["sim_color"] is not None and pr["sim_color"] < 0.35:
+        line("info", _("Couleurs"), _("Très différentes des autres photos du chantier (%(n)s %% de ressemblance)",
+                                      n=round(pr["sim_color"] * 100)))
+    if pr["capture"] == "native" and pr["attestation"] in ("verifiee", "refusee"):
+        line("ok" if pr["attestation"] == "verifiee" else "refus", _("Appareil"),
+             _("Téléphone et application certifiés") if pr["attestation"] == "verifiee"
+             else _("Téléphone modifié ou application non officielle"))
+    # 4. Analyse IA
+    if pr["ai_status"] == "ok":
+        if ai_doubts:
+            line("doute", _("Analyse IA"), "; ".join(ai_doubts))
+        else:
+            line("ok", _("Analyse IA"), _("Chantier reconnu") + (" · " + _("étape visible : %(s)s", s=pr["ai_step"]) if pr["ai_step"] else ""))
+    elif pr["ai_status"] == "en_cours":
+        line("attente", _("Analyse IA"), _("En cours…"))
+
+    states = {s for s, _t, _d in lines}
+    if not pr["ok"] or "refus" in states:
+        return {"level": "refus", "label": _("Refusée"), "lines": lines}
+    if "doute" in states:
+        return {"level": "doute", "label": _("À vérifier"), "lines": lines}
+    return {"level": "ok", "label": _("Fiable"), "lines": lines}
+
+
+app.jinja_env.globals["proof_verdict"] = proof_verdict
 
 
 @app.route("/chantiers/<int:project_id>/preuves", methods=["POST"])
@@ -4159,6 +4444,8 @@ def upload_proof(project_id):
     else:
         flash(_('Preuve vérifiée et envoyée au propriétaire.') if ok
               else _('Preuve envoyée mais refusée : ') + "; ".join(map(I18N.render, reasons)), "ok" if ok else "error")
+        if ok and g.get("last_coach_tip"):
+            flash(_("Conseil : %(t)s", t=I18N.render(g.last_coach_tip)), "error")
     return redirect(url_for("project", project_id=project_id))
 
 
@@ -4219,14 +4506,18 @@ def declare_step(project_id, step_id):
     p = load_project(project_id, roles=("chef",))
     st = get_step(project_id, step_id)
     db = get_db()
-    ok_count = db.execute("SELECT COUNT(*) FROM proofs WHERE step_id = ? AND ok = 1", (step_id,)).fetchone()[0]
+    ok_count, doubtful = db.execute("SELECT COUNT(*), SUM(CASE WHEN suspect = 1 THEN 1 ELSE 0 END) FROM proofs "
+                                    "WHERE step_id = ? AND ok = 1", (step_id,)).fetchone()
     if st["status"] != "en_cours" or ok_count == 0:
         flash(_("Il faut au moins une preuve vérifiée pour déclarer l'étape terminée."), "error")
     else:
         db.execute("UPDATE steps SET status = 'declare', declared_at = ? WHERE id = ?", (now_iso(), step_id))
         log(project_id, L('Étape « %(name)s » déclarée terminée', name=st['name']))
         notify(project_id, owners_of(p), L('Étape à valider'),
-               L('Le chef de chantier déclare « %(name)s » terminée (%(ok_ct)s). Vérifiez avant de payer.', name=st['name'], ok_ct=ok_ct(ok_count)), url_for("project", project_id=project_id, onglet="etapes"), important=True)
+               L('Le chef de chantier déclare « %(name)s » terminée (%(ok_ct)s). Vérifiez avant de payer.', name=st['name'], ok_ct=ok_ct(ok_count))
+               + (L(" Attention : toutes ces preuves sont « à vérifier ».") if doubtful == ok_count else
+                  L(" Dont %(n)s « à vérifier ».", n=doubtful) if doubtful else ""),
+               url_for("project", project_id=project_id, onglet="etapes"), important=True)
         emit_event(db, project_id, "etape.declaree", {"etape_id": step_id, "etape": st["name"], "montant": st["amount"]})
         if inspection_missing(db, p, st):
             notify(project_id, owners_of(p), L("Inspection à commander"),
@@ -4277,10 +4568,11 @@ def validate_step(project_id, step_id):
         flash(_("Ce chantier exige une inspection indépendante conforme avant de valider une étape critique (fondations, "
                 "structure, dalle, toiture). Commandez-la dans le dossier du chantier."), "error")
         return back
+    can_override = request.values.get("override") in ("1", "true", "True") and p["kind"] != "public" \
+        and current_user()["id"] == p["owner_id"] and not finance_members(db, p)
     seed_checks(db, project_id)
     missing = blocking_checks(db, step_id)
-    if missing and request.values.get("override") in ("1", "true", "True") and p["kind"] != "public" \
-            and current_user()["id"] == p["owner_id"] and not finance_members(db, p):
+    if missing and can_override:
         for c in missing:
             db.execute("UPDATE step_checks SET required = 0, made_optional = 1 WHERE id = ?", (c["id"],))
         log(project_id, L("Étape « %(name)s » validée sans %(n)s contrôle(s) obligatoire(s), sur décision du propriétaire",
@@ -4294,6 +4586,10 @@ def validate_step(project_id, step_id):
         flash(_("Validation impossible : %(n)s contrôle(s) obligatoire(s) manquant(s) (%(v)s). Un contrôleur habilité doit les faire.",
                 n=len(missing), v="; ".join(I18N.render(c["name"]) for c in missing[:3])), "error")
         return redirect(url_for("step_page", project_id=project_id, step_id=step_id, _anchor="controles"))
+    gate = quality_gate(db, p, st, can_override)
+    if gate:
+        flash(_("Validation impossible : %(v)s", v=" ".join(I18N.render(x) for x in gate)), "error")
+        return redirect(url_for("step_page", project_id=project_id, step_id=step_id, _anchor="beton"))
     fin = finance_members(db, p)
     me = current_user()
     if fin:
@@ -4322,10 +4618,12 @@ def validate_step(project_id, step_id):
         if "finance" not in levels:
             db.execute("INSERT INTO payment_approvals (project_id, step_id, user_id, level, created_at) VALUES (?,?,?,?,?)",
                        (project_id, step_id, me["id"], "finance", now_iso()))
+    st = apply_deductions(db, p, st)
+    net = step_net(st)
     if p["pay_mode"] == "sequestre":
         esc = escrow(project_id)
-        if esc["balance"] < st["amount"]:
-            flash(_('Solde du séquestre insuffisant : déposez au moins %(v)s FCFA.', v=format(st['amount'] - esc['balance'], ','))
+        if esc["balance"] < net:
+            flash(_('Solde du séquestre insuffisant : déposez au moins %(v)s FCFA.', v=format(net - esc['balance'], ','))
                   .replace(",", " "), "error")
             return back
         chef = db.execute("SELECT * FROM users WHERE id = ?", (p["chef_id"],)).fetchone()
@@ -4344,7 +4642,7 @@ def validate_step(project_id, step_id):
         due = payment_due(db, "etape", step_id)
         db.execute("UPDATE steps SET status = 'versement', pay_ref = ? WHERE id = ?", (due["ref"], step_id))
         log(project_id, L("Étape « %(name)s » validée : bon à payer %(ref)s de %(amount)s FCFA émis", name=st["name"],
-                          ref=due["ref"], amount=fcfa_txt(st["amount"])))
+                          ref=due["ref"], amount=fcfa_txt(net)))
         due = payment_due(db, "etape", step_id)
         pay_open_notify(db, p, due, me["id"])
         open_next_step(db, project_id, st)
@@ -4352,7 +4650,7 @@ def validate_step(project_id, step_id):
         emit_event(db, project_id, "etape.validee", {"etape_id": step_id, "etape": st["name"], "montant": st["amount"],
                                                      "bon_a_payer": due["ref"]})
         db.commit()
-        flash(_("Étape validée. Payez %(v)s FCFA puis déclarez le paiement sur le bon à payer.", v=fcfa_txt(st["amount"])), "ok")
+        flash(_("Étape validée. Payez %(v)s FCFA puis déclarez le paiement sur le bon à payer.", v=fcfa_txt(net)), "ok")
         if me["id"] in due["payers"] and not request.path.startswith("/api/"):
             return redirect(url_for("pay_order", kind="etape", ref_id=step_id))
         return back
@@ -4361,7 +4659,7 @@ def validate_step(project_id, step_id):
         db.execute("UPDATE steps SET status = 'paye', paid_at = ?, pay_ref = ? WHERE id = ?", (now_iso(), ref, step_id))
         log(project_id, L('Étape « %(name)s » validée et payée', name=st['name']) + (L(' (réf. %(ref)s)', ref=ref) if ref else ""))
         notify(project_id, [p["chef_id"]], L('Étape validée'),
-               L('« %(name)s » est validée. Paiement de %(amount)s FCFA', name=st['name'], amount=format(st['amount'], ',')).replace(",", " ")
+               L('« %(name)s » est validée. Paiement de %(amount)s FCFA', name=st['name'], amount=format(net, ',')).replace(",", " ")
                + (L(' (réf. %(ref)s).', ref=ref) if ref else "."), url_for("project", project_id=project_id), important=True)
         open_next_step(db, project_id, st)
         make_pv(db, p, get_step(project_id, step_id))
@@ -4375,15 +4673,16 @@ def validate_step(project_id, step_id):
 def release_payment(db, p, st, chef):
     """Versement automatique depuis le sequestre. Retourne True si l'etape est validee."""
     prov = PAY.get_provider()
+    net = step_net(st)
     ref = tx_ref(p["id"])
     cur = db.execute("INSERT INTO transactions (project_id, step_id, user_id, kind, amount, provider, ref, status, "
                      "created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                     (p["id"], st["id"], current_user()["id"], "versement", st["amount"], prov.name, ref,
+                     (p["id"], st["id"], current_user()["id"], "versement", net, prov.name, ref,
                       "en_attente", now_iso(), now_iso()))
     tid = cur.lastrowid
     db.commit()
     try:
-        r = prov.payout(ref, st["amount"], chef["phone"], chef["name"],
+        r = prov.payout(ref, net, chef["phone"], chef["name"],
                         public_url(url_for("cinetpay_notify", secret=notify_url_secret())) or "")
     except Exception as e:
         r = {"status": "echoue", "error": str(e)[:200]}
@@ -4399,15 +4698,15 @@ def release_payment(db, p, st, chef):
     db.execute("UPDATE steps SET status = ?, paid_at = ?, pay_ref = ? WHERE id = ?",
                (status, now_iso() if status == "paye" else None, r.get("provider_ref") or ref, st["id"]))
     sim = " (simulation)" if not prov.real else ""
-    log(p["id"], L('Étape « %(name)s » validée, %(amount)s FCFA ', name=st['name'], amount=format(st['amount'], ',')).replace(",", " ")
+    log(p["id"], L('Étape « %(name)s » validée, %(amount)s FCFA ', name=st['name'], amount=format(net, ',')).replace(",", " ")
         + (L('versés') if status == "paye" else L('en cours de versement')) + L(' depuis le séquestre%(sim)s', sim=sim))
     notify(p["id"], [p["chef_id"]], L('Paiement envoyé') if status == "paye" else L('Paiement en cours'),
-           L('« %(name)s » validée : %(amount)s FCFA vers votre Mobile Money%(sim)s.', name=st['name'], amount=format(st['amount'], ','), sim=sim).replace(",", " "),
+           L('« %(name)s » validée : %(amount)s FCFA vers votre Mobile Money%(sim)s.', name=st['name'], amount=format(net, ','), sim=sim).replace(",", " "),
            url_for("project", project_id=p["id"]), important=True)
     open_next_step(db, p["id"], st)
     make_pv(db, p, get_step(p["id"], st["id"]))
     db.commit()
-    flash(_('Étape validée. %(amount)s FCFA ', amount=format(st['amount'], ',')).replace(",", " ")
+    flash(_('Étape validée. %(amount)s FCFA ', amount=format(net, ',')).replace(",", " ")
           + (_('versés au chef de chantier') if status == "paye" else _('en cours de versement')) + f"{sim}.", "ok")
     return True
 
@@ -4459,7 +4758,8 @@ PAY_MODE_LOG = {"suivi": L("paiement suivi (hors plateforme, confirmé par le b�
                 "manuel": L("paiement manuel"), "sequestre": L("séquestre (versement automatique)")}
 PAY_METHODS = {"mobile_money": "Mobile Money", "virement": "Virement bancaire", "especes": "Espèces (avec reçu signé)",
                "cheque": "Chèque", "autre": "Autre"}
-PAY_KINDS = {"etape": "Étape", "commande": "Commande de matériaux", "inspection": "Inspection"}
+PAY_KINDS = {"etape": "Étape", "commande": "Commande de matériaux", "inspection": "Inspection",
+             "garantie": "Retenue de garantie"}
 PAY_REC_STATUS = {"declare": "Déclaré, en attente de confirmation", "confirme": "Reçu, confirmé par le bénéficiaire",
                   "conteste": "Contesté par le bénéficiaire"}
 RECEIPT_EXT = {"pdf", "jpg", "jpeg", "png", "webp"}
@@ -4506,7 +4806,7 @@ def payment_due(db, kind, ref_id):
         if not st:
             return None
         p = db.execute("SELECT * FROM projects WHERE id = ?", (st["project_id"],)).fetchone()
-        due = dict(item=st, amount=st["amount"], payee_id=p["chef_id"], label=L("Étape « %(name)s »", name=st["name"]),
+        due = dict(item=st, amount=step_net(st), payee_id=p["chef_id"], label=L("Étape « %(name)s »", name=st["name"]),
                    open=st["status"] == "versement" and p["pay_mode"] in ("suivi", "manuel"), done=st["status"] == "paye",
                    back=url_for("step_page", project_id=p["id"], step_id=st["id"]))
     elif kind == "commande":
@@ -4528,7 +4828,10 @@ def payment_due(db, kind, ref_id):
                    and p["pay_mode"] == "suivi",
                    done=bool(i["paid"]), back=url_for("project", project_id=p["id"], onglet="dossier", _anchor="inspections"))
     else:
-        return None
+        extra = extra_payment_due(db, kind, ref_id)
+        if extra is None:
+            return None
+        due, p = extra, extra["project"]
     fin = finance_members(db, p)
     due.update(kind=kind, ref_id=ref_id, project=p, payers=fin or owners_of(p, db))
     recs = db.execute("SELECT r.*, u.name AS payer_name FROM payment_records r LEFT JOIN users u ON u.id = r.payer_id "
@@ -4593,6 +4896,8 @@ def finalize_payment(db, due, me):
         set_order(db, due["ref_id"], status="receptionnee", pay_ref=refs)
     elif due["kind"] == "inspection":
         db.execute("UPDATE inspections SET paid = 1, pay_ref = ? WHERE id = ?", (refs or "suivi", due["ref_id"]))
+    else:
+        extra_finalize(db, due)
     log(p["id"], L("%(label)s : paiement de %(amount)s FCFA confirmé par le bénéficiaire", label=due["label"],
                    amount=fcfa_txt(due["amount"])), db, me["id"])
 
@@ -4840,6 +5145,33 @@ def is_critical(step_name):
     return any(w in name for w in CRITICAL_WORDS)
 
 
+def quality_gate(db, p, st, can_override=False):
+    """Exigences de qualité avant de payer une étape (béton : point d'arrêt, essais). Remplacé par qualite.py.
+    Retourne la liste des motifs de blocage (vide : rien ne bloque)."""
+    return []
+
+
+def apply_deductions(db, p, st):
+    """Retenue de garantie et pénalités de retard à déduire du paiement de l'étape. Remplacé par qualite.py."""
+    return st
+
+
+def step_net(st):
+    """Montant réellement versé pour une étape : montant prévu, moins la retenue de garantie et les pénalités."""
+    keys = st.keys() if hasattr(st, "keys") else ()
+    return st["amount"] - (st["retention"] if "retention" in keys and st["retention"] else 0) \
+        - (st["penalty"] if "penalty" in keys and st["penalty"] else 0)
+
+
+def extra_payment_due(db, kind, ref_id):
+    """Autres sommes dues (retenue de garantie libérée…). Remplacé par qualite.py."""
+    return None
+
+
+def extra_finalize(db, due):
+    """Paiement confirmé d'une autre somme due. Remplacé par qualite.py."""
+
+
 def inspection_missing(db, p, st):
     """Inspection obligatoire non faite sur une etape critique (chantier qui l'exige)."""
     if not p["require_inspection"] or not is_critical(st["name"]):
@@ -4900,6 +5232,14 @@ def auto_validate_steps(db):
         seed_checks(db, p["id"])
         missing = blocking_checks(db, st["id"])
         no_insp = inspection_missing(db, p, st)
+        gate = quality_gate(db, p, st)
+        if gate and not (missing or no_insp):
+            notify(p["id"], [p["chef_id"]] + payers, L("Validation automatique impossible"),
+                   L("« %(name)s » : %(v)s", name=st["name"], v=" ".join(I18N.render(x) for x in gate)), step_url,
+                   important=True, db=db)
+            db.execute("UPDATE steps SET owner_reminders = 9 WHERE id = ?", (st["id"],))
+            out["bloquees"] += 1
+            continue
         if missing or no_insp:
             notify(p["id"], [p["chef_id"]] + payers, L("Validation automatique impossible"),
                    (L("« %(name)s » : %(n)s contrôle(s) obligatoire(s) manquent encore. Ils doivent être faits avant toute validation.",
@@ -4909,6 +5249,7 @@ def auto_validate_steps(db):
             db.execute("UPDATE steps SET owner_reminders = 9 WHERE id = ?", (st["id"],))
             out["bloquees"] += 1
             continue
+        apply_deductions(db, p, st)
         due = payment_due(db, "etape", st["id"])
         db.execute("UPDATE steps SET status = 'versement', pay_ref = ?, auto_validated = 1 WHERE id = ?", (due["ref"], st["id"]))
         log(p["id"], L("Étape « %(name)s » validée automatiquement : pas de réponse du propriétaire en %(n)s jours",
@@ -5811,8 +6152,9 @@ def save_media3d(db, p, user, files, kind, note="", mission_id=None, need_gps=Fa
             if ext not in IMG_EXT:
                 refused.append(_('%(filename)s : image attendue', filename=file.filename))
                 continue
+            raw = file.read()
             try:
-                img = Image.open(io.BytesIO(file.read()))
+                img = Image.open(io.BytesIO(raw))
                 img.load()
             except Exception:
                 refused.append(_('%(filename)s : image illisible', filename=file.filename))
@@ -5828,6 +6170,11 @@ def save_media3d(db, p, user, files, kind, note="", mission_id=None, need_gps=Fa
                     refused.append(_('%(filename)s : prise à %(dist)s m du terrain', filename=file.filename, dist=dist))
                     continue
             name = save_image(img, M3D_DIR, 4000 if kind == "orthophoto" else 2400)
+            if kind == "drone":
+                # photo telle qu'envoyee (EXIF : GPS, camera), pour le calcul de la carte et du 3D (vues.py)
+                os.makedirs(os.path.join(M3D_DIR, "orig"), exist_ok=True)
+                with open(os.path.join(M3D_DIR, "orig", name), "wb") as fh:
+                    fh.write(raw)
         db.execute("INSERT INTO media3d (project_id, user_id, kind, filename, original_name, lat, lng, distance, taken, "
                    "note, created_at, mission_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                    (p["id"], user["id"], kind, name, file.filename[:150], lat, lng, dist, taken,
@@ -8929,9 +9276,9 @@ def finish_note(db, nid, transcript, err=None):
             err = str(e)[:300]
             summ = VOICE.simple(transcript)
     db.execute("UPDATE site_notes SET transcript = ?, summary = ?, category = ?, urgent = ?, materials = ?, status = 'pret', "
-               "error = ? WHERE id = ?", (transcript, summ["resume"] if summ else None, summ["categorie"] if summ else None,
-                                          int(bool(summ and summ["urgent"])), json.dumps(summ["materiaux"], ensure_ascii=False) if summ else None,
-                                          err, nid))
+               "error = ?, journal = ? WHERE id = ?", (transcript, summ["resume"] if summ else None, summ["categorie"] if summ else None,
+                                                     int(bool(summ and summ["urgent"])), json.dumps(summ["materiaux"], ensure_ascii=False) if summ else None,
+                                                     err, json.dumps(summ.get("journal") or {}, ensure_ascii=False) if summ else None, nid))
     chef = db.execute("SELECT name FROM users WHERE id = ?", (n["user_id"],)).fetchone()
     title = L("Note vocale du chef") if n["kind"] == "vocal" else L("Message du chef")
     text = (summ["resume"] if summ else None) or transcript
@@ -8940,6 +9287,10 @@ def finish_note(db, nid, transcript, err=None):
         notify(p["id"], owners_of(p, db), title, body,
                f"/chantiers/{p['id']}/notes", important=bool(summ and summ["urgent"]), db=db)
         log(p["id"], L("Note vocale du chef") if n["kind"] == "vocal" else L("Message du chef"), db=db, user_id=n["user_id"])
+        if summ and summ.get("journal") and n["user_id"] == p["chef_id"] and not db.execute(
+                "SELECT 1 FROM site_journal WHERE project_id = ? AND day = ?", (p["id"], n["created_at"][:10])).fetchone():
+            notify(p["id"], [n["user_id"]], L("Journal du jour pré-rempli"),
+                   L("D'après votre note : vérifiez le journal du jour et enregistrez-le."), f"/chantiers/{p['id']}/journal", db=db)
     db.commit()
 
 
@@ -10149,6 +10500,7 @@ def pilot_mission(mission_id):
             notify(p["id"], owners_of(p, db), L("Passage du drone"),
                    L("%(n)s nouvelle(s) vue(s) aérienne(s) de votre chantier, prises sur place.", n=n),
                    url_for("aerial_page", project_id=p["id"]), important=True, db=db)
+            on_mission_done(db, p, m, me)
             log(p["id"], L("Passage du drone : %(n)s vue(s)", n=n))
             plan = db.execute("SELECT * FROM aerial_plans WHERE id = ?", (m["plan_id"],)).fetchone()
             days = AERIAL_FREQ[plan["frequency"]][1]
@@ -10167,6 +10519,11 @@ def pilot_mission(mission_id):
                       "WHERE pm.project_id = ? AND pm.role = 'chef' LIMIT 1", (p["id"],)).fetchone()
     return render_template("pilot_mission.html", m=m, p=p, files=files, chef=chef,
                            parcel=GEO.parse(p["parcel"]) if p["parcel"] else None)
+
+
+def on_mission_done(db, p, mission, user):
+    """Fin d'un passage de drone. Remplacée par vues.py (calcul automatique de la carte et du 3D)."""
+    return None
 
 
 def aerial_daily(db):
@@ -10466,10 +10823,21 @@ def journal_page(project_id):
     rows = db.execute("SELECT j.*, u.name AS author FROM site_journal j JOIN users u ON u.id = j.user_id WHERE j.project_id = ? "
                       "ORDER BY j.day DESC LIMIT 90", (project_id,)).fetchall()
     todays = next((r for r in rows if r["day"] == today.isoformat()), None)
+    draft, draft_at = None, None
+    if role == "chef" and not todays:     # le chef a parlé (note vocale ou message) : le journal est pré-rempli
+        for n in db.execute("SELECT journal, created_at FROM site_notes WHERE project_id = ? AND user_id = ? AND status = 'pret' "
+                            "AND journal IS NOT NULL AND created_at >= ? ORDER BY id", (project_id, me["id"], today.isoformat())):
+            try:
+                j = json.loads(n["journal"] or "{}")
+            except ValueError:
+                j = {}
+            if j:
+                draft = dict(draft or {}, **j)
+                draft_at = n["created_at"]
     month = [r for r in rows if r["day"] >= (today - timedelta(days=30)).isoformat()]
     stats = {"days": len(month), "stopped": sum(1 for r in month if r["stopped"]), "rain": sum(1 for r in month if r["weather"] in ("pluie", "forte_pluie")),
              "workers": round(sum(r["workers"] or 0 for r in month) / max(1, sum(1 for r in month if r["workers"]))) if month else 0}
-    return render_template("journal.html", p=p, rows=rows, todays=todays, role=role, stats=stats, SKY=SKY,
+    return render_template("journal.html", p=p, rows=rows, todays=todays, role=role, stats=stats, SKY=SKY, draft=draft, draft_at=draft_at,
                            today=today.isoformat(), min_day=(today - timedelta(days=7)).isoformat())
 
 
@@ -12282,7 +12650,7 @@ def restore_cli(fichier, distant, avec_fichiers, oui):
 MIGRATION_ORDER = ["users", "projects", "steps", "proofs", "activity", "transactions", "notifications", "reports",
                    "sat_images", "media3d", "documents", "materials_plan", "invoices", "invoice_lines", "inspections",
                    "signalements", "login_attempts", "reset_tokens", "project_members", "disputes", "dispute_messages",
-                   "admin_log", "capture_tokens", "api_tokens", "devices", "attestation_nonces", "products", "orders",
+                   "admin_log", "capture_tokens", "api_tokens", "devices", "attestation_nonces", "device_keys", "products", "orders",
                    "order_lines", "stock_moves", "stock_thresholds", "step_checks", "payment_approvals", "bim_models", "bim_storeys", "sensors",
                    "sensor_readings", "imagery_orders", "academy_progress",
                    "contractor_reviews", "plan_readings", "assistant_messages", "zones", "pano_visits", "work_items",
@@ -12444,6 +12812,20 @@ def demo_cli(force):
                 "SELECT id FROM proofs WHERE step_id = ? AND ok = 1 ORDER BY id", (st[2]["id"],)).fetchall()):
             db.execute("INSERT INTO quality_photos (review_id, proof_id, shot, created_at) VALUES (?,?,?,?)",
                        (demo_rid, pr["id"], shot_id, ago(3)))
+        # Beton de demonstration (qualite.py) : ferraillage valide avant chaque coulage, essais du laboratoire
+        for s_, elem, hold_d, pour_d, slump, r7, r28, status in (
+                (st[0], "Semelles et longrines", 50, 49, 120, 18.4, 28.1, "ok"),
+                (st[1], "Dallage du soubassement", 31, 30, 135, 17.1, 26.4, "ok"),
+                (st[2], "Dalle basse", 9, 8, 125, 17.6, None, "coule")):
+            shots = [r_["id"] for r_ in db.execute("SELECT id FROM proofs WHERE step_id = ? AND ok = 1 ORDER BY id LIMIT 3",
+                                                   (s_["id"],)).fetchall()]
+            db.execute("INSERT INTO pours (project_id, step_id, element, concrete_class, status, hold_proofs, hold_by, hold_at, "
+                       "hold_note, poured_at, slump_mm, samples, lab, pour_by, r7, r28, result_by, result_at, created_by, "
+                       "created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                       (pid, s_["id"], elem, "C25/30", status, json.dumps(shots), insp, ago(hold_d), "Enrobage et espacements conformes",
+                        ago(pour_d), slump, 3, "LBTP Abidjan", chef, r7, r28, insp, ago(pour_d - 28 if r28 else pour_d - 7),
+                        chef, ago(hold_d + 1)))
+        db.execute("UPDATE projects SET retention_pct = 5 WHERE id = ?", (pid,))
         if not demo_escrow:
             for s_, days, ref in ((st[0], 43, "WAVE-TX-48213"), (st[1], 23, "OM-TX-90577")):
                 db.execute("INSERT INTO payment_records (project_id, kind, ref_id, payer_id, payee_id, amount, method, reference, "
@@ -12694,6 +13076,7 @@ def demo_cli(force):
                             insp if done and (kind != "essai" or value) else None,
                             ago([46, 25, 2][i], k) if done and (kind != "essai" or value) else None, ago(70)))
             db.execute("UPDATE steps SET checks_init = 1 WHERE id = ?", (s_["id"],))
+        QUALITE.mark_checks(db, st[2], insp, _("Point d'arrêt validé avant coulage"))   # ferraillage vu avant le coulage
         # Fiche du projet, parcelle, architecte, maquette IFC en deux versions, capteurs
         parcel = [[5.35228, -3.88942], [5.35229, -3.88898], [5.35192, -3.88896], [5.35191, -3.88941]]
         db.execute("UPDATE projects SET building_type = 'immeuble', levels = 1, surface_land = 600, surface_floor = 240, "
@@ -13033,14 +13416,25 @@ def map_view():
 # --------------------------------------------------------------------------
 # API de l'application mobile (Android, iPhone) - /api/v1
 # --------------------------------------------------------------------------
-def check_attestation(token, nonce, platform, user):
-    """Statut d'attestation de l'appareil pour une preuve envoyee par l'application native."""
+def use_attestation_nonce(db, nonce, user):
+    """Consomme un defi d'attestation (usage unique, 30 min). Retourne True s'il etait valide."""
+    row = db.execute("SELECT * FROM attestation_nonces WHERE nonce = ? AND user_id = ?", (nonce, user["id"])).fetchone()
+    db.execute("DELETE FROM attestation_nonces WHERE nonce = ?", (nonce,))
+    return row is not None and datetime.fromisoformat(row["created_at"]) >= datetime.now(timezone.utc) - timedelta(minutes=30)
+
+
+def check_attestation(token, nonce, platform, user, key_id=None):
+    """Statut d'attestation de l'appareil pour une preuve envoyee par l'application native.
+    Android : jeton Play Integrity. iPhone : assertion signee par la cle App Attest enregistree (key_id)."""
     db = get_db()
-    if nonce:
-        row = db.execute("SELECT * FROM attestation_nonces WHERE nonce = ? AND user_id = ?", (nonce, user["id"])).fetchone()
-        db.execute("DELETE FROM attestation_nonces WHERE nonce = ?", (nonce,))
-        if row is None or datetime.fromisoformat(row["created_at"]) < datetime.now(timezone.utc) - timedelta(minutes=30):
-            return "refusee" if token else "absente"
+    if nonce and not use_attestation_nonce(db, nonce, user):
+        return "refusee" if token else "absente"
+    if platform == "ios":
+        key = db.execute("SELECT * FROM device_keys WHERE key_id = ? AND user_id = ?", (key_id or "", user["id"])).fetchone()
+        status, counter = ATTEST.verify_ios(token, nonce, key)
+        if counter is not None:
+            db.execute("UPDATE device_keys SET sign_count = ?, last_used_at = ? WHERE id = ?", (counter, now_iso(), key["id"]))
+        return status
     return ATTEST.verify(platform, token, nonce)
 
 
@@ -13321,6 +13715,36 @@ def api_attestation_nonce():
     return jsonify(ok=True, nonce=nonce)
 
 
+@app.route("/api/v1/attestation/cle", methods=["POST"])
+@api_auth
+def api_attestation_key():
+    """iPhone, une fois par installation : enregistre la cle App Attest apres verification aupres d'Apple.
+    Corps JSON : key_id, attestation (objet renvoye par attestKeyAsync), nonce (defi obtenu par /attestation/defi)."""
+    data = request.get_json(silent=True) or {}
+    key_id, att, nonce = (data.get(k) or "" for k in ("key_id", "attestation", "nonce"))
+    if not (key_id and att and nonce):
+        return api_error(L("Clé, attestation et défi requis."))
+    db = get_db()
+    user = current_user()
+    if not use_attestation_nonce(db, nonce, user):
+        db.commit()
+        return api_error(L("Défi expiré ou inconnu : demandez-en un nouveau."))
+    if not ATTEST.ios_configured():
+        db.commit()
+        return jsonify(ok=True, status="non_verifiee")
+    try:
+        pem, counter = ATTEST.verify_ios_key(key_id, att, nonce)
+    except ATTEST.AttestError as e:
+        db.commit()
+        app.logger.warning("App Attest refusee pour l'utilisateur %s : %s", user["id"], e)
+        return api_error(L("Appareil ou application non reconnus."), status="refusee")
+    db.execute("DELETE FROM device_keys WHERE key_id = ?", (key_id,))
+    db.execute("INSERT INTO device_keys (user_id, key_id, public_key, sign_count, created_at) VALUES (?,?,?,?,?)",
+               (user["id"], key_id, pem, counter, now_iso()))
+    db.commit()
+    return jsonify(ok=True, status="verifiee")
+
+
 @app.route("/api/v1/chantiers/<int:project_id>/preuves", methods=["POST"])
 @api_auth
 def api_upload_proof(project_id):
@@ -13344,6 +13768,7 @@ def api_upload_proof(project_id):
         return api_error(reasons)
     return jsonify(ok=bool(ok), proof_id=g.last_proof_id, reasons=[I18N.render(r) for r in reasons],
                    a_verifier=bool(g.get("last_proof_suspect")),
+                   conseil=I18N.render(g.last_coach_tip) if g.get("last_coach_tip") else None,
                    message=_("Preuve vérifiée et envoyée au propriétaire.") if ok else _("Preuve envoyée mais refusée : ")
                    + "; ".join(I18N.render(r) for r in reasons)), 201
 
@@ -13669,6 +14094,15 @@ def too_large(_e):
 # Entreprises, sous-traitants, sécurité, audit, e-mails, connexion Microsoft/Google : module à part
 import entreprise as ENT  # noqa: E402
 ENT.init(sys.modules[__name__])
+# Carte et 3D calculées (drone), scan 3D au sol, satellite 30 cm partagé par quartier : module à part
+import vues as VUES  # noqa: E402
+VUES.init(sys.modules[__name__])
+
+import qualite as QUALITE  # noqa: E402
+QUALITE.init(sys.modules[__name__])
+
+import ia_chantier as IACH  # noqa: E402
+IACH.init(sys.modules[__name__])
 
 init_db()
 
