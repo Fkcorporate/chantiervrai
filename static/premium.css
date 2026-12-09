@@ -283,3 +283,6 @@ body.theme-nuit .mail-help{background:#2A2414;color:#ECE8DD}
   .sf-n{font-size:10px}
   .org-members{grid-template-columns:1fr}
 }
+/* Tableau des étapes : la colonne Montant reste visible dès 1280 px */
+.dk-table td:first-child{white-space:normal;min-width:150px}
+@media (max-width:1440px){.dk-table th,.dk-table td{padding-left:10px;padding-right:10px}}

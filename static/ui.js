@@ -463,3 +463,36 @@ document.addEventListener('click', function (e) {
     });
   }
 })();
+
+/* Carte qui ne s'affiche pas (réseau lent, Leaflet bloqué) : un message clair au lieu d'un bloc gris. */
+(function () {
+  var T = function (m) { return (window.CV_T && window.CV_T[m]) || m; };
+  function check() {
+    document.querySelectorAll('.map, .sat-map').forEach(function (el) {
+      if (el.classList.contains('leaflet-container') || el.classList.contains('map-off')) return;
+      el.classList.add('map-off');
+      var box = document.createElement('div');
+      box.className = 'map-off-msg';
+      box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4l-6 2.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13"/><path d="M15 6.5v13"/></svg><span></span>';
+      box.querySelector('span').textContent = T('Carte indisponible pour le moment.');
+      if (el.dataset.lat) {
+        var a = document.createElement('a');
+        a.href = 'https://www.google.com/maps/@' + el.dataset.lat + ',' + el.dataset.lng + ',120m/data=!3m1!1e3';
+        a.target = '_blank'; a.rel = 'noopener'; a.textContent = T('Ouvrir dans Google Maps');
+        box.appendChild(a);
+      }
+      el.appendChild(box);
+    });
+  }
+  if (document.readyState === 'complete') setTimeout(check, 2500);
+  else window.addEventListener('load', function () { setTimeout(check, 2500); });
+})();
+
+/* Fin du reflet de chargement dès que l'image est là */
+(function () {
+  function done(img) { img.classList.add('is-loaded'); }
+  document.querySelectorAll('.proof img, .gallery img, img.sat').forEach(function (img) {
+    if (img.complete && img.naturalWidth) done(img);
+    else { img.addEventListener('load', function () { done(img); }); img.addEventListener('error', function () { done(img); }); }
+  });
+})();

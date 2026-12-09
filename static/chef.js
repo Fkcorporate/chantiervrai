@@ -1,7 +1,8 @@
 /* ChantierVrai : capture des preuves sur le chantier.
    - Photo : camera integree a l'application (pas de galerie). Repli sur l'appareil photo du telephone
      si la camera n'est pas accessible et si le chantier l'autorise.
-   - Video : appareil photo du telephone (90 s max).
+   - Video : filmee dans l'application (camera + MediaRecorder, 90 s max), avec le meme jeton que les photos.
+     Repli sur l'appareil photo du telephone si le navigateur ne sait pas filmer et si le chantier l'autorise.
    - Sans reseau : la preuve est gardee dans le telephone (IndexedDB) et envoyee au retour du reseau. */
 (function () {
   function T(msg, n) {
@@ -80,6 +81,10 @@
   var cam = document.getElementById('camera'), camVideo = document.getElementById('cam-video');
   var field = function (id) { return document.getElementById(id); };
   var captured = null, stream = null;
+  var camMode = 'photo', recorder = null, chunks = [], recStart = 0, recTimer = null, capturedName = 'capture.jpg';
+  var MAX_VIDEO_S = 90;
+  var snapBtn = field('cam-snap'), recLabel = field('cam-rec');
+  var SNAP_LABEL = snapBtn ? snapBtn.textContent : '';
 
   /* Premier envoi : on montre les deux autorisations à donner, et quoi faire si l'une est refusée. */
   var guide = field('perm-guide'), help = field('perm-help');
@@ -136,26 +141,90 @@
   }
 
   function stopCamera() {
+    if (recorder && recorder.state === 'recording') { recorder.onstop = null; recorder.stop(); }
+    recorder = null; clearInterval(recTimer);
+    if (recLabel) recLabel.classList.add('hidden');
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-    stream = null; cam.classList.add('hidden');
+    stream = null; cam.classList.add('hidden'); cam.classList.remove('is-video', 'is-recording');
+    if (snapBtn) snapBtn.textContent = SNAP_LABEL;
+  }
+  function canRecord() {
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  }
+  function videoType() {
+    var types = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    for (var i = 0; i < types.length; i++) {
+      if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(types[i])) return types[i];
+    }
+    return '';
   }
   function openFilePicker(accept) {
     input.setAttribute('accept', accept);
     input.value = '';
     input.click();
   }
-  function openCamera() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  function openCamera(mode) {
+    camMode = mode === 'video' ? 'video' : 'photo';
+    var accept = camMode === 'video' ? 'video/*' : 'image/*';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || (camMode === 'video' && !canRecord())) {
       if (required) { status.textContent = T('Caméra non disponible dans ce navigateur. Ouvrez ChantierVrai dans Chrome ou Safari à jour.'); return; }
-      return openFilePicker('image/*');
+      return openFilePicker(accept);
     }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
-      .then(function (s) { stream = s; camVideo.srcObject = s; cam.classList.remove('hidden'); setPerm('cam', 'granted'); locate(); })
+    var video = camMode === 'video' ? { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                                     : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } };
+    var start = function (s) {
+      stream = s; camVideo.srcObject = s; cam.classList.remove('hidden'); setPerm('cam', 'granted'); locate();
+      cam.classList.toggle('is-video', camMode === 'video');
+      if (snapBtn) snapBtn.textContent = camMode === 'video' ? T('Filmer') : SNAP_LABEL;
+    };
+    var fail = function (err) {
+      if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) setPerm('cam', 'denied');
+      if (required) { status.textContent = T('Accès à la caméra refusé. Autorisez la caméra pour ce site dans les réglages du navigateur.'); return; }
+      openFilePicker(accept);
+    };
+    navigator.mediaDevices.getUserMedia({ video: video, audio: camMode === 'video' })
+      .then(start)
       .catch(function (err) {
-        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) setPerm('cam', 'denied');
-        if (required) { status.textContent = T('Accès à la caméra refusé. Autorisez la caméra pour ce site dans les réglages du navigateur.'); return; }
-        openFilePicker('image/*');
+        // micro refusé : on filme sans le son plutôt que de renoncer
+        if (camMode === 'video' && err && err.name === 'NotAllowedError') {
+          return navigator.mediaDevices.getUserMedia({ video: video, audio: false }).then(start).catch(fail);
+        }
+        fail(err);
       });
+  }
+  function startRecording() {
+    var type = videoType();
+    try { recorder = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }
+    catch (e) { recorder = new MediaRecorder(stream); }
+    chunks = [];
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = function () {
+      var mime = (recorder && recorder.mimeType) || type || 'video/webm';
+      var blob = new Blob(chunks, { type: mime.split(';')[0] });
+      captured = blob;
+      capturedName = 'capture.' + (mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm');
+      field('f-capture').value = 'app';
+      field('f-captured').value = String(recStart);
+      field('f-tz').value = new Date().getTimezoneOffset();
+      field('f-lm').value = ''; input.value = '';
+      stopCamera(); ready(blob, true);
+    };
+    recStart = Date.now();
+    recorder.start(1000);
+    cam.classList.add('is-recording');
+    if (snapBtn) snapBtn.textContent = T('Arrêter');
+    if (recLabel) recLabel.classList.remove('hidden');
+    var tick = function () {
+      var s = Math.round((Date.now() - recStart) / 1000);
+      if (recLabel) recLabel.textContent = '● ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + ' / 1:30';
+      if (s >= MAX_VIDEO_S) stopRecording();
+    };
+    tick(); recTimer = setInterval(tick, 500);
+    if (navigator.vibrate) navigator.vibrate(12);
+  }
+  function stopRecording() {
+    clearInterval(recTimer);
+    if (recorder && recorder.state === 'recording') recorder.stop();
   }
   /* Sujet de la photo : glisser à gauche / à droite sur le viseur, ou toucher l'étiquette */
   var modes = field('cam-modes'), tagNote = '';
@@ -191,9 +260,13 @@
       var nx = Math.max(0, Math.min(all.length - 1, cur + (e.key === 'ArrowRight' ? 1 : -1))); pickMode(all[nx], true);
     });
   }
-  field('shoot').addEventListener('click', openCamera);
+  field('shoot').addEventListener('click', function () { openCamera('photo'); });
   field('cam-close').addEventListener('click', stopCamera);
   field('cam-snap').addEventListener('click', function () {
+    if (camMode === 'video') {
+      if (recorder && recorder.state === 'recording') stopRecording(); else startRecording();
+      return;
+    }
     var w = camVideo.videoWidth, h = camVideo.videoHeight;
     if (!w) return;
     var c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -204,7 +277,7 @@
     var note = form.querySelector('textarea[name=note]');
     if (tagNote && note && !note.value.trim()) note.value = tagNote + ' : ';
     c.toBlob(function (blob) {
-      captured = blob;
+      captured = blob; capturedName = 'capture.jpg';
       field('f-capture').value = 'app';
       field('f-captured').value = String(at);
       field('f-tz').value = new Date().getTimezoneOffset();
@@ -213,7 +286,7 @@
     }, 'image/jpeg', 0.88);
   });
   var film = field('film');
-  if (film) film.addEventListener('click', function () { openFilePicker('video/*'); });
+  if (film) film.addEventListener('click', function () { openCamera('video'); });
   var imp = field('import');
   if (imp) imp.addEventListener('click', function () { openFilePicker('image/*'); });
 
@@ -238,7 +311,7 @@
       if (!captured) { status.textContent = T("Pas de réseau : seules les photos prises avec la caméra de l'application peuvent attendre le réseau."); return; }
       var fields = [];
       new FormData(form).forEach(function (v, k) { if (k !== 'photo') fields.push([k, v]); });
-      tx('readwrite', function (s) { s.add({ action: form.action, fields: fields, file: captured, name: 'capture.jpg', at: Date.now() }); })
+      tx('readwrite', function (s) { s.add({ action: form.action, fields: fields, file: captured, name: capturedName, at: Date.now() }); })
         .then(function () {
           status.textContent = T('Pas de réseau : preuve gardée sur le téléphone, envoi automatique au retour du réseau.');
           captured = null; img.style.display = 'none'; send.disabled = true; showQueue();
@@ -248,7 +321,7 @@
     }
     if (captured) {
       var dt = new DataTransfer();
-      dt.items.add(new File([captured], 'capture.jpg', { type: 'image/jpeg', lastModified: Number(field('f-captured').value) }));
+      dt.items.add(new File([captured], capturedName, { type: captured.type || 'image/jpeg', lastModified: Number(field('f-captured').value) }));
       input.files = dt.files;
     }
     send.disabled = true;
@@ -261,7 +334,7 @@
     e.preventDefault();
     var fd = new FormData(form), ctl = new AbortController();
     var timer = setTimeout(function () { ctl.abort(); }, 90000);
-    var keep = captured;
+    var keep = captured, keepName = capturedName;
     fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CV-Fetch': '1' }, signal: ctl.signal })
       .then(function (r) {
         clearTimeout(timer);
@@ -276,7 +349,7 @@
         if (!keep) { status.textContent = T("Réseau trop faible : l'envoi n'a pas abouti. Réessayez dans un endroit mieux couvert."); send.disabled = false; return; }
         var fields = [];
         fd.forEach(function (v, k) { if (k !== 'photo') fields.push([k, v]); });
-        tx('readwrite', function (st) { st.add({ action: form.action, fields: fields, file: keep, name: 'capture.jpg', at: Date.now() }); })
+        tx('readwrite', function (st) { st.add({ action: form.action, fields: fields, file: keep, name: keepName, at: Date.now() }); })
           .then(function () {
             status.textContent = T('Réseau trop faible : la photo est gardée sur le téléphone et partira automatiquement.');
             captured = null; img.style.display = 'none'; showQueue();
