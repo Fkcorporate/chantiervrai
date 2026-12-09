@@ -1,0 +1,15 @@
+{# Page d'une étape : contrôles qualité conseillés (photos guidées, mesures, analyse IA) — au moment de décider #}
+{% set qs = quality_suggestions(p, st) %}
+{% if qs and role in ('owner', 'chef', 'inspecteur', 'admin') %}{% set std = ui_frame() == 'standard' %}
+<h2 id="qualite">{{ _("Vérifier la qualité avant de payer") if std else _("Contrôles qualité conseillés") }}</h2>
+<div class="card stack q-suggest">
+{% if std %}<span class="muted">{{ _("Pour cette étape, le chef prend quelques photos guidées ; l'IA et les mesures disent ce qui semble correct et ce qui est à regarder.") }}</span>{% endif %}
+{% for q in qs %}
+<div class="row q-sug-row">
+<span><b>{{ q.name }}</b>{% if q.review %}<small class="muted">{% if q.review.status == 'photos' %}{{ _("photos à prendre") }}{% elif q.review.status == 'analyse' %}{{ _("analyse en cours") }}{% elif q.issues %}{{ _("%(n)s point(s) à regarder", n=q.issues) }}{% elif q.review.score is not none %}{{ _("rien d'anormal repéré") }} · {{ q.review.score }}/100{% else %}{{ _("à lire") }}{% endif %}</small>{% endif %}</span>
+{% if q.review %}<a class="btn small {{ '' if q.issues else 'ghost' }}" href="{{ url_for('quality_page', rid=q.review.id) }}">{{ _("Voir") }}</a>
+{% elif can_start_quality() and st.status not in ('paye', 'versement') %}<form method="post" action="{{ url_for('quality_list', project_id=p.id) }}">{{ csrf() }}<input type="hidden" name="ouvrage" value="{{ q.slug }}"><input type="hidden" name="step_id" value="{{ st.id }}"><button class="btn ghost small">{{ _("Lancer") if role != 'chef' else _("Prendre les photos") }}</button></form>{% endif %}
+</div>
+{% endfor %}
+</div>
+{% endif %}

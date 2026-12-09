@@ -82,6 +82,7 @@
 {% endif %}
 
 {% if can('imagery') %}<h2 id="images">{{ _("Images satellite très haute résolution à livrer") }}</h2>
+<a class="btn ghost small" href="{{ url_for('admin_zones') }}">{{ _("Regrouper par quartier et livrer une image partagée") }}</a>
 {% for o in stats.imagery %}
 <form method="post" action="{{ url_for('imagery_deliver', order_id=o.id) }}" enctype="multipart/form-data" class="card">{{ csrf() }}
 <div class="row"><b>{{ o.project_name }}</b><span class="tag amber">{{ IMAGERY_PROVIDERS[o.provider] }}</span></div>

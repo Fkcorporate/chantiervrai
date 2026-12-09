@@ -85,7 +85,7 @@
 <div class="post-who"><span class="av">{{ (it.author or '?')[:1] }}</span><b>{{ it.author }}</b>{% if it.role %}<span class="muted">· {{ it.role }}</span>{% endif %}</div>
 <h3><a href="{{ url_for('step_page', project_id=p.id, step_id=it.step_id) }}">{{ it.title }}</a></h3>
 {% if it.note %}<p>{{ it.note }}</p>{% endif %}
-<ul class="post-checks">{% for c in it.checks %}<li class="ok">{{ c }}</li>{% endfor %}</ul>
+<ul class="post-checks">{% for state, c in it.checks %}<li class="{{ 'ok' if state == 'ok' else 'ko' }}">{{ c }}</li>{% endfor %}</ul>
 </div></article>
 {% elif it.type == 'journal' %}
 <a class="post slim noimg" href="{{ url_for('journal_page', project_id=p.id) }}"><div class="post-tx">
@@ -278,7 +278,7 @@
 {# À valider : tout ce qui attend l'accord du propriétaire, au même endroit #}
 {% set back_here = url_for('project', project_id=p.id, onglet='valider') %}
 <div class="dv-head"><h1>{{ _("À valider") }}</h1>
-{% if dec_count %}<p class="dv-lead"><b>{{ _("%(n)s décision(s)", n=dec_count) }}</b> · {{ _("%(m)s FCFA attendent votre accord", m=fcfa(dec_total)) }}</p>
+{% if dec_count %}<p class="dv-lead"><b>{{ _("%(n)s décision(s)", n=dec_count) }}</b>{% if dec_total %} · {{ _("%(m)s FCFA attendent votre accord", m=fcfa(dec_total)) }}{% endif %}</p>
 {% else %}<p class="dv-lead">{{ _("Rien n'attend votre accord pour l'instant.") }}</p>{% endif %}</div>
 
 {% for st in dec_steps %}
@@ -319,6 +319,15 @@
 </article>
 {% endfor %}
 
+{% for q in dec_quality %}
+<article class="dv">
+<span class="dv-k{{ ' warm' if q.urgent }}">{{ {'beton': _("Béton"), 'qualite': _("Qualité")}.get(q.kind, _("Fin du chantier")) }}</span>
+<h2>{{ q.title }}</h2>
+{% if q.sub %}<p>{{ q.sub }}</p>{% endif %}
+<div class="dv-acts"><a class="btn" href="{{ q.url }}">{{ q.cta }}</a></div>
+</article>
+{% endfor %}
+
 {% if not dec_count %}<div class="dv-empty">{{ icon('check') }}<b>{{ _("Tout est à jour") }}</b><span>{{ _("Vous serez prévenu dès que le chef déclare une étape, demande de l'argent ou propose des travaux.") }}</span></div>{% endif %}
 
 {% if alerts %}<h2 class="dv-sub" id="todo-h">{{ _("À surveiller") }}</h2>
@@ -355,7 +364,7 @@
 
 {% if tab == 'preuves' %}
 <h1>{{ _("Preuves") }}</h1>
-{% if not ai_on %}<div class="muted">{{ _("Analyse IA des photos désactivée sur ce serveur (clé ANTHROPIC_API_KEY absente). Les contrôles GPS, date, doublon et ressemblance restent actifs.") }}</div>{% endif %}
+{% if not ai_on and my_staff_role %}<div class="muted">{{ _("Analyse IA des photos désactivée sur ce serveur (clé ANTHROPIC_API_KEY absente). Les contrôles GPS, date, doublon et ressemblance restent actifs.") }}</div>{% endif %}
 <form method="post" action="{{ url_for('project_settings', project_id=p.id) }}" class="card">{{ csrf() }}
 <label class="check"><input type="checkbox" name="require_app_capture" value="1"{% if p.require_app_capture %} checked{% endif %} onchange="this.form.submit()"> {{ _("Exiger la caméra de l'application (refuse les photos importées)") }}</label>
 <noscript><button class="btn ghost small">{{ _("Enregistrer") }}</button></noscript>
@@ -538,18 +547,9 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {# ======================================================== VUES : SATELLITE, DRONE, 3D #}
 {% if tab == 'vues' %}
 <h1>{{ _("Vues du chantier") }}</h1>
-{# Carte satellite nette, sans réglage : pour situer le terrain, la parcelle et les photos #}
-<section class="sat-live">
-<div id="sat-map" class="sat-map" aria-label="{{ _("Vue satellite du terrain") }}"><noscript><a href="https://www.google.com/maps/@{{ p.lat }},{{ p.lng }},120m/data=!3m1!1e3">{{ _("Google Maps satellite") }}</a></noscript></div>
-<div class="sat-bar">
-<div class="sat-switch" role="group" aria-label="{{ _("Fond de carte") }}"><button type="button" class="on" data-base="sat">{{ _("Satellite") }}</button><button type="button" data-base="plan">{{ _("Plan") }}</button></div>
-<span class="sat-sp"></span>
-<button type="button" class="sat-btn" data-recenter aria-label="{{ _("Recentrer") }}" title="{{ _("Recentrer") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
-<button type="button" class="sat-btn" data-full aria-label="{{ _("Plein écran") }}" title="{{ _("Plein écran") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-</div>
-<p class="sat-legend">{% if sat_parcel %}<span class="lg-parcel"></span>{{ _("Parcelle") }}{% else %}<span class="lg-circle"></span>{{ _("Zone du chantier") }}{% endif %}{% if sat_proofs %}<span class="lg-photo"></span>{{ _("%(n)s photo(s) vérifiée(s)", n=sat_proofs|length) }}{% endif %}</p>
-<p class="muted sat-note">{{ _("Image Esri : nette, mais pas du jour (souvent 1 à 3 ans). Elle sert à situer le terrain. Pour suivre l'avancement mois par mois : les images ci-dessous, ou la très haute résolution.") }}</p>
-</section>
+{# La vue la plus récente et la plus précise d'abord ; le reste au toucher. #}
+{% set pc_top = precise_ctx(p.id).orthos %}
+{% if pc_top %}{% include "_precise.html" %}{% endif %}
 
 <h2 class="sat-h2">{{ _("Suivi mois par mois") }}</h2>
 <div class="seg">
@@ -559,7 +559,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 
 {% if cmp_a and cmp_b %}
 <div class="card">
-<div class="row"><b>{{ _("Comparaison") }}</b>{% if change is not none %}<span class="pill{% if change < 2 %} warn{% endif %}">{{ change }} {{ _("% de changement") }}</span>{% endif %}</div>
+<div class="row"><b>{{ _("Avant / après") }}</b>{% if change is not none %}<span class="pill{% if change < 2 %} warn{% endif %}">{{ change }} {{ _("% de changement") }}</span>{% endif %}</div>
 <div class="compare" id="compare">
 <img src="{{ url_for('satellite_image', sat_id=cmp_b.id) }}" alt="Image satellite {{ cmp_b.month }}">
 <div class="after" id="cmp-top"><img src="{{ url_for('satellite_image', sat_id=cmp_a.id) }}" alt="Image satellite {{ cmp_a.month }}"></div>
@@ -574,19 +574,22 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 <a href="{{ url_for('satellite_change', a=cmp_a.id, b=cmp_b.id) }}" target="_blank">{{ _("Voir la carte des changements (en orange)") }}</a>
 </div>
 {% elif cmp_b %}
-<div class="card"><b>{{ cmp_b.month }}</b><img class="sat" src="{{ url_for('satellite_image', sat_id=cmp_b.id) }}" alt="Image satellite {{ cmp_b.month }}"><span class="muted">{{ _("Ajoutez un deuxième mois pour comparer.") }}</span></div>
+<div class="card"><b>{{ _("Dernière image · %(m)s", m=cmp_b.month) }}</b><img class="sat" src="{{ url_for('satellite_image', sat_id=cmp_b.id) }}" alt="Image satellite {{ cmp_b.month }}"><span class="muted">{{ _("Ajoutez un deuxième mois pour comparer.") }}</span></div>
 {% endif %}
 
 {% if sat_months %}
-<div class="card log">
-<b>{{ _("Mois par mois") }}</b>
+<details class="card fold-upload">
+<summary>{{ _("Historique mois par mois (%(n)s)", n=sat_months|length) }}</summary>
+<div class="log">
 {% for sm in sat_months %}<div><span>{{ sm.month }}</span><span>{% if sm.change_pct is not none %}{{ sm.change_pct }} {{ _("% de changement depuis l'image précédente") }}{% else %}{{ _("première image") }}{% endif %} · {{ 'Copernicus' if sm.source == 'copernicus' else _('ajoutée à la main') }}</span></div>{% endfor %}
 </div>
+</details>
 {% endif %}
 
-<form method="post" action="{{ url_for('satellite_add', project_id=p.id) }}" enctype="multipart/form-data" class="card">
+<details class="card fold-upload">
+<summary>{{ _("Ajouter une image du mois (facultatif)") }}</summary>
+<form method="post" action="{{ url_for('satellite_add', project_id=p.id) }}" enctype="multipart/form-data" class="stack">
 {{ csrf() }}
-<b>{{ _("Ajouter une image du mois") }}</b>
 <div class="grid2">
 <label>{{ _("Mois") }}<select name="month">{% for m in months %}<option>{{ m }}</option>{% endfor %}</select></label>
 <label>{{ _("Couche") }}<select name="layer">{% for key, label in SAT_LAYERS.items() %}<option value="{{ key }}"{% if key == layer %} selected{% endif %}>{{ label.split(' (')[0] }}</option>{% endfor %}</select></label>
@@ -596,7 +599,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 <label>{{ _("Image (facultatif)") }}<input type="file" name="file" accept="image/*"></label>
 <button class="btn" type="submit">{{ _("Obtenir l'image") }}</button>
 {% else %}
-<span class="muted">{{ _("Téléchargement automatique non configuré. Exportez l'image depuis Copernicus Browser (lien ci-dessous), puis ajoutez-la ici.") }}</span>
+<span class="muted">{{ _("Exportez l'image depuis Copernicus Browser (lien ci-dessous), puis ajoutez-la ici.") }}</span>{% if my_staff_role %} <span class="tag amber tag-wrap">{{ _("Téléchargement automatique non configuré") }}</span>{% endif %}
 <label>{{ _("Image") }}<input type="file" name="file" accept="image/*" required></label>
 <button class="btn" type="submit">{{ _("Ajouter") }}</button>
 {% endif %}
@@ -606,32 +609,39 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 <a class="btn ghost" target="_blank" rel="noopener" href="https://browser.dataspace.copernicus.eu/?zoom=17&lat={{ p.lat }}&lng={{ p.lng }}">{{ _("Copernicus Browser") }}</a>
 </div>
 
-<div class="card" id="thr">
-<b>{{ _("Image très haute résolution") }}</b>
-<span class="muted">{{ _("Sentinel montre le terrain à 10 m par pixel. Pléiades Neo, SkySat et Vantor descendent à 30–50 cm : on distingue la dalle, les murs, la toiture et les extensions hors parcelle. Ces images sont payantes : l'équipe ChantierVrai vous envoie un devis, commande l'image et l'ajoute à la comparaison mois par mois.") }}</span>
-{% for o in imagery_orders %}<div class="row"><span>{{ IMAGERY_PROVIDERS[o.provider] }} · {{ d(o.created_at) }}</span><span class="tag {{ 'blue' if o.status == 'livree' else 'amber' if o.status == 'demandee' else 'grey' }}">{{ IMAGERY_STATUS[o.status] }}</span></div>{% endfor %}
+</details>
+
+<div class="card thr-card" id="thr">
+<div class="precise-head"><b>{{ _("Image satellite 30 cm") }}</b><span class="pill">{{ _("dalle, murs, toiture visibles") }}</span></div>
+{% for o in imagery_orders %}<div class="row"><span>{{ IMAGERY_PROVIDERS[o.provider] }} · {{ d(o.created_at) }}{% if o.cost_share %} · {{ _("votre part :") }} {{ fcfa(o.cost_share) }} FCFA{% endif %}</span><span class="tag {{ 'blue' if o.status == 'livree' else 'amber' if o.status == 'demandee' else 'grey' }}">{{ IMAGERY_STATUS[o.status] }}</span></div>{% endfor %}
+<details class="proof-more"><summary>{{ _("Demander une image") }}</summary>
+<span class="muted">{{ _("Une image couvre tout un quartier : l'équipe ChantierVrai regroupe les demandes voisines et le coût est partagé entre les chantiers couverts.") }}</span>
 <form method="post" action="{{ url_for('imagery_order', project_id=p.id) }}" class="stack">{{ csrf() }}
 <label>{{ _("Satellite") }}<select name="provider">{% for k, v in IMAGERY_PROVIDERS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
 <label>{{ _("Précisions (facultatif)") }}<input name="note" maxlength="300" placeholder="{{ _("Après le coulage de la dalle du 1er étage") }}"></label>
 <button class="btn ghost">{{ _("Demander un devis et une image") }}</button>
 </form>
+</details>
 </div>
+
+{% if not pc_top %}{% include "_precise.html" %}{% endif %}
 
 <h2>{{ _("Drone et 3D") }}</h2>
 {% set drones = media3d|selectattr('kind', 'equalto', 'drone')|list %}
 {% set models = media3d|selectattr('kind', 'equalto', 'modele3d')|list %}
-{% set orthos = media3d|selectattr('kind', 'equalto', 'orthophoto')|list %}
-{% if drones|selectattr('lat')|list %}<div id="drone-map" class="map small"></div>{% endif %}
+{# Les vues du dessus déjà posées sur la carte ne sont pas répétées ici. #}
+{% set orthos = media3d|selectattr('kind', 'equalto', 'orthophoto')|rejectattr('north')|list %}
+{% if drones|selectattr('lat')|list %}<div id="drone-map" class="map small" data-lat="{{ p.lat }}" data-lng="{{ p.lng }}"></div>{% endif %}
 {% for m in models %}
-<div class="card"><b>{{ m.note or m.original_name }}</b>
+<div class="card"><b>{{ m.note or _("Modèle 3D du %(d)s", d=d(m.created_at)) }}</b>
 <model-viewer src="{{ url_for('media3d_file', media_id=m.id) }}" camera-controls auto-rotate shadow-intensity="1" alt="{{ _("Modèle 3D du chantier") }}" style="width:100%;height:320px;background:#ECE9E2;border-radius:12px"></model-viewer>
 <span class="muted">{{ dts(m.created_at) }}</span></div>
 {% endfor %}
 {% for m in orthos %}
-<div class="card"><b>{{ _("Orthophoto ·") }} {{ m.note or m.original_name }}</b><a href="{{ url_for('media3d_file', media_id=m.id) }}" target="_blank"><img class="sat" src="{{ url_for('media3d_file', media_id=m.id) }}" alt="{{ _("Orthophoto du chantier") }}" loading="lazy"></a><span class="muted">{{ dts(m.created_at) }}</span></div>
+<div class="card"><b>{{ m.note or _("Vue du dessus du %(d)s", d=d(m.created_at)) }}</b><a href="{{ url_for('media3d_file', media_id=m.id) }}" target="_blank"><img class="sat" src="{{ url_for('media3d_file', media_id=m.id) }}" alt="{{ _("Orthophoto du chantier") }}" loading="lazy"></a></div>
 {% endfor %}
 {% if drones %}
-<div class="gallery">{% for m in drones %}<a href="{{ url_for('media3d_file', media_id=m.id) }}" target="_blank"><img src="{{ url_for('media3d_file', media_id=m.id) }}" alt="Vue de drone {{ m.original_name }}" loading="lazy"></a>{% endfor %}</div>
+<div class="gallery">{% for m in drones %}<a href="{{ url_for('media3d_file', media_id=m.id) }}" target="_blank"><img src="{{ url_for('media3d_file', media_id=m.id) }}" alt="{{ _("Vue de drone du %(d)s", d=d(m.created_at)) }}" loading="lazy"></a>{% endfor %}</div>
 {% endif %}
 <a class="card land-cta" href="{{ url_for('aerial_page', project_id=p.id) }}">
 <span class="land-cta-ic" aria-hidden="true">{{ icon('drone') }}</span>
@@ -650,7 +660,21 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 <span class="muted">{{ _("Le modèle 3D et l'orthophoto se calculent à partir des photos de drone avec un logiciel de photogrammétrie (WebODM, gratuit, ou Pix4D). Exportez le modèle en GLB.") }}</span>
 </form>
 </details>
+
+<h2 class="sat-h2">{{ _("Situer le terrain") }}</h2>
+<section class="sat-live">
+<div id="sat-map" class="sat-map" data-lat="{{ p.lat }}" data-lng="{{ p.lng }}" aria-label="{{ _("Vue satellite du terrain") }}"><noscript><a href="https://www.google.com/maps/@{{ p.lat }},{{ p.lng }},120m/data=!3m1!1e3">{{ _("Google Maps satellite") }}</a></noscript></div>
+<div class="sat-bar">
+<div class="sat-switch" role="group" aria-label="{{ _("Fond de carte") }}"><button type="button" class="on" data-base="sat">{{ _("Satellite") }}</button><button type="button" data-base="plan">{{ _("Plan") }}</button></div>
+<span class="sat-sp"></span>
+<button type="button" class="sat-btn" data-recenter aria-label="{{ _("Recentrer") }}" title="{{ _("Recentrer") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+<button type="button" class="sat-btn" data-full aria-label="{{ _("Plein écran") }}" title="{{ _("Plein écran") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<p class="sat-legend">{% if sat_parcel %}<span class="lg-parcel"></span>{{ _("Parcelle") }}{% else %}<span class="lg-circle"></span>{{ _("Zone du chantier") }}{% endif %}{% if sat_proofs %}<span class="lg-photo"></span>{{ _("%(n)s photo(s) vérifiée(s)", n=sat_proofs|length) }}{% endif %}</p>
+<p class="muted sat-note">{{ _("Image nette mais pas du jour (souvent 1 à 3 ans) : elle sert à situer le terrain. L'avancement se suit plus haut.") }}</p>
+</section>
 {% endif %}
+
 
 {# ======================================================== DOSSIER #}
 {% if tab == 'dossier' %}

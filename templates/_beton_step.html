@@ -1,0 +1,24 @@
+{# Page d'une étape : béton (point d'arrêt, coulage, essais) et ce qui bloque le paiement — qualite.py #}
+{% if q.concrete or q.pours %}
+<h2 id="beton">{{ _("Le béton") }}</h2>
+<div class="card stack">
+{% from "_beton_macros.html" import pour_plain, pour_tag with context %}
+{% for po in q.pours %}
+<div class="precise-head"><b>{{ po.element }}</b>{{ pour_tag(po, q.POUR_STATUS) }}</div>
+{% if ui_frame() == 'standard' %}{{ pour_plain(po) }}{% else %}
+<span class="muted">{{ po.concrete_class }}{% if po.poured_at %} · {{ _("affaissement") }} {{ po.slump_mm }} mm · {{ po.samples }} {{ _("éprouvette(s)") }}{% endif %}{% if po.r7 is not none %} · {{ _("7 j :") }} {{ po.r7|qte }} MPa{% endif %}{% if po.r28 is not none %} · {{ _("28 j :") }} {{ po.r28|qte }} MPa / {{ po.fck }}{% endif %}</span>
+{% for sev, txt in po.flags %}<p class="verdict-why vl-{{ 'refus' if sev == 'bad' else 'doute' }}">{{ txt }}</p>{% endfor %}{% endif %}
+{% else %}
+<span class="muted">{{ _("Avant de couler : photos du ferraillage, validation, puis essai d'affaissement et éprouvettes au coulage. Sans cela, l'étape ne peut pas être payée.") }}</span>
+{% endfor %}
+{% if q.overridable and st.status == 'declare' and is_main_owner and p.kind != 'public' and not finance %}
+<details><summary>{{ _("Payer quand même, sans essai du béton") }}</summary>
+<form method="post" action="{{ url_for('validate_step', project_id=p.id, step_id=st.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="override" value="1">
+<span class="muted">{{ _("Vous payez sans preuve que le béton a la bonne résistance. Ce choix est noté dans l'historique.") }}</span>
+{% if p.pay_mode == 'manuel' %}<label>{{ _("Référence du paiement Mobile Money (facultatif)") }}<input name="pay_ref"></label>{% endif %}
+<button class="btn ghost" onclick="return confirm('{{ _("Payer sans essai du béton ?") }}')">{{ _("Valider sans essai et payer") }}</button>
+</form></details>
+{% endif %}
+<a class="btn ghost" href="{{ url_for('quality_hub', project_id=p.id, _anchor='beton') }}">{{ _("Ferraillage, coulage et laboratoire") }}</a>
+</div>
+{% endif %}

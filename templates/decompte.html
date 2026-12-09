@@ -12,10 +12,17 @@
 <div class="card table-wrap"><table><thead><tr><th>{{ _("Étape") }}</th><th>{{ _("Montant") }}</th><th>{{ _("État") }}</th><th>{{ _("Contrôles") }}</th><th>{{ _("Payé le") }}</th></tr></thead><tbody>
 {% for r in rows %}<tr{% if r.missing and r.st.status in ('declare', 'paye', 'versement') %} class="bad"{% endif %}>
 <td>{{ loop.index }}. <a href="{{ url_for('step_page', project_id=p.id, step_id=r.st.id) }}">{{ r.st.name }}</a>{% if r.orders %}<br><span class="muted">{{ _("matériaux achetés en direct :") }} {{ fcfa(r.orders) }}</span>{% endif %}</td>
-<td>{{ fcfa(r.st.amount) }}</td><td>{{ STATUS[r.st.status] }}</td>
+<td>{{ fcfa(r.st.amount) }}{% if r.st.retention or r.st.penalty %}<br><span class="muted">{% if r.st.retention %}{{ _("retenue") }} −{{ fcfa(r.st.retention) }}{% endif %}{% if r.st.penalty %} {{ _("pénalités") }} −{{ fcfa(r.st.penalty) }}{% endif %}</span>{% endif %}</td><td>{{ STATUS[r.st.status] }}</td>
 <td>{{ r.checks_ok }}/{{ r.checks }}{% if r.missing %} <span class="tag amber">{{ r.missing }} {{ pl(r.missing, "obligatoire(s) manquant(s)") }}</span>{% endif %}</td>
 <td>{{ d(r.st.paid_at) if r.st.paid_at else '–' }}{% if r.st.pay_ref %}<br><span class="muted">{{ r.st.pay_ref }}</span>{% endif %}</td></tr>{% endfor %}
 <tr><td><b>{{ _("Total") }}</b></td><td><b>{{ fcfa(s.total) }}</b></td><td colspan="3"><span class="muted">{{ _("Avancement vérifié :") }} {{ s.verified_pct }} %{% if materials %} · {{ _("matériaux achetés en direct :") }} {{ fcfa(materials) }} FCFA{% endif %}</span></td></tr>
 </tbody></table></div>
+{% set gs = guarantee_ctx(p) %}
+{% if gs.retained or gs.pen.on %}
+<div class="card"><b>{{ _("Retenue de garantie et pénalités") }}</b>
+<div class="row"><span>{{ _("Retenue de garantie (%(r)s %%)", r=p.retention_pct|qte) }}</span><span>{{ fcfa(gs.retained) }} FCFA{% if gs.released %} · {{ _("rendue le") }} {{ d(p.retention_released_at) }}{% endif %}</span></div>
+{% if gs.pen.on %}<div class="row"><span>{{ _("Pénalités de retard") }} ({{ gs.pen.days }} {{ _("jour(s)") }})</span><span>{{ fcfa(gs.pen.due) }} FCFA · {{ _("déduites :") }} {{ fcfa(gs.penalties_deducted) }}</span></div>{% endif %}
+</div>
+{% endif %}
 <p class="muted">{{ _("Document généré par ChantierVrai à partir des preuves, contrôles et paiements enregistrés. Il ne remplace pas le décompte contractuel signé par les parties.") }}</p>
 {% endblock %}

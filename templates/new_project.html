@@ -74,12 +74,15 @@
 <label>{{ _("Surface habitable (m², facultatif)") }}<input name="surface_floor" inputmode="decimal" placeholder="{{ _("ex.") }} 180"></label>
 </div>
 <label>{{ _("Date de début des travaux") }}<input type="date" name="start_date" value="{{ today }}"></label>
+<label>{{ _("Finition") }}<select id="standing">{% for k, v in PLAN_STANDING.items() %}<option value="{{ k }}"{% if k == 'standard' %} selected{% endif %}>{{ v|tr }}</option>{% endfor %}</select></label>
+<div class="np-opts"><span class="muted">{{ _("Aussi à construire :") }}</span>{% for k, v in PLAN_OPTIONS.items() %}<label class="check"><input type="checkbox" class="plan-opt" value="{{ k }}"> {{ v|tr }}</label>{% endfor %}</div>
+<label>{{ _("Ce que vous voulez, en quelques mots (facultatif)") }}<textarea id="wish" rows="2" maxlength="1500" placeholder="{{ _("Ex. villa R+1 avec 4 chambres, une terrasse sur le toit et une petite piscine") }}"></textarea></label>
 </div>
 
 <div class="card stack">
 <div class="np-budget">
 <label>{{ _("Budget total des travaux") }}<span class="money"><input id="budget" inputmode="numeric" placeholder="{{ _("ex.") }} 25 000 000"><em>FCFA</em></span></label>
-<button type="button" class="btn ghost" id="split">{{ _("Proposer les étapes") }}</button>
+<button type="button" class="btn ghost" id="split">{{ _("Proposer mon plan de chantier") }}</button>
 </div>
 </div>
 <div class="np-nav"><button type="button" class="btn ghost" data-next="1">{{ _("Retour") }}</button><span class="np-err" id="err-2" role="alert"></span><button type="button" class="btn" data-next="3">{{ _("Continuer") }}</button></div>
@@ -94,6 +97,20 @@
 <button type="button" class="linkish" id="add-step">+ {{ _("Ajouter une étape") }}</button>
 <div class="np-total" id="total" aria-live="polite"></div>
 </div>
+<div class="card stack plan-tips" id="plan-tips" hidden></div>
+<details class="card fold-upload" id="quote-box">
+<summary>{{ _("Vous avez déjà le devis de l'entreprise ? Comparez-le") }}</summary>
+<div class="stack">
+<span class="muted">{{ _("On regarde l'avance demandée, l'écart avec votre budget et les postes oubliés.") }}</span>
+{% if plan_ai_on() %}<label>{{ _("Photo ou PDF du devis") }}<input type="file" id="quote-file" accept="image/*,application/pdf"></label>{% endif %}
+<div class="grid2">
+<label>{{ _("Avance demandée (%)") }}<input id="quote-adv" inputmode="decimal" placeholder="30"></label>
+<label>{{ _("Total du devis (FCFA)") }}<input id="quote-total" inputmode="numeric" placeholder="25 000 000"></label>
+</div>
+<button type="button" class="btn ghost" id="quote-go">{{ _("Comparer") }}</button>
+<div id="quote-out" class="stack" aria-live="polite"></div>
+</div>
+</details>
 <div class="np-nav"><button type="button" class="btn ghost" data-next="2">{{ _("Retour") }}</button><span class="np-err" id="err-3" role="alert"></span><button type="button" class="btn" data-next="4">{{ _("Continuer") }}</button></div>
 </section>
 
@@ -140,6 +157,9 @@
     'step': _("Nom de l'étape"), 'amount': _("Montant"), 'days': _("jours"), 'remove': _("Retirer cette étape"),
     'recap': _("Récapitulatif"), 'steps_n': _("étape(s)"), 'from_plot': _("terrain vérifié repris"), 'offline': _("Carte indisponible (réseau) : saisissez la latitude et la longitude.")
   }|tojson }};
+  var PT = {{ {'title': _("Votre plan de chantier"), 'ai': _("Ajusté par l'IA d'après votre description"), 'ai_short': _("IA"),
+    'checks': _("Vérifié avant chaque paiement"), 'end': _("Fin estimée le"), 'edit': _("Tout se modifie : noms, montants, durées."),
+    'read': _("Devis lu par l'IA : vérifiez les chiffres"), 'fail': _("Comparaison impossible pour le moment.")}|tojson }};
   var PLANS = {{ plans|tojson }}, PLOTS = {{ plots|tojson }}, DEFAULT = {{ default_steps|tojson }};
   var form = document.getElementById('np'), lat = document.getElementById('lat'), lng = document.getElementById('lng');
   var fmt = function (n) { return (n || 0).toLocaleString('fr-FR').replace(/ | /g, ' '); };
@@ -276,15 +296,58 @@
                           : ' <span class="tag amber">' + fmt(Math.abs(t - b)) + ' FCFA ' + (t > b ? T.gap_more : T.gap_less) + '</span>';
     document.getElementById('total').innerHTML = out;
   }
-  function propose() {
-    var b = num(document.getElementById('budget').value), lv = +document.getElementById('levels').value, plan = PLANS[lv] || PLANS[1];
-    if (!b) { document.getElementById('budget').focus(); return; }
+  function proposeLocal(b, lv) {
+    var plan = PLANS[lv] || PLANS[1];
     list.innerHTML = ''; var left = b;
     plan.forEach(function (s, i) {
       var a = i === plan.length - 1 ? left : Math.round(b * s[1] / 10000) * 10000; left -= a; row(s[0], a, s[2]);
     });
     total();
   }
+  function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+  function tips(r) {
+    var box = document.getElementById('plan-tips'), h = '<b>' + esc(PT.title) + '</b>';
+    if (r.ai) h += '<span class="tag blue">' + esc(PT.ai) + '</span>';
+    (r.alerts || []).forEach(function (a) { h += '<p class="verdict-why vl-' + (a.level === 'warn' ? 'doute' : 'info') + '">' + (a.ia ? '<b>' + esc(PT.ai_short) + '</b> ' : '') + esc(a.text) + '</p>'; });
+    h += '<b class="plan-sub">' + esc(PT.checks) + '</b><ul class="plan-checks">';
+    (r.steps || []).forEach(function (s) { if (s.checks && s.checks.length) h += '<li><b>' + esc(s.name) + '</b> : ' + esc(s.checks.join(' ; ')) + (s.source === 'ia' ? ' <span class="tag blue">' + esc(PT.ai_short) + '</span>' : '') + '</li>'; });
+    h += '</ul><span class="muted">' + esc(PT.end) + ' ' + esc(r.end) + '. ' + esc(PT.edit) + '</span>';
+    box.innerHTML = h; box.hidden = false;
+  }
+  function propose() {
+    var b = num(document.getElementById('budget').value), lv = +document.getElementById('levels').value;
+    if (!b) { document.getElementById('budget').focus(); return; }
+    var fd = new FormData();
+    fd.append('csrf', form.querySelector('[name=csrf]').value); fd.append('budget', b); fd.append('levels', lv);
+    fd.append('surface', (form.querySelector('[name=surface_floor]') || {}).value || '');
+    fd.append('start_date', (form.querySelector('[name=start_date]') || {}).value || '');
+    fd.append('standing', document.getElementById('standing').value); fd.append('wish', document.getElementById('wish').value);
+    document.querySelectorAll('.plan-opt:checked').forEach(function (o) { fd.append('opt_' + o.value, '1'); });
+    var btn = document.getElementById('split'); btn.classList.add('is-busy');
+    fetch({{ url_for('plan_propose')|tojson }}, {method: 'POST', body: fd, credentials: 'same-origin'})
+      .then(function (r) { if (!r.ok) throw r; return r.json(); })
+      .then(function (r) { list.innerHTML = ''; r.steps.forEach(function (s) { row(s.name, s.amount, s.days); }); total(); tips(r); })
+      .catch(function () { proposeLocal(b, lv); })
+      .then(function () { btn.classList.remove('is-busy'); });
+  }
+  document.getElementById('quote-go').addEventListener('click', function () {
+    var fd = new FormData(), f = document.getElementById('quote-file'), steps = [];
+    list.querySelectorAll('.np-row').forEach(function (r) { var n = r.querySelector('.n').value.trim(); if (n) steps.push(n); });
+    fd.append('csrf', form.querySelector('[name=csrf]').value); fd.append('budget', num(document.getElementById('budget').value) || '');
+    fd.append('steps', JSON.stringify(steps)); fd.append('acompte_pct', document.getElementById('quote-adv').value);
+    fd.append('total', String(num(document.getElementById('quote-total').value) || ''));
+    if (f && f.files[0]) fd.append('file', f.files[0]);
+    var out = document.getElementById('quote-out'), btn = this; btn.classList.add('is-busy');
+    fetch({{ url_for('plan_quote')|tojson }}, {method: 'POST', body: fd, credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) { out.innerHTML = '<p class="verdict-why vl-doute">' + esc(r.message) + '</p>'; return; }
+        out.innerHTML = (r.source === 'ia' ? '<span class="tag blue">' + esc(PT.read) + '</span>' : '') +
+          r.findings.map(function (x) { return '<p class="verdict-why vl-' + ({ok: 'ok', warn: 'doute', bad: 'refus'}[x.level]) + '">' + esc(x.text) + '</p>'; }).join('');
+      })
+      .catch(function () { out.innerHTML = '<p class="verdict-why vl-doute">' + esc(PT.fail) + '</p>'; })
+      .then(function () { btn.classList.remove('is-busy'); });
+  });
   document.getElementById('budget').addEventListener('input', function () { var v = num(this.value); this.value = v ? fmt(v) : ''; total(); });
   document.getElementById('split').addEventListener('click', propose);
   /* Les étapes proposées s'affichent tout de suite sur leur page */

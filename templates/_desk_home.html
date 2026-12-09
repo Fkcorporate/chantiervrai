@@ -42,9 +42,9 @@
 <div class="dk-ch"><h3>{{ _("À décider") }}</h3>{% if desk.decisions %}<span class="dk-chip am">{{ desk.decisions|length }}</span>{% endif %}</div>
 {% if desk.decisions %}<ul class="dk-list">
 {% for x in desk.decisions %}<li>
-<span class="dk-ico" style="background:var({{ {'step': '--dk-goldbg', 'buy': '--dk-blbg', 'change': '--dk-ambg'}[x.kind] }});color:var({{ {'step': '--dk-goldtx', 'buy': '--dk-bl', 'change': '--dk-am'}[x.kind] }})">{{ {'step': '✓', 'buy': '₣', 'change': '+'}[x.kind] }}</span>
+<span class="dk-ico" style="background:var({{ {'step': '--dk-goldbg', 'buy': '--dk-blbg', 'change': '--dk-ambg', 'quality': '--dk-ambg'}[x.kind] }});color:var({{ {'step': '--dk-goldtx', 'buy': '--dk-bl', 'change': '--dk-am', 'quality': '--dk-am'}[x.kind] }})">{{ {'step': '✓', 'buy': '₣', 'change': '+', 'quality': '!'}[x.kind] }}</span>
 <span class="dk-tx"><b>{{ x.title }}</b><small>{{ x.sub }}</small></span>
-<span class="dk-r"><b>{{ fcfa(x.amount) }}</b><a class="dk-btn sm{{ ' g' if x.kind == 'step' else '' }}" href="{{ x.url }}">{{ x.cta }}</a></span>
+<span class="dk-r">{% if x.amount is not none %}<b>{{ fcfa(x.amount) }}</b>{% endif %}<a class="dk-btn sm{{ ' g' if x.kind == 'step' else '' }}" href="{{ x.url }}">{{ x.cta }}</a></span>
 </li>{% endfor %}
 </ul>{% else %}<p class="dk-empty">{{ _("Rien à décider pour l'instant. Vous serez prévenu dès qu'une étape est déclarée terminée.") }}</p>{% endif %}
 </section>

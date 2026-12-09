@@ -88,6 +88,11 @@
 {% endif %}{% endif %}{% endfor %}
 </div>
 {% endif %}
+{% if cards and me.role in ('proprio', 'chef') %}{% set qin = quality_inbox(cards) %}{% if qin %}
+{% from "_beton_macros.html" import todo_list with context %}
+<h2 class="section-title q-home-h">{{ _("Béton et fin de chantier : à faire") }}</h2>
+{{ todo_list(qin, show_project=True) }}
+{% endif %}{% endif %}
 {% if not (pro and not cards) %}<h1 class="section-title" id="chantiers">{{ _("Vos chantiers") if me.role == 'proprio' else _("Mes chantiers") }}</h1>
 {% if onboarding %}
 <section class="card onboard" aria-labelledby="onboard-title">

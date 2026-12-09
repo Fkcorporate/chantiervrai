@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, icon with context %}
+{% from "_beton_macros.html" import frame_switch, todo_list, pour_plain, pour_expert, pour_tag with context %}
+{% block title %}{{ _("Béton et réception") }} · {{ p.name }}{% endblock %}
+{% block content %}
+{% set fr = ui_frame() %}{% set std = fr == 'standard' %}
+{% set here = url_for('quality_hub', project_id=p.id) %}
+<a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<div class="plots-hero">
+<span class="eyebrow">{{ _("Bien construit, pas seulement construit") if std else _("Ce qu'un ingénieur exige") }}</span>
+<h1>{{ _("Béton et réception") }}</h1>
+<p class="muted">{% if std %}{{ _("Le béton est-il solide ? Les défauts sont-ils réparés ? Une part de l'argent est gardée jusqu'à la fin.") }}{% else %}{{ _("Point d'arrêt avant coulage, essais d'affaissement et d'écrasement, réception avec réserves, retenue de garantie et pénalités.") }}{% endif %}</p>
+</div>
+{{ frame_switch(here) }}
+
+{# ================================================= CE QUI VOUS ATTEND #}
+{% if todo %}
+<h2 class="q-h">{{ _("À faire maintenant") }}</h2>
+{{ todo_list(todo) }}
+{% endif %}
+
+{% set n_ok = pours|selectattr('status', 'in', ['ok', 'ko_traite'])|list|length %}
+{% set n_ko = pours|selectattr('status', 'equalto', 'ko')|list|length %}
+<div class="q-stats">
+<a href="#beton" class="q-stat{% if n_ko %} bad{% endif %}"><span class="big">{{ pours|length }}</span><small>{% if std %}{{ _("béton(s) coulé(s) suivi(s)") }}{% else %}{{ _("coulage(s)") }}{% endif %}{% if n_ko %} · <b>{{ n_ko }} {{ _("trop faible(s)") if std else _("non conforme(s)") }}</b>{% elif n_ok %} · {{ n_ok }} {{ _("solide(s)") if std else _("conforme(s)") }}{% endif %}</small></a>
+<a href="#reception" class="q-stat{% if gs.open_reserves %} warn{% endif %}"><span class="big">{{ gs.open_reserves }}</span><small>{{ _("défaut(s) à réparer") if std else _("réserve(s) à lever") }}</small></a>
+<a href="#garanties" class="q-stat"><span class="big">{{ compact(gs.retained) }}</span><small>{{ _("FCFA gardés jusqu'à la fin") if std else _("FCFA retenus en garantie") }}</small></a>
+</div>
+
+{# ================================================= BÉTON #}
+<h2 id="beton">{{ _("Le béton") if std else _("Béton : point d'arrêt et essais") }}</h2>
+{% if std %}<p class="muted q-intro">{{ _("Avant de couler, quelqu'un vérifie les barres de fer. Au coulage, on teste le béton et on envoie des échantillons au laboratoire, qui dit s'il est assez solide.") }}</p>{% endif %}
+{% if (role == 'chef' or ctrl) and concrete_steps %}
+<details class="card fold-upload"{% if not pours %} open{% endif %}>
+<summary>{{ _("Faire vérifier le ferraillage avant de couler") if std else _("Demander la validation du ferraillage avant de couler") }}</summary>
+<form method="post" action="{{ url_for('pour_action', project_id=p.id) }}" class="stack">{{ csrf() }}
+<input type="hidden" name="action" value="demander">
+<span class="muted">{{ _("Envoyez d'abord, comme preuves de l'étape, des photos du ferraillage (barres, espacements, cales d'enrobage) et du coffrage. Puis demandez la validation ici : on ne coule qu'après.") }}</span>
+<label>{{ _("Étape") }}<select name="step_id">{% for s_ in concrete_steps %}<option value="{{ s_.id }}">{{ s_.name }}</option>{% endfor %}</select></label>
+<div class="grid2">
+<label>{{ _("Ce qui va être coulé") if std else _("Ouvrage coulé") }}<input name="element" maxlength="80" placeholder="{{ _("Dalle haute, poteaux P1 à P6…") }}"></label>
+<label>{{ _("Classe de béton") }}<select name="concrete_class">{% for c in CLASSES %}<option{% if c == 'C25/30' %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+</div>
+<button class="btn" type="submit">{{ _("Demander la vérification") if std else _("Demander la validation") }}</button>
+</form>
+</details>
+{% endif %}
+
+{% for po in pours %}
+<div class="card stack pour-card pour-{{ po.status }}" id="coulage-{{ po.id }}">
+<div class="precise-head"><b>{{ po.element }}</b>{{ pour_tag(po, POUR_STATUS) }}</div>
+<span class="muted">{{ po.step_name }}{% if not std %} · {{ po.concrete_class }} ({{ _("%(n)s MPa à 28 jours", n=po.fck) }}){% endif %}</span>
+{% if po.shots %}<div class="dec-shots">{% for sid in po.shots %}<a href="{{ url_for('proof_photo', proof_id=sid) }}" target="_blank" rel="noopener"><img src="{{ url_for('proof_thumb', proof_id=sid) }}" alt="{{ _("Photo du ferraillage") }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+{% if po.review %}<a class="q-review{{ ' warn' if po.review.issues else '' }}" href="{{ url_for('quality_page', rid=po.review.id) }}">
+<span>{% if po.review.status == 'analyse' %}{{ _("Analyse des photos en cours…") }}{% elif po.review.ai and po.review.issues %}<b>{{ _("L'IA signale %(n)s point(s) à regarder", n=po.review.issues) }}</b><small>{{ po.review.labels|join(' · ') }}</small>{% elif po.review.ai %}<b>{{ _("L'IA n'a rien repéré d'anormal sur les photos") }}</b><small>{{ _("Avis de l'IA, à confirmer : regardez quand même les 4 points.") }}</small>{% else %}<b>{{ _("Grille de contrôle du ferraillage") }}</b><small>{{ _("Ce qu'il faut regarder sur chaque photo") }}</small>{% endif %}</span><em>→</em></a>{% endif %}
+{% if std %}{{ pour_plain(po) }}
+{% if po.poured_at or po.flags %}<details class="proof-more"><summary>{{ _("Détails techniques") }}</summary>{{ pour_expert(po) }}</details>{% endif %}
+{% else %}{{ pour_expert(po) }}{% endif %}
+{% if po.treat_note %}<p class="muted"><b>{{ _("Expertise :") }}</b> {{ po.treat_note }}{% if po.treat_doc %} · <a href="{{ url_for('document', doc_id=po.treat_doc) }}" target="_blank">{{ _("rapport") }}</a>{% endif %}</p>{% endif %}
+
+{# --- Vérification du ferraillage --- #}
+{% if po.status in ('arret', 'refuse') %}
+{% if ctrl or (role == 'owner' and not controllers) %}
+<form method="post" action="{{ url_for('pour_action', project_id=p.id) }}" class="stack rebar-check" data-rebar>{{ csrf() }}<input type="hidden" name="pour_id" value="{{ po.id }}">
+{% if not ctrl %}
+<b>{{ _("Regardez les photos : voyez-vous ces 4 points ?") }}</b>
+<div class="rebar-list">
+{% for k, title, help in REBAR_CHECKS %}<label class="rebar-item"><input type="checkbox" name="vu_{{ k }}" value="1"><span class="rebar-pic rp-{{ k }}" aria-hidden="true"></span><span><b>{{ title }}</b><small>{{ help }}</small></span></label>{% endfor %}
+</div>
+<span class="muted">{{ _("Un point manque, ou la photo ne permet pas de voir ? Choisissez « À reprendre » et dites ce qu'il faut montrer.") }}</span>
+{% endif %}
+<label>{{ _("Remarque (obligatoire pour faire reprendre)") }}<input name="note" maxlength="300" placeholder="{{ _("Ex. ajouter des cales d'enrobage côté nord") }}"></label>
+<div class="grid2"><button class="btn" name="action" value="valider_arret"{% if not ctrl %} data-rebar-ok disabled{% endif %}>{{ _("Feu vert : on peut couler") if std else _("Valider : on peut couler") }}</button><button class="btn ghost" name="action" value="refuser_arret">{{ _("À reprendre") }}</button></div>
+</form>
+{% elif role == 'owner' %}<span class="muted">{{ _("En attente du contrôleur du chantier.") }}</span>{% endif %}
+{% endif %}
+
+{# --- Coulage (chef ou contrôleur) --- #}
+{% if not po.poured_at and (role == 'chef' or ctrl) and po.status != 'refuse' %}
+<details class="proof-more"{% if po.status == 'pret' %} open{% endif %}><summary>{{ _("Déclarer le coulage") }}</summary>
+<form method="post" action="{{ url_for('pour_action', project_id=p.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="pour_id" value="{{ po.id }}"><input type="hidden" name="action" value="coulage">
+{% if po.status != 'pret' %}<p class="verdict-why vl-refus">{{ _("Le ferraillage n'est pas encore validé : couler maintenant sera signalé au propriétaire.") }}</p>{% endif %}
+<span class="muted">{% if std %}{{ _("On remplit le cône de béton, on le retire, et on mesure de combien le béton s'affaisse (%(lo)s à %(hi)s mm attendus). Puis on remplit au moins %(n)s moules pour le laboratoire.", lo=SLUMP_LOW, hi=SLUMP_HIGH, n=MIN_SAMPLES) }}{% else %}{{ _("Au camion ou à la bétonnière : mesurez l'affaissement au cône d'Abrams (%(lo)s à %(hi)s mm attendus) et remplissez au moins %(n)s éprouvettes pour le laboratoire.", lo=SLUMP_LOW, hi=SLUMP_HIGH, n=MIN_SAMPLES) }}{% endif %}</span>
+<div class="grid2">
+<label>{{ _("Affaissement au cône (mm)") if std else _("Affaissement (mm)") }}<input name="slump_mm" inputmode="numeric" required placeholder="120"></label>
+<label>{{ _("Échantillons (moules) prélevés") if std else _("Éprouvettes prélevées") }}<input name="samples" inputmode="numeric" required value="{{ MIN_SAMPLES }}"></label>
+</div>
+<p class="verdict-why vl-doute" data-pour-warn hidden></p>
+<label>{{ _("Laboratoire") }}<input name="lab" maxlength="80" placeholder="{{ _("LBTP Abidjan") }}"></label>
+<button class="btn" type="submit">{{ _("Enregistrer le coulage") }}</button>
+</form></details>
+{% endif %}
+
+{# --- Résultats du laboratoire --- #}
+{% if po.poured_at and po.status in ('coule', 'ok', 'ko') and (role in ('owner', 'chef') or ctrl) and (po.r28 is none or po.result_from_chef) %}
+<details class="proof-more"><summary>{{ _("Ajouter les résultats du laboratoire") }}</summary>
+<form method="post" action="{{ url_for('pour_action', project_id=p.id) }}" enctype="multipart/form-data" class="stack">{{ csrf() }}<input type="hidden" name="pour_id" value="{{ po.id }}"><input type="hidden" name="action" value="resultat">
+{% if std %}<span class="muted">{{ _("Recopiez les chiffres du procès-verbal du laboratoire (en MPa) et joignez-le en photo ou en PDF.") }}</span>{% endif %}
+<div class="grid2">
+<label>{{ _("À 7 jours (MPa)") }}<input name="r7" inputmode="decimal" value="{{ po.r7|qte if po.r7 is not none else '' }}"></label>
+<label>{{ _("À 28 jours (MPa)") }}<input name="r28" inputmode="decimal" value="{{ po.r28|qte if po.r28 is not none else '' }}"></label>
+</div>
+<label>{{ _("Procès-verbal du laboratoire (obligatoire à 28 jours)") }}<input type="file" name="file"></label>
+<button class="btn ghost" type="submit">{{ _("Enregistrer") }}</button>
+</form></details>
+{% endif %}
+{% if po.result_from_chef and po.r28 is not none and (role == 'owner' or ctrl) %}
+<form method="post" action="{{ url_for('pour_action', project_id=p.id) }}" class="row">{{ csrf() }}<input type="hidden" name="pour_id" value="{{ po.id }}"><input type="hidden" name="action" value="confirmer_resultat">{% if po.result_doc %}<a href="{{ url_for('document', doc_id=po.result_doc) }}" target="_blank">{{ _("Voir le procès-verbal") }}</a>{% endif %}<button class="btn small">{{ _("C'est bien ce qui est écrit : confirmer") if std else _("J'ai vérifié le procès-verbal : confirmer") }}</button></form>
+{% endif %}
+{% if po.status == 'ko' and (role == 'owner' or ctrl) %}
+<form method="post" action="{{ url_for('pour_action', project_id=p.id) }}" enctype="multipart/form-data" class="stack">{{ csrf() }}<input type="hidden" name="pour_id" value="{{ po.id }}"><input type="hidden" name="action" value="traiter">
+<span class="muted">{% if std %}{{ _("Faites venir un bureau de contrôle ou un ingénieur : il prélève du béton en place et dit s'il faut renforcer ou refaire. Notez sa décision ici.") }}{% else %}{{ _("Un bureau de contrôle ou un ingénieur fait carotter le béton en place et décide : conforme finalement, renforcement, ou démolition.") }}{% endif %}</span>
+<label>{{ _("Décision de l'expertise") }}<input name="note" maxlength="500" required></label>
+<label>{{ _("Rapport (facultatif)") }}<input type="file" name="file"></label>
+<button class="btn" type="submit">{{ _("Enregistrer la décision") }}</button>
+</form>
+{% endif %}
+</div>
+{% else %}
+<div class="card empty-state"><span class="es-ic" aria-hidden="true">{{ icon('shield') }}</span><b>{{ _("Aucun coulage pour l'instant") }}</b><span class="muted">{{ _("Avant chaque dalle, poteau ou semelle, le chef demande ici la validation du ferraillage. Une étape en béton ne se paie qu'avec l'essai d'affaissement et les éprouvettes.") }}</span></div>
+{% endfor %}
+
+{# ================================================= RÉCEPTION #}
+<h2 id="reception">{{ _("Fin du chantier : les défauts à réparer") if std else _("Réception et réserves") }}</h2>
+<div class="card stack">
+{% if p.reception_at %}
+<div class="precise-head"><b>{{ _("Réception prononcée le %(d)s", d=d(p.reception_at)) }}</b>{% if p.reserves_lifted_at %}<span class="tag green">{{ _("Tout est réparé") if std else _("Réserves levées") }}</span>{% elif gs.open_reserves %}<span class="tag amber">{{ gs.open_reserves }} {{ _("à lever") }}</span>{% else %}<span class="tag green">{{ _("Sans réserve") }}</span>{% endif %}</div>
+{% elif ready %}
+<span class="muted">{{ _("Faites le tour avec le chef (ou le contrôleur) : notez chaque défaut à réparer, puis prononcez la réception. Le chef répare et envoie une photo ; vous confirmez.") if std else _("À la fin des travaux, faites le tour avec le chef (ou le contrôleur) : notez chaque défaut à reprendre, puis prononcez la réception. Le chef lève chaque réserve avec une photo ; vous confirmez.") }}</span>
+{% else %}
+<span class="muted">{{ _("À la dernière étape, vous ferez le tour du chantier pour noter ce qui doit être réparé avant de tout payer.") }}</span>
+{% endif %}
+</div>
+{% for r in reserves %}
+<div class="card stack reserve-card" id="reserve-{{ r.id }}">
+<div class="precise-head"><b>{{ r.description }}</b><span class="tag {{ 'green' if r.status == 'levee' else 'blue' if r.status == 'a_verifier' else 'bad' if r.severity == 'majeure' else 'amber' }}">{{ RESERVE_STATUS[r.status] }}</span></div>
+<span class="muted">{% if r.place %}{{ r.place }} · {% endif %}{{ SEVERITY[r.severity] }}{% if r.due_date %} · {{ _("avant le") }} {{ d(r.due_date) }}{% endif %}</span>
+{% if r.refuse_note %}<p class="verdict-why vl-doute">{{ _("Pas encore bon :") }} {{ r.refuse_note }}</p>{% endif %}
+{% if r.lift_doc %}<a class="reserve-shot" href="{{ url_for('document', doc_id=r.lift_doc) }}" target="_blank" rel="noopener"><img src="{{ url_for('document', doc_id=r.lift_doc) }}" alt="{{ _("Photo de la reprise") }}" loading="lazy"></a><span class="muted">{{ _("Reprise envoyée par") }} {{ r.lifter }}, {{ d(r.lifted_at) }}{% if r.lift_note %} · {{ r.lift_note }}{% endif %}</span>{% endif %}
+{% if r.status == 'ouverte' and (role == 'chef' or ctrl) %}
+<details class="proof-more"><summary>{{ _("J'ai réparé : envoyer la photo") if std else _("Lever la réserve") }}</summary>
+<form method="post" action="{{ url_for('reserve_action', project_id=p.id) }}" enctype="multipart/form-data" class="stack">{{ csrf() }}<input type="hidden" name="reserve_id" value="{{ r.id }}"><input type="hidden" name="action" value="lever">
+<label>{{ _("Photo de la reprise") }}<input type="file" name="photo" accept="image/*" capture="environment" required></label>
+<label>{{ _("Ce qui a été fait (facultatif)") }}<input name="note" maxlength="300"></label>
+<button class="btn" type="submit">{{ _("Envoyer") }}</button>
+</form></details>
+{% endif %}
+{% if r.status == 'a_verifier' and (role == 'owner' or ctrl) %}
+<form method="post" action="{{ url_for('reserve_action', project_id=p.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="reserve_id" value="{{ r.id }}">
+<label>{{ _("Si ce n'est pas bon : ce qui manque") }}<input name="note" maxlength="300"></label>
+<div class="grid2"><button class="btn" name="action" value="confirmer">{{ _("C'est réparé") if std else _("Confirmer la levée") }}</button><button class="btn ghost" name="action" value="rouvrir">{{ _("Pas encore bon") }}</button></div>
+</form>
+{% endif %}
+</div>
+{% endfor %}
+{% if role == 'owner' or ctrl %}
+<details class="card fold-upload"{% if ready and not reserves and not p.reception_at %} open{% endif %}>
+<summary>{{ _("Noter un défaut à réparer") if std else _("Ajouter une réserve") }}</summary>
+<form method="post" action="{{ url_for('reserve_action', project_id=p.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="action" value="ajouter">
+<label>{{ _("Défaut à reprendre") }}<input name="description" maxlength="400" required placeholder="{{ _("Fissure sur l'enduit du mur de la chambre 2") }}"></label>
+<div class="grid2">
+<label>{{ _("Où") }}<input name="place" maxlength="80" placeholder="{{ _("Chambre 2, étage") }}"></label>
+<label>{{ _("Gravité") }}<select name="severity"><option value="mineure">{{ _("Mineure") }}</option><option value="majeure">{{ _("Majeure") }}</option></select></label>
+</div>
+<label>{{ _("À reprendre avant le (facultatif)") }}<input type="date" name="due_date"></label>
+<button class="btn ghost" type="submit">{{ _("Ajouter") }}</button>
+</form>
+</details>
+{% if not p.reception_at and ready %}
+<form method="post" action="{{ url_for('reserve_action', project_id=p.id) }}" class="card stack">{{ csrf() }}<input type="hidden" name="action" value="reception">
+<button class="btn" type="submit" onclick="return confirm('{{ _("Prononcer la réception ? La garantie d'un an commence aujourd'hui.") }}')">{% if reserves %}{{ _("Prononcer la réception avec %(n)s réserve(s)", n=reserves|length) }}{% else %}{{ _("Prononcer la réception sans réserve") }}{% endif %}</button>
+<span class="muted">{{ _("La date de réception fait courir la garantie d'un an.") }}</span>
+</form>
+{% endif %}
+{% endif %}
+
+{# ================================================= GARANTIES #}
+<h2 id="garanties">{{ _("L'argent gardé jusqu'à la fin") if std else _("Retenue de garantie et pénalités") }}</h2>
+<div class="card stack">
+{% if std %}
+<p class="q-plain">{% if p.retention_pct %}{{ _("Sur chaque paiement, %(r)s %% sont gardés de côté. Ils sont rendus à l'entreprise quand tous les défauts sont réparés.", r=p.retention_pct|qte) }}{% else %}{{ _("Aucune somme n'est gardée de côté sur ce chantier.") }}{% endif %}</p>
+<div class="row"><span>{{ _("Gardé à ce jour") }}</span><b>{{ fcfa(gs.retained) }} FCFA</b></div>
+{% if gs.pen.on %}<div class="row{% if gs.pen.days %} q-late{% endif %}"><span>{% if gs.pen.days %}{{ _("Retard : %(n)s jour(s), retenu sur les paiements", n=gs.pen.days) }}{% else %}{{ _("Pas de retard") }}{% endif %}</span><b>{{ fcfa(gs.pen.due) }} FCFA</b></div>{% endif %}
+{% else %}
+<div class="row"><span>{{ _("Retenue sur chaque paiement") }}</span><b>{{ p.retention_pct|qte }} %</b></div>
+<div class="row"><span>{{ _("Retenu à ce jour") }}</span><b>{{ fcfa(gs.retained) }} FCFA</b></div>
+<div class="row"><span>{{ _("Fin du contrat") }}{% if not p.contract_end and gs.pen.end %} <small class="muted">({{ _("d'après le planning") }})</small>{% endif %}</span><b>{{ d(gs.pen.end.isoformat()) if gs.pen.end else '—' }}</b></div>
+{% if gs.pen.on %}
+<div class="row"><span>{{ _("Pénalité par jour de retard") }}</span><b>{{ p.penalty_permille|qte }} ‰ · {{ _("plafond") }} {{ p.penalty_cap_pct|qte }} %</b></div>
+<div class="row{% if gs.pen.days %} q-late{% endif %}"><span>{{ _("Retard") }}</span><b>{{ gs.pen.days }} {{ _("jour(s)") }} · {{ fcfa(gs.pen.due) }} FCFA</b></div>
+{% if gs.penalties_deducted %}<div class="row"><span>{{ _("Déjà déduit des paiements") }}</span><b>{{ fcfa(gs.penalties_deducted) }} FCFA</b></div>{% endif %}
+{% else %}
+<div class="row"><span>{{ _("Pénalités de retard") }}</span><span class="muted">{{ _("non prévues") }}</span></div>
+{% endif %}
+{% endif %}
+{% if gs.released %}
+<p class="verdict-why q-good">{{ _("Retenue rendue le %(d)s : %(a)s FCFA.", d=d(p.retention_released_at), a=fcfa(p.retention_amount or 0)) }}{% if p.pay_mode == 'suivi' and not gs.paid %} <a href="{{ url_for('pay_order', kind='garantie', ref_id=p.id) }}">{{ _("Bon à payer") }}</a>{% endif %}</p>
+{% elif gs.retained %}
+{% if gs.blocked %}<span class="muted">{{ _("Elle sera rendue quand : %(v)s.", v=gs.blocked|join(', ')) }}</span>
+{% elif role == 'owner' and is_main_owner %}
+<form method="post" action="{{ url_for('guarantee_action', project_id=p.id) }}">{{ csrf() }}<input type="hidden" name="action" value="liberer"><button class="btn">{{ _("Rendre la retenue : %(a)s FCFA", a=fcfa(gs.releasable)) }}</button></form>
+{% if gs.penalties_left %}<span class="muted">{{ _("%(v)s FCFA de pénalités non encore déduites sont retenus dessus.", v=fcfa(gs.penalties_left)) }}</span>{% endif %}
+{% endif %}
+{% endif %}
+</div>
+
+{# ================================================= RÉGLAGES (propriétaire principal) #}
+{% if role == 'owner' and is_main_owner %}
+<details class="card fold-upload q-settings" id="reglages"{% if not p.retention_pct and not p.penalty_permille %} open{% endif %}>
+<summary>{{ _("Réglages du chantier") }}</summary>
+<form method="post" action="{{ url_for('guarantee_action', project_id=p.id) }}" class="row q-toggle">{{ csrf() }}<input type="hidden" name="action" value="essais"><input type="hidden" name="on" value="{{ 0 if p.concrete_tests else 1 }}">
+<span><b>{{ _("Essais exigés avant de payer") }}</b><small class="muted">{{ _("Fondations, poteaux, dalles : pas de paiement sans coulage déclaré, essai d'affaissement et éprouvettes.") }}</small></span>
+<button class="btn {{ 'ghost' if p.concrete_tests else '' }} small" type="submit">{{ _("Désactiver") if p.concrete_tests else _("Activer") }}</button>
+</form>
+<form method="post" action="{{ url_for('guarantee_action', project_id=p.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="action" value="regler">
+<b>{{ _("Garanties du contrat") }}</b>
+<span class="muted">{{ _("Écrivez-les aussi dans le contrat signé avec l'entreprise. Elles s'appliquent aux paiements à venir, pas à ceux déjà faits.") }}</span>
+<div class="grid2">
+<label>{{ _("Part gardée sur chaque paiement (%)") if std else _("Retenue de garantie (%)") }}<input name="retention_pct" inputmode="decimal" value="{{ p.retention_pct|qte if p.retention_pct else RETENTION_DEFAULT }}"></label>
+<label>{{ _("Fin du contrat") }}<input type="date" name="contract_end" value="{{ p.contract_end or (gs.pen.end.isoformat() if gs.pen.end else '') }}"></label>
+<label>{{ _("Pénalité par jour de retard (‰ du marché)") }}<input name="penalty_permille" inputmode="decimal" value="{{ p.penalty_permille|qte if p.penalty_permille else 1 }}"></label>
+<label>{{ _("Plafond des pénalités (%)") }}<input name="penalty_cap_pct" inputmode="decimal" value="{{ p.penalty_cap_pct|qte }}"></label>
+</div>
+<span class="muted">{{ _("Usage courant : 5 % de retenue, rendue à la levée des réserves ; 1 ‰ du marché par jour de retard, plafonné à 10 %. Les délais acceptés dans les avenants repoussent la date de fin.") }}</span>
+<button class="btn" type="submit">{{ _("Enregistrer") }}</button>
+</form>
+</details>
+{% endif %}
+<script>
+(function () {   /* Avant d'enregistrer le coulage : le chef voit tout de suite si un chiffre pose problème */
+  var LO = {{ SLUMP_LOW }}, HI = {{ SLUMP_HIGH }}, N = {{ MIN_SAMPLES }};
+  var T = {wet: {{ _("Plus de %(n)s mm : trop d'eau. Ne rajoutez pas d'eau ; si c'est un camion, refusez-le ou appelez le contrôleur.", n=SLUMP_HIGH)|tojson }},
+           dry: {{ _("Moins de %(n)s mm : béton trop sec, il remplira mal le coffrage. Vibrez bien.", n=SLUMP_LOW)|tojson }},
+           few: {{ _("Moins de %(n)s éprouvettes : le laboratoire ne pourra pas donner un résultat fiable.", n=MIN_SAMPLES)|tojson }}};
+  document.querySelectorAll('[data-pour-warn]').forEach(function (box) {
+    var f = box.closest('form'), sl = f.querySelector('[name=slump_mm]'), sa = f.querySelector('[name=samples]');
+    function upd() {
+      var msg = [], v = parseFloat((sl.value || '').replace(',', '.')), n = parseInt(sa.value, 10);
+      if (!isNaN(v) && v > HI) msg.push(T.wet); else if (!isNaN(v) && v > 0 && v < LO) msg.push(T.dry);
+      if (!isNaN(n) && n < N) msg.push(T.few);
+      box.textContent = msg.join(' '); box.hidden = !msg.length;
+    }
+    sl.addEventListener('input', upd); sa.addEventListener('input', upd);
+  });
+})();
+(function () {
+  document.querySelectorAll('[data-rebar]').forEach(function (f) {
+    var ok = f.querySelector('[data-rebar-ok]'), boxes = f.querySelectorAll('input[type=checkbox]');
+    if (!ok || !boxes.length) return;
+    function upd() { ok.disabled = [].some.call(boxes, function (b) { return !b.checked; }); }
+    boxes.forEach(function (b) { b.addEventListener('change', upd); });
+    upd();
+  });
+})();
+</script>
+{% endblock %}

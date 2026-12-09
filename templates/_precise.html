@@ -1,0 +1,54 @@
+{# Carte et 3D calculées (drone), scan 3D au sol — vues.py. Inclus dans les vues du chantier. #}
+{% set pc = precise_ctx(p.id) %}
+<h2 id="precises">{{ _("Vue du dessus et 3D") }}</h2>
+<div class="card stack precise-card">
+{% if pc.orthos %}
+<div class="precise-head"><b>{{ _("Vue du dessus du %(d)s", d=d(pc.orthos[0].created_at)) }}</b><span class="pill">{{ _("à quelques cm près") }}</span></div>
+<div id="ortho-map" class="map" data-lat="{{ p.lat }}" data-lng="{{ p.lng }}" aria-label="{{ _("Vue du dessus calculée, posée sur la carte") }}"></div>
+<div class="precise-tools">
+{% if pc.orthos|length > 1 %}<label class="inline">{{ _("Date") }} <select id="ortho-pick">{% for o in pc.orthos %}<option value="{{ loop.index0 }}">{{ d(o.created_at) }}</option>{% endfor %}</select></label>{% endif %}
+<label class="inline">{{ _("Transparence") }} <input type="range" id="ortho-opacity" min="0" max="100" value="100" aria-label="{{ _("Transparence de la vue calculée") }}"></label>
+</div>
+{% else %}
+<span class="muted">{{ _("Après chaque passage de drone, les photos sont assemblées en une vue du dessus précise, posée sur la carte, et en un modèle 3D du chantier.") }}</span>
+{% endif %}
+{% if pc.running %}<span class="muted">{{ _("Calcul en cours : de quelques minutes à quelques heures selon le nombre de photos. Vous serez prévenu.") }}</span>{% endif %}
+{% if not pc.engine and my_staff_role %}<span class="tag amber tag-wrap">{{ _("Moteur de calcul non configuré : aperçu simulé, sans modèle 3D") }}</span>{% endif %}
+{% if pc.jobs %}
+<details class="proof-more"><summary>{{ _("Calculs (%(n)s)", n=pc.jobs|length) }}</summary>
+{% for j in pc.jobs %}
+<div class="row"><span>{{ JOB_KINDS[j.kind] }} · {{ d(j.created_at) }} · {{ j.n_images }} {{ _("photos") }}</span>
+<span class="tag {{ 'green' if j.status == 'termine' else 'bad' if j.status == 'echec' else 'grey' if j.status in ('simulation', 'annule') else 'amber' }}">{{ JOB_STATUS[j.status] }}{% if j.status in ('en_file', 'calcul') and j.progress %} · {{ j.progress }} %{% endif %}</span></div>
+{% if j.error and j.status in ('echec', 'en_attente') or (j.error and my_staff_role) %}<span class="muted">{{ j.error }}</span>{% endif %}
+{% endfor %}
+</details>
+{% endif %}
+<div class="grid2">
+{% if pc.n_drone >= pc.min_drone and not pc.running %}
+<form method="post" action="{{ url_for('launch_photogrammetry', project_id=p.id) }}">{{ csrf() }}<button class="btn ghost" type="submit">{{ _("Recalculer avec les %(n)s photos de drone", n=pc.n_drone) }}</button></form>
+{% endif %}
+<a class="btn ghost" href="{{ url_for('scan_page', project_id=p.id) }}">{{ _("Scan 3D au sol") }}</a>
+</div>
+</div>
+{% if pc.orthos %}
+<script>
+(function () {
+  if (!window.L) return;
+  var orthos = {{ pc.orthos|tojson }}, site = [{{ p.lat }}, {{ p.lng }}];
+  var map = L.map('ortho-map', {maxZoom: 23}).setView(site, 19);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+              {maxZoom: 23, maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics'}).addTo(map);
+  var layer = null, opacity = 1;
+  function show(i) {
+    var o = orthos[i], b = [[o.south, o.west], [o.north, o.east]];
+    if (layer) map.removeLayer(layer);
+    layer = L.imageOverlay(o.url, b, {opacity: opacity}).addTo(map);
+    map.fitBounds(b, {maxZoom: 21});
+  }
+  show(0);
+  L.circle(site, {radius: {{ p.radius }}, color: '#0E5A3A', fill: false, weight: 1.5}).addTo(map);
+  var pick = document.getElementById('ortho-pick'); if (pick) pick.addEventListener('change', function () { show(+this.value); });
+  document.getElementById('ortho-opacity').addEventListener('input', function () { opacity = this.value / 100; if (layer) layer.setOpacity(opacity); });
+})();
+</script>
+{% endif %}

@@ -1,0 +1,56 @@
+{# Affichage d'un coulage et du cadre Standard / Expert — qualite.py #}
+{% from "_macros.html" import csrf with context %}
+
+{% macro frame_switch(next) %}{% set fr = ui_frame() %}
+<form method="post" action="{{ url_for('set_frame') }}" class="frame-switch" role="group" aria-label="{{ _("Affichage") }}">{{ csrf() }}
+<input type="hidden" name="next" value="{{ next }}">
+<button type="submit" name="frame" value="standard" class="{{ 'on' if fr == 'standard' }}" aria-pressed="{{ 'true' if fr == 'standard' else 'false' }}"><b>{{ _("Standard") }}</b><small>{{ _("l'essentiel, en mots simples") }}</small></button>
+<button type="submit" name="frame" value="expert" class="{{ 'on' if fr == 'expert' }}" aria-pressed="{{ 'true' if fr == 'expert' else 'false' }}"><b>{{ _("Expert") }}</b><small>{{ _("chiffres, classes, tout le détail") }}</small></button>
+</form>{% endmacro %}
+
+{% macro todo_list(items, show_project=False) %}{% if items %}
+<div class="q-todo">
+{% for t in items %}<a class="q-todo-item{% if t.urgent %} urgent{% endif %}" href="{{ t.url }}">
+<span class="q-todo-ic" aria-hidden="true">{{ '!' if t.urgent else '•' }}</span>
+<span class="q-todo-tx"><b>{{ t.title }}</b><small>{% if show_project %}{{ t.project }}{% if t.sub %} · {% endif %}{% endif %}{{ t.sub }}</small></span>
+<span class="q-todo-go">{{ t.cta }} →</span></a>{% endfor %}
+</div>{% endif %}{% endmacro %}
+
+{% macro pour_plain(po) %}
+<ul class="q-lines">
+{% if po.without_hold %}<li class="bad"><b>{{ _("Coulé sans que le ferraillage soit vérifié") }}</b><span>{{ _("Le béton cache maintenant les barres : impossible de contrôler.") }}</span></li>
+{% elif po.status == 'refuse' %}<li class="bad"><b>{{ _("Ferraillage à reprendre avant de couler") }}</b>{% if po.hold_note %}<span>{{ po.hold_note }}</span>{% endif %}</li>
+{% elif po.status == 'arret' %}<li class="now"><b>{{ _("Ferraillage en attente de vérification") }}</b><span>{{ _("Le chef ne coule pas avant le feu vert.") }}</span></li>
+{% else %}<li class="ok"><b>{{ _("Ferraillage vérifié avant de couler") }}</b><span>{{ po.hold_name }}, {{ d(po.hold_at) }}{% if po.hold_remote %} · {{ _("sur photos") }}{% endif %}</span></li>{% endif %}
+{% if po.poured_at %}
+{% if po.slump_state == 'haut' %}<li class="warn"><b>{{ _("Trop d'eau dans le béton") }}</b><span>{{ _("Ajouter de l'eau sur le chantier rend le béton moins solide.") }}</span></li>
+{% elif po.slump_state == 'bas' %}<li class="warn"><b>{{ _("Béton trop sec") }}</b><span>{{ _("Risque de trous dans le béton.") }}</span></li>
+{% else %}<li class="ok"><b>{{ _("Béton bien dosé en eau") }}</b><span>{{ _("Coulé le %(d)s", d=d(po.poured_at)) }}</span></li>{% endif %}
+<li class="{{ 'ok' if (po.samples or 0) >= 3 else 'warn' }}"><b>{{ _("%(n)s échantillon(s) pour le laboratoire", n=po.samples) }}</b>{% if (po.samples or 0) < 3 %}<span>{{ _("Il en faut 3 pour un résultat fiable.") }}</span>{% endif %}</li>
+{% else %}<li class="todo"><b>{{ _("Pas encore coulé") }}</b></li>{% endif %}
+{% if po.r28 is not none %}
+<li class="{{ 'warn' if po.result_from_chef else 'ok' if po.r28 >= po.fck else 'bad' }}"><b>{% if po.r28 >= po.fck %}{{ _("Béton solide") }}{% else %}{{ _("Béton trop faible") }}{% endif %}{% if po.result_from_chef %} · {{ _("à confirmer") }}{% endif %}</b>
+<span class="q-gauge" role="img" aria-label="{{ _("%(r)s sur %(t)s exigés", r=po.r28|qte, t=po.fck) }}"><i style="width:{{ po.gauge }}%"></i><em style="left:{{ po.gauge_mark }}%"></em></span>
+<span>{{ _("%(r)s sur %(t)s exigés", r=po.r28|qte, t=po.fck) }}{% if po.status == 'ko_traite' %} · {{ _("expertise faite") }}{% endif %}</span></li>
+{% elif po.r7 is not none %}
+<li class="{{ 'ok' if po.r7_ok else 'warn' }}"><b>{{ _("À 7 jours : en bonne voie") if po.r7_ok else _("À 7 jours : un peu faible, à surveiller") }}</b>
+<span class="q-gauge"><i style="width:{{ po.gauge }}%"></i><em style="left:{{ po.gauge_mark }}%"></em></span>
+<span>{{ _("Résultat final vers le %(d)s", d=d(po.result_due)) }}</span></li>
+{% elif po.poured_at %}<li class="now"><b>{{ _("Solidité : résultat du laboratoire vers le %(d)s", d=d(po.result_due)) }}</b></li>{% endif %}
+</ul>
+{% endmacro %}
+
+{% macro pour_expert(po) %}
+<ol class="pour-steps">
+<li class="{{ 'done' if po.status not in ('arret', 'refuse') and not po.without_hold else 'bad' if po.without_hold or po.status == 'refuse' else 'now' }}"><b>{{ _("Ferraillage") }}</b>
+<span>{% if po.without_hold %}{{ _("non validé avant le coulage") }}{% elif po.hold_at %}{{ _("validé") if po.status != 'refuse' else _("à reprendre") }} {{ _("par") }} {{ po.hold_name }}, {{ d(po.hold_at) }}{% if po.hold_remote %} · {{ _("à distance, sur photos") }}{% endif %}{% if po.hold_note %} · {{ po.hold_note }}{% endif %}{% else %}{{ _("en attente de validation") }}{% endif %}</span></li>
+<li class="{{ 'done' if po.poured_at else 'now' if po.status == 'pret' else '' }}"><b>{{ _("Coulage") }}</b>
+<span>{% if po.poured_at %}{{ d(po.poured_at) }} · {{ _("affaissement") }} {{ po.slump_mm }} mm · {{ po.samples }} {{ _("éprouvette(s)") }}{% if po.lab %} · {{ po.lab }}{% endif %}{% else %}{{ _("pas encore") }}{% endif %}</span></li>
+<li class="{{ 'done' if po.status in ('ok', 'ko_traite') else 'bad' if po.status == 'ko' else 'now' if po.poured_at else '' }}"><b>{{ _("Laboratoire") }}</b>
+<span>{% if po.r7 is not none %}{{ _("7 j :") }} {{ po.r7|qte }} MPa{% endif %}{% if po.r7 is not none and po.r28 is not none %} · {% endif %}{% if po.r28 is not none %}{{ _("28 j :") }} <b>{{ po.r28|qte }} MPa</b> / {{ po.fck }}{% endif %}{% if po.r7 is none and po.r28 is none %}{{ _("résultats attendus") if po.poured_at else '—' }}{% endif %}
+{% if po.result_doc %} · <a href="{{ url_for('document', doc_id=po.result_doc) }}" target="_blank">{{ _("procès-verbal") }}</a>{% endif %}</span></li>
+</ol>
+{% for sev, txt in po.flags %}<p class="verdict-why vl-{{ 'refus' if sev == 'bad' else 'doute' }}">{{ txt }}</p>{% endfor %}
+{% endmacro %}
+
+{% macro pour_tag(po, POUR_STATUS) %}<span class="tag {{ 'green' if po.status in ('ok', 'pret', 'ko_traite') else 'bad' if po.status in ('ko', 'refuse') else 'amber' if po.status == 'arret' else 'grey' }}">{{ POUR_STATUS[po.status] }}</span>{% endmacro %}

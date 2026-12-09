@@ -15,16 +15,18 @@
 </div>
 {% if role == 'chef' %}
 <form method="post" class="card stack j-form">{{ csrf() }}
+{% set jv = todays or draft %}
+{% if draft and not todays %}<p class="ai-says"><b>{{ _("Pré-rempli d'après ce que vous avez dit") }}</b> {{ _("D'après votre note de %(h)s. Vérifiez et corrigez, puis enregistrez.", h=dts(draft_at)) }}</p>{% endif %}
 <div class="row"><b>{{ _("Aujourd'hui") if not todays else _("Modifier le journal d'aujourd'hui") }}</b><input type="date" name="day" value="{{ today }}" min="{{ min_day }}" max="{{ today }}" style="max-width:170px"></div>
 <div class="j-workers"><span>{{ _("Ouvriers présents") }}</span>
-<div class="stepper"><button type="button" data-step="-1" aria-label="{{ _("Moins") }}">−</button><input name="workers" inputmode="numeric" value="{{ todays.workers if todays and todays.workers is not none else 0 }}"><button type="button" data-step="1" aria-label="{{ _("Plus") }}">+</button></div></div>
+<div class="stepper"><button type="button" data-step="-1" aria-label="{{ _("Moins") }}">−</button><input name="workers" inputmode="numeric" value="{{ jv.workers if jv and jv.workers is defined and jv.workers is not none else 0 }}"><button type="button" data-step="1" aria-label="{{ _("Plus") }}">+</button></div></div>
 <div class="j-weather" role="radiogroup" aria-label="{{ _("Météo") }}">
-{% for k, v in SKY.items() %}<label><input type="radio" name="weather" value="{{ k }}"{% if (todays and todays.weather == k) or (not todays and k == 'soleil') %} checked{% endif %}><span>{{ {'soleil': '☀️', 'nuageux': '⛅', 'pluie': '🌧️', 'forte_pluie': '⛈️'}[k] }}</span>{{ v|tr }}</label>{% endfor %}
+{% for k, v in SKY.items() %}<label><input type="radio" name="weather" value="{{ k }}"{% if (jv and jv.weather == k) or (not (jv and jv.weather) and k == 'soleil') %} checked{% endif %}><span>{{ {'soleil': '☀️', 'nuageux': '⛅', 'pluie': '🌧️', 'forte_pluie': '⛈️'}[k] }}</span>{{ v|tr }}</label>{% endfor %}
 </div>
-<label>{{ _("Travaux faits aujourd'hui") }}<textarea name="done" maxlength="1500" placeholder="{{ _("Ex. murs du salon montés à 1,20 m, ferraillage des poteaux") }}">{{ todays.done if todays and todays.done else '' }}</textarea></label>
-<label class="check"><input type="checkbox" name="stopped" value="1"{% if todays and todays.stopped %} checked{% endif %}> {{ _("Chantier arrêté aujourd'hui") }}</label>
-<label>{{ _("Raison de l'arrêt") }}<input name="stop_reason" maxlength="300" value="{{ todays.stop_reason if todays and todays.stop_reason else '' }}" placeholder="{{ _("Ex. forte pluie, ciment pas livré, ouvriers absents") }}"></label>
-<label>{{ _("Problème à signaler (facultatif)") }}<textarea name="problems" maxlength="1500">{{ todays.problems if todays and todays.problems else '' }}</textarea></label>
+<label>{{ _("Travaux faits aujourd'hui") }}<textarea name="done" maxlength="1500" placeholder="{{ _("Ex. murs du salon montés à 1,20 m, ferraillage des poteaux") }}">{{ jv.done if jv and jv.done else '' }}</textarea></label>
+<label class="check"><input type="checkbox" name="stopped" value="1"{% if jv and jv.stopped %} checked{% endif %}> {{ _("Chantier arrêté aujourd'hui") }}</label>
+<label>{{ _("Raison de l'arrêt") }}<input name="stop_reason" maxlength="300" value="{{ jv.stop_reason if jv and jv.stop_reason else '' }}" placeholder="{{ _("Ex. forte pluie, ciment pas livré, ouvriers absents") }}"></label>
+<label>{{ _("Problème à signaler (facultatif)") }}<textarea name="problems" maxlength="1500">{{ jv.problems if jv and jv.problems else '' }}</textarea></label>
 <button class="btn">{{ _("Enregistrer le journal") }}</button>
 </form>
 {% endif %}

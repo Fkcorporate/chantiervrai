@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, icon with context %}
+{% block title %}{{ _("Scan 3D au sol") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('project', project_id=p.id, onglet='vues', _anchor='precises') }}">← {{ p.name }}</a>
+<div class="plots-hero">
+<span class="eyebrow">{{ _("Vues précises") }}</span>
+<h1>{{ _("Scan 3D au sol") }}</h1>
+<p class="muted">{{ _("Faites lentement le tour du chantier. ChantierVrai en tire un modèle 3D où l'on se déplace : murs, niveaux, ouvertures.") }}</p>
+</div>
+{% if not engine and my_staff_role %}<div class="card"><span class="tag amber tag-wrap">{{ _("Moteur de calcul non configuré") }}</span> <span class="muted">{{ _("Le scan est gardé ; le modèle 3D sera calculé dès que le moteur sera branché.") }}</span></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card stack" id="scan-form">{{ csrf() }}
+<input type="hidden" name="lat" id="s-lat"><input type="hidden" name="lng" id="s-lng"><input type="hidden" name="acc" id="s-acc">
+<span class="muted" id="s-gps" role="status">{{ _("Recherche de votre position…") }}</span>
+<div class="scan-pick">
+<label class="scan-tile"><span class="scan-ic" aria-hidden="true">{{ icon('video') }}</span><b>{{ _("Filmer le tour") }}</b><small>{{ _("1 à 3 minutes") }}</small><input type="file" name="video" accept="video/*" capture="environment" data-fz="1"></label>
+<label class="scan-tile"><span class="scan-ic" aria-hidden="true">{{ icon('photos') }}</span><b>{{ _("Choisir des photos") }}</b><small>{{ _("%(n)s au moins", n=min_photos) }}</small><input type="file" name="photos" accept="image/*" multiple data-fz="1"></label>
+</div>
+<span class="muted scan-chosen" id="s-chosen" role="status"></span>
+<button class="btn" type="submit" id="s-send" disabled>{{ _("Envoyer le scan") }}</button>
+</form>
+<details class="card fold-upload">
+<summary>{{ _("Conseils pour un bon modèle") }}</summary>
+<ol class="how-list">
+<li>{{ _("Un tour complet, à 5 à 10 m des murs, puis un second plus près si besoin.") }}</li>
+<li>{{ _("Chaque photo recouvre la précédente aux deux tiers ; pas de photo floue ni à contre-jour.") }}</li>
+<li>{{ _("Vidéo : 1 à 3 minutes, en marchant lentement, le téléphone tenu droit.") }}</li>
+<li>{{ _("iPhone Pro ou iPad Pro avec LiDAR : les photos prises avec l'appareil photo suffisent.") }}</li>
+</ol>
+</details>
+{% if jobs %}
+<div class="card"><b>{{ _("Scans envoyés") }}</b>
+{% for j in jobs %}<div class="row"><span>{{ dts(j.created_at) }} · {{ j.n_images }} {{ _("images") }}</span><span class="tag {{ 'green' if j.status == 'termine' else 'bad' if j.status == 'echec' else 'grey' if j.status == 'simulation' else 'amber' }}">{{ JOB_STATUS[j.status] }}{% if j.status in ('en_file', 'calcul') and j.progress %} · {{ j.progress }} %{% endif %}</span></div>{% endfor %}
+</div>
+{% endif %}
+<script>
+(function () {
+  var chosen = document.getElementById('s-chosen');
+  document.querySelectorAll('.scan-tile input').forEach(function (inp) {
+    inp.addEventListener('change', function () {
+      var tile = inp.closest('.scan-tile'); tile.classList.toggle('on', inp.files.length > 0);
+      chosen.textContent = inp.files.length ? (inp.files.length + ' ' + (inp.name === 'video' ? {{ _("vidéo choisie")|tojson }} : {{ _("photo(s) choisie(s)")|tojson }})) : '';
+    });
+  });
+})();
+(function () {
+  var st = document.getElementById('s-gps'), send = document.getElementById('s-send');
+  if (!navigator.geolocation) { st.textContent = {{ _("Localisation non disponible sur ce téléphone.")|tojson }}; return; }
+  navigator.geolocation.getCurrentPosition(function (q) {
+    document.getElementById('s-lat').value = q.coords.latitude;
+    document.getElementById('s-lng').value = q.coords.longitude;
+    document.getElementById('s-acc').value = Math.round(q.coords.accuracy);
+    st.textContent = {{ _("Position trouvée : le scan peut partir.")|tojson }};
+    send.disabled = false;
+  }, function () { st.textContent = {{ _("Position refusée : autorisez la localisation, le scan se fait sur le terrain.")|tojson }}; },
+  {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+  document.getElementById('scan-form').addEventListener('submit', function () { send.disabled = true; send.textContent = {{ _("Envoi…")|tojson }}; });
+})();
+</script>
+{% endblock %}

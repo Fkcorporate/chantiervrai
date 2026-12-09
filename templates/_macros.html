@@ -5,48 +5,24 @@
 {% else %}
 <a href="{{ url_for('proof_photo', proof_id=pr.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('proof_thumb', proof_id=pr.id) }}" alt="Preuve : {{ pr.note or pr.step_name }}" loading="lazy"></a>
 {% endif %}
-<div class="row"><b>{{ pr.step_name }}</b><span class="pill{% if not pr.ok %} warn{% endif %}">{{ (_('Vidéo ') if pr.kind == 'video' else '') ~ (_('vérifiée') if pr.ok else _('refusée')) }}</span></div>
+{% set v = proof_verdict(pr) %}
+<div class="row"><b>{{ pr.step_name }}</b>{% if public %}<span class="pill">{{ _('Vidéo vérifiée') if pr.kind == 'video' else _('vérifiée') }}</span>{% else %}<span class="pill verdict-{{ v.level }}{% if v.level == 'refus' %} warn{% elif v.level == 'doute' %} amber{% endif %}">{{ (_('Vidéo') ~ ' · ' if pr.kind == 'video' else '') ~ v.label }}</span>{% endif %}</div>
 {% if pr.note %}<div>{{ pr.note }}</div>{% endif %}
 {% if not public %}
-{# Ce qui demande l'attention reste visible ; les contrôles réussis se lisent dans « Détails ». #}
-{% set far = pr.distance is not none and pr.distance > p.radius %}
-{% set weak = pr.sim_color is not none and pr.sim_color < 0.35 %}
-{% set warn_att = pr.capture == 'native' and pr.attestation == 'refusee' %}
-{% set imported = pr.capture == 'fichier' and pr.kind == 'photo' %}
-{% if pr.reasons or pr.suspect or far or weak or warn_att or imported or pr.delayed_minutes or pr.capture == 'whatsapp' or pr.source in ('inspecteur', 'fournisseur') or pr.is_published %}
-<div class="tags">
-{% if pr.source == 'inspecteur' %}<span class="tag blue">{{ _("Inspecteur indépendant") }}</span>{% elif pr.source == 'fournisseur' %}<span class="tag blue">{{ _("Livraison du fournisseur") }}</span>{% endif %}
-{% if pr.reasons %}{% for r in pr.reasons|reasons %}<span class="tag bad">{{ r }}</span>{% endfor %}
-{% elif pr.suspect %}<span class="tag amber">{{ _("À vérifier : ressemble beaucoup à une preuve déjà envoyée") }}</span>{% if pr.sim_ref %}<a class="tag amber" href="{{ url_for('proof_photo', proof_id=pr.sim_ref) }}" target="_blank">{{ _("Voir la photo comparée") }}</a>{% endif %}{% endif %}
-{% if far and not pr.reasons %}<span class="tag bad">{{ _("GPS du fichier : à %(n)s m", n=pr.distance) if pr.photo_lat is not none else _("GPS du téléphone : à %(n)s m", n=pr.distance) }}</span>{% endif %}
-{% if weak %}<span class="tag bad">{{ _("Ressemblance avec le chantier :") }} {{ (pr.sim_color * 100)|round|int }} %</span>{% endif %}
-{% if warn_att %}<span class="tag bad">{{ _("Appareil non reconnu") }}</span>{% endif %}
-{% if imported %}<span class="tag grey">{{ _("Photo importée") }}</span>{% endif %}
-{% if pr.capture == 'whatsapp' %}<span class="tag amber" title="{{ _("Position partagée dans WhatsApp, date de réception") }}">{{ _("Reçue par WhatsApp") }}</span>{% endif %}
-{% if pr.delayed_minutes %}<span class="tag amber">{{ _("Envoyée sans réseau, %(h)s h après la prise", h=(pr.delayed_minutes / 60)|round(1)) }}</span>{% endif %}
-
-</div>
-{% endif %}
-<details class="proof-more"><summary>{{ _("Contrôles de la photo") }}</summary>
-<div class="tags">
-{% if pr.capture == 'native' %}<span class="tag">{{ _("Application mobile") }}</span>{% if pr.attestation == 'verifiee' %}<span class="tag">{{ _("Appareil certifié") }}</span>{% endif %}{% elif pr.capture == 'app' %}<span class="tag">{{ _("Caméra de l'application") }}</span>{% endif %}
-{% if pr.distance is not none and not far %}<span class="tag">{{ _("GPS du fichier : à %(n)s m", n=pr.distance) if pr.photo_lat is not none else _("GPS du téléphone : à %(n)s m", n=pr.distance) }}</span>{% endif %}
-{% if pr.duration %}<span class="tag grey">{{ pr.duration|round|int }} s</span>{% endif %}
-{% if not pr.reasons and not pr.suspect %}<span class="tag">{{ _("Prise à l'instant") }}</span><span class="tag">{{ _("Jamais envoyée avant") }}</span>{% endif %}
-{% if pr.sim_color is not none and not weak %}<span class="tag grey">{{ _("Ressemblance avec le chantier :") }} {{ (pr.sim_color * 100)|round|int }} %</span>{% endif %}
-<span class="tag grey">{{ _("Empreinte") }} {{ pr.sha256[:12] }}</span>
-</div>
+{# Ce que voit l'IA, en mots simples (cadre Standard) ; son conseil au chef quand une photo est à reprendre. #}
+{% if pr.ai_status == 'ok' and pr.ai_note and ui_frame() == 'standard' %}<p class="ai-says"><b>{{ _("Ce que voit l'IA") }}</b> {{ pr.ai_note }}</p>{% endif %}
+{% if pr.coach_level == 'a_revoir' and pr.coach_tip %}<p class="coach-tip"><b>{{ _("Conseil de l'IA") }}</b> {{ pr.coach_tip|tr }}</p>{% endif %}
+{# Un verdict, puis une ligne par contrôle : lieu, date, originalité, appareil, analyse IA. #}
+{% if pr.source == 'inspecteur' or pr.source == 'fournisseur' %}<div class="tags">{% if pr.source == 'inspecteur' %}<span class="tag blue">{{ _("Inspecteur indépendant") }}</span>{% else %}<span class="tag blue">{{ _("Livraison du fournisseur") }}</span>{% endif %}</div>{% endif %}
+{# Verdict d'abord ; la raison principale seulement s'il y a un doute ; le détail des contrôles au toucher. #}
+{% if v.level != 'ok' %}{% for state, title, detail in v.lines if state == v.level %}{% if loop.first %}<p class="verdict-why vl-{{ state }}"><b>{{ title }}</b> {{ detail }}</p>{% endif %}{% endfor %}{% endif %}
+<details class="proof-more pm-{{ v.level }}"><summary>{{ _("Détail des contrôles") }}</summary>
+<ul class="verdict-lines">
+{% for state, title, detail in v.lines %}<li class="vl-{{ state }}"><span class="vl-ico" aria-hidden="true">{{ {'ok': '✓', 'doute': '!', 'refus': '✕', 'attente': '…', 'info': 'i'}[state] }}</span><b>{{ title }}</b> <span>{{ detail }}</span></li>{% endfor %}
+</ul>
+{% if pr.ai_status == 'ok' and pr.ai_note and ui_frame() != 'standard' %}<p class="muted"><b>{{ _("Ce que voit l'IA") }}</b> · {{ pr.ai_note }}</p>{% endif %}
 </details>
-{% if pr.ai_status == 'ok' %}
-<div class="ai{% if pr.ai_same_site == 0 or pr.ai_construction == 0 %} bad{% endif %}">
-<b>{{ _("Analyse IA") }}</b>
-{% if pr.ai_construction == 0 %}<span>{{ _("Ce n'est pas une photo de chantier.") }}</span>{% endif %}
-{% if pr.ai_same_site == 0 %}<span>{{ _("Ce ne semble pas être le même chantier que les photos précédentes.") }}</span>{% elif pr.ai_same_site == 1 %}<span>{{ _("Même chantier que les photos précédentes.") }}</span>{% endif %}
-{% if pr.ai_step %}<span>{{ _("Étape visible :") }} {{ pr.ai_step }} ({{ ((pr.ai_conf or 0) * 100)|round|int }} %){% if pr.ai_step != pr.step_name %} {{ _("– déclarée :") }} {{ pr.step_name }}{% endif %}</span>{% endif %}
-{% if pr.ai_note %}<span class="muted">{{ pr.ai_note }}</span>{% endif %}
-</div>
-{% elif pr.ai_status == 'en_cours' %}<div class="muted">{{ _("Analyse IA en cours…") }}</div>
-{% elif pr.ai_status == 'erreur' %}<div class="muted">{{ _("Analyse IA indisponible.") }}</div>{% endif %}
+{% if pr.sim_ref and v.level == 'doute' %}<a class="tag amber" href="{{ url_for('proof_photo', proof_id=pr.sim_ref) }}" target="_blank" rel="noopener">{{ _("Voir la photo comparée") }}</a>{% endif %}
 <div class="muted" title="{{ dt(pr.created_at) }}">{{ dts(pr.created_at) }} · {{ pr.author }}</div>
 {% else %}
 <div class="muted">{{ dts(pr.created_at) }}</div>
@@ -80,6 +56,9 @@
 {% elif name == 'logout' %}<path d="M14 4h5v16h-5"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/>
 {% elif name == 'back' %}<path d="M15 5l-7 7 7 7"/>
 {% elif name == 'globe' %}<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.8 3 2.8 15 0 18"/><path d="M12 3c-2.8 3-2.8 15 0 18"/>
+{% elif name == 'video' %}<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>
+{% elif name == 'photos' %}<rect x="3" y="5" width="14" height="12" rx="2"/><path d="M7 21h12a2 2 0 0 0 2-2V9"/><circle cx="8" cy="9.5" r="1.6"/><path d="M3 15l4-3.5 3 2.5 3-3 4 4"/>
+{% elif name == 'cube' %}<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5"/><path d="M12 12v9"/>
 {% elif name == 'chev' %}<path d="M9 5l7 7-7 7"/>
 {% endif %}</svg>{% endmacro %}
 
@@ -141,6 +120,7 @@
 </div>
 <span class="cam-swipe" aria-hidden="true">{{ _("‹ glissez pour changer ›") }}</span>
 <div class="cam-flash" id="cam-flash" aria-hidden="true"></div>
+<span class="cam-rec hidden" id="cam-rec" aria-live="off"></span>
 <div class="grid2"><button type="button" class="btn" id="cam-snap">{{ _("Capturer") }}</button><button type="button" class="btn ghost" id="cam-close">{{ _("Annuler") }}</button></div>
 </div>
 <img id="preview" alt="{{ _("Aperçu de la photo") }}">

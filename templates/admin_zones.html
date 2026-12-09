@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Satellite 30 cm par quartier") }}{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('admin', _anchor='images') }}">← {{ _("Administration") }}</a>
+<div class="plots-hero">
+<span class="eyebrow">{{ _("Images très haute résolution") }}</span>
+<h1>{{ _("Satellite 30 cm par quartier") }}</h1>
+<p class="muted">{{ _("Une commande Pléiades Neo couvre au moins %(km)s km² : un quartier entier. Regroupez les demandes proches, commandez une image chez le fournisseur, puis déposez-la ici : chaque chantier couvert reçoit son morceau et sa part du coût.", km=zone_km2) }}</p>
+</div>
+<h2>{{ _("Demandes à regrouper") }}</h2>
+{% for c in clusters %}
+<div class="card stack zone-card">
+<div class="zone-stats">
+<div><span class="big">{{ c.orders|length }}</span><small>{{ _("chantier(s)") }}</small></div>
+<div><span class="big">{{ compact(c.cost) }}</span><small>{{ _("coût de l'image, FCFA") }}</small></div>
+<div><span class="big">{{ compact(c.share) }}</span><small>{{ _("par chantier, FCFA") }}</small></div>
+</div>
+<div class="tags">{% for o in c.orders %}<span class="tag grey">{{ o.project_name }} · {{ PROVIDERS[o.provider] }} · {{ d(o.created_at) }}</span>{% endfor %}</div>
+<details class="proof-more"><summary>{{ _("Zone à commander") }}</summary><code class="zone-box">{{ _("sud, ouest, nord, est") }} : {{ '%.5f'|format(c.box[0]) }}, {{ '%.5f'|format(c.box[1]) }}, {{ '%.5f'|format(c.box[2]) }}, {{ '%.5f'|format(c.box[3]) }}</code></details>
+</div>
+{% else %}<div class="card muted">{{ _("Aucune demande en cours.") }}</div>{% endfor %}
+<p class="muted">{{ _("Estimation : %(km)s km² × %(p)s FCFA le km² (nouvelle prise de vue Pléiades Neo, prix indicatif).", km=zone_km2, p=fcfa(price_km2)) }}</p>
+
+<h2>{{ _("Déposer une image de quartier") }}</h2>
+<form method="post" enctype="multipart/form-data" class="card stack">{{ csrf() }}
+<div class="grid2">
+<label>{{ _("Satellite") }}<select name="provider">{% for k, v in PROVIDERS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Date de prise de vue") }}<input type="date" name="acquired_on" required></label>
+</div>
+<label>{{ _("Image reçue (GeoTIFF du fournisseur)") }}<input type="file" name="file" accept=".tif,.tiff,image/*" required></label>
+<label>{{ _("Coût total payé au fournisseur (FCFA)") }}<input name="cost" inputmode="numeric" placeholder="92500"></label>
+<details class="fold-upload"><summary>{{ _("Image sans géoréférencement (JPEG, PNG) : indiquer ses limites") }}</summary>
+<div class="grid2"><label>{{ _("Sud") }}<input name="south" inputmode="decimal"></label><label>{{ _("Ouest") }}<input name="west" inputmode="decimal"></label>
+<label>{{ _("Nord") }}<input name="north" inputmode="decimal"></label><label>{{ _("Est") }}<input name="east" inputmode="decimal"></label></div>
+</details>
+<button class="btn" type="submit">{{ _("Livrer aux chantiers couverts") }}</button>
+</form>
+
+{% if images %}
+<h2>{{ _("Images livrées") }}</h2>
+{% for i in images %}<div class="card row"><span>{{ PROVIDERS.get(i.provider, i.provider) }} · {{ d(i.acquired_on) }} · {{ i.n_projects }} {{ _("chantier(s)") }}</span><span class="muted">{% if i.cost %}{{ fcfa(i.cost) }} FCFA{% endif %}</span></div>{% endfor %}
+{% endif %}
+{% endblock %}
