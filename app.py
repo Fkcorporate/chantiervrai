@@ -192,6 +192,23 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 if os.environ.get("SESSION_COOKIE_SECURE") == "1":
     app.config["SESSION_COOKIE_SECURE"] = True
 app.jinja_env.filters["fromjson"] = json.loads
+
+
+def french_spaces(v):
+    """Espaces insécables du français : « Photographier : Fondations » ne se coupe plus avant les deux-points,
+    « 70 % » ne laisse plus le % seul à la ligne. Seulement pour l'affichage en français."""
+    if v is None:
+        return ""
+    txt = str(v)
+    if I18N.current_lang() == "fr":
+        txt = re.sub(r" ([:;?!%»])", "\u00a0\\1", txt)
+        txt = re.sub(r"(«) ", "\\1\u00a0", txt)
+        txt = re.sub(r"(\d) (FCFA|M\b|k\b|j\b|%)", "\\1\u00a0\\2", txt)
+        txt = re.sub(r"(\d) (?=\d{3}\b)", "\\1\u00a0", txt)       # 11 970 000 ne se coupe plus
+    return Markup.escape(txt) if not isinstance(v, Markup) else Markup(txt)
+
+
+app.jinja_env.filters["nb"] = french_spaces
 app.jinja_env.globals["_"] = I18N._
 app.jinja_env.globals["pl"] = I18N.pl
 app.jinja_env.globals["unit_pl"] = lambda u, q: unit_plural(u, q)
@@ -1614,10 +1631,12 @@ def security_headers(resp):
     h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     h.setdefault("Permissions-Policy", "geolocation=(self), camera=(self), microphone=(self)")
     h.setdefault("Content-Security-Policy",
-                 "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; "
+                 "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
                  "style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self'; "
-                 "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://unpkg.com; "
-                 "media-src 'self' blob:; connect-src 'self' blob: data: https://unpkg.com; worker-src 'self' blob:; "
+                 "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://unpkg.com "
+                 "https://*.arcgis.com https://tile.googleapis.com; "
+                 "media-src 'self' blob:; connect-src 'self' blob: data: https://unpkg.com https://cdn.jsdelivr.net "
+                 "https://*.arcgis.com https://s3-us-west-2.amazonaws.com https://tile.googleapis.com; worker-src 'self' blob:; "
                  "frame-ancestors 'self'; form-action 'self' https://checkout.cinetpay.com; base-uri 'self'")
     if app.config.get("SESSION_COOKIE_SECURE"):
         h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
@@ -2300,6 +2319,11 @@ def decisions_context(db, p, stats):
     quality = quality_todo(db, p, current_user())
     return {"dec_steps": steps, "dec_buys": buys, "dec_cos": cos, "dec_total": total, "dec_quality": quality,
             "dec_count": len(steps) + len(buys) + len(cos) + len(quality)}
+
+
+def extra_accounting_rows(db, project_id):
+    """Écritures venues des modules (situations des sous-traitants…). Remplacé par promoteur.py."""
+    return []
 
 
 def extra_alerts(db, p, s):
@@ -3184,11 +3208,14 @@ def home():
     if not user:
         return product()
     db = get_db()
-    cards, trusts = [], {}
+    cards, trusts, deciders = [], {}, set()
     for p in user_projects(user):
         s = project_stats(p["id"])
         pred = project_prediction(p, s)
         cards.append((p, s, pred))
+        # « Étape à valider » ne s'affiche en alerte que pour qui valide (propriétaire, co-propriétaire, finance)
+        if s["to_validate"] and project_role(p, user) in ("owner", "admin"):
+            deciders.add(p["id"])
         if user["role"] == "proprio":
             trusts[p["id"]] = project_trust(p, s, pred, db)
     inspections = []
@@ -3224,6 +3251,10 @@ def home():
     if portfolio:
         scores = [t["score"] for t in trusts.values() if t["score"] is not None]
         portfolio["trust"] = round(sum(scores) / len(scores)) if scores else None
+        # Même chiffre que le badge « À valider » de chaque chantier : étapes, achats, avenants, situations…
+        mine = [(p["id"], pending_decisions(p["id"])) for p, _s, _r in cards if p["owner_id"] == user["id"]]
+        portfolio["decisions"] = sum(n for _i, n in mine)
+        portfolio["decide_at"] = next((i for i, n in mine if n), None)
         portfolio["low_trust"] = sum(1 for x in scores if x < 60)
     controlled, pending_checks = [], {}
     if user["role"] == "inspecteur":
@@ -3239,7 +3270,7 @@ def home():
     desk_sup = desk_supplier(db, user) if user["role"] == "fournisseur" else None
     desk_fld = desk_field(db, user) if user["role"] == "inspecteur" or is_pilot(user) else None
     return render_template("home.html", pro=pro, desk=desk, desk_sup=desk_sup, desk_fld=desk_fld, cards=cards, inspections=inspections, portfolio=portfolio, greeting=greeting, today_label=today_label, orders=orders,
-                           trusts=trusts, controlled=controlled, pending_checks=pending_checks, covers=covers, activity=activity,
+                           trusts=trusts, deciders=deciders, controlled=controlled, pending_checks=pending_checks, covers=covers, activity=activity,
                            onboarding=onboarding(db, user, [c[0] for c in cards]))
 
 
@@ -3611,6 +3642,8 @@ def project(project_id):
     tab = request.args.get("onglet", "accueil")
     if role == "owner":
         maybe_weekly_report(p)
+        if tab not in ("accueil", "valider", "plus", "preuves", "etapes", "vues", "dossier"):
+            tab = "accueil"          # lien ancien ou faux : l'accueil du chantier plutôt qu'une page vide
     stats = project_stats(project_id)
     proofs = proofs_of(project_id)
     ok_by_step = {}
@@ -7195,6 +7228,7 @@ def accounting_export(project_id):
         rows.append(((inv["inv_date"] or inv["created_at"])[:10], "facture", _("Facture %(n)s de %(s)s", n=inv["number"] or "",
                                                                               s=inv["supplier"] or "?"),
                      inv["step_name"] or "", -(inv["total"] or 0), inv["number"] or "", inv["status"]))
+    rows += extra_accounting_rows(db, project_id)
     rows.sort(key=lambda r: r[0])
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
@@ -12890,10 +12924,14 @@ def demo_cli(force):
                 for k, (kind, img) in enumerate((("orthophoto", DEMO.aerial(stage, back)), ("drone", DEMO.site_photo(min(stage, 3), back + 7)),
                                                  ("drone", DEMO.site_photo(min(stage, 3), back + 9)))):
                     name = save_image(img, M3D_DIR, 2400)
-                    db.execute("INSERT INTO media3d (project_id, user_id, kind, filename, original_name, lat, lng, distance, taken, note, "
-                               "created_at, mission_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                               (pid, pilot, kind, name, f"DJI_{back:03d}{k}.JPG", 5.3521 + 0.0001 * k, -3.8892, 12 + k, ago(back), "",
-                                ago(back), mc.lastrowid))
+                    mid = db.execute("INSERT INTO media3d (project_id, user_id, kind, filename, original_name, lat, lng, distance, taken, note, "
+                                     "created_at, mission_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                                     (pid, pilot, kind, name, f"DJI_{back:03d}{k}.JPG", 5.3521 + 0.0001 * k, -3.8892, 12 + k, ago(back), "",
+                                      ago(back), mc.lastrowid)).lastrowid
+                    if kind == "orthophoto":
+                        # Vue du dessus posée à sa place : la parcelle dessinée de l'image tombe sur la parcelle de la fiche
+                        db.execute("UPDATE media3d SET south = ?, west = ?, north = ?, east = ? WHERE id = ?",
+                                   (5.351774, -3.889669, 5.352381, -3.888722, mid))
         cam_token = "demo-camera-cle"
         cc = db.execute("INSERT INTO site_cameras (project_id, name, token_hash, last_seen, created_by, created_at) VALUES (?,?,?,?,?,?)",
                         (pid, "Poteau côté rue", hashlib.sha256(cam_token.encode()).hexdigest(),
@@ -13159,11 +13197,18 @@ def demo_cli(force):
                            (sid, v, (datetime.now(timezone.utc) - timedelta(hours=h * 4)).isoformat(timespec="seconds")))
                 last = v
             db.execute("UPDATE sensors SET last_value = ?, last_at = ? WHERE id = ?", (last, ago(0), sid))
+        PROMO.demo(db, user, ago, chef)      # un promoteur, deux programmes, des situations de sous-traitants à contrôler
+        AVANCE.demo(db, chef, ago)           # une avance de démarrage versée, en partie justifiée, sans photo depuis
+        PROMOTION.demo(db, user, db.execute("SELECT id FROM users WHERE email = 'promoteur@demo.chantiervrai.ci'").fetchone()[0], ago)   # 12 logements, acquéreurs, appels de fonds
+        db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
         db.close()
     print("Démonstration créée. Mot de passe de tous les comptes :", DEMO.PASSWORD)
     print("  Propriétaire  aminata@demo.chantiervrai.ci")
     print("  Chef          koffi@demo.chantiervrai.ci")
+    print("  Promoteur     promoteur@demo.chantiervrai.ci")
+    print("  Sous-traitant soustraitant@demo.chantiervrai.ci")
+    print("  Acquéreur     acquereur@demo.chantiervrai.ci (logement A01 de la Résidence Les Palmiers)")
     print("  Inspectrice   awa@demo.chantiervrai.ci")
     print("  Fournisseur   quincaillerie@demo.chantiervrai.ci")
     print("  Architecte    architecte@demo.chantiervrai.ci")
@@ -14103,6 +14148,15 @@ QUALITE.init(sys.modules[__name__])
 
 import ia_chantier as IACH  # noqa: E402
 IACH.init(sys.modules[__name__])
+
+import promoteur as PROMO  # noqa: E402
+PROMO.init(sys.modules[__name__])
+import avance as AVANCE  # noqa: E402
+AVANCE.init(sys.modules[__name__])
+import visite as VISITE  # noqa: E402
+VISITE.init(sys.modules[__name__])
+import promotion as PROMOTION  # noqa: E402
+PROMOTION.init(sys.modules[__name__])
 
 init_db()
 

@@ -1208,6 +1208,9 @@ def lots_page(project_id):
         abort(400)
     lots = d.execute("SELECT l.*, u.name AS user_name FROM lots l LEFT JOIN users u ON u.id = l.user_id "
                      "WHERE l.project_id = ? ORDER BY l.id", (project_id,)).fetchall()
+    own_lots_only = role == "intervenant" and any(l["user_id"] == u["id"] for l in lots)
+    if own_lots_only:     # un sous-traitant ne voit pas les marchés des autres entreprises
+        lots = [l for l in lots if l["user_id"] == u["id"]]
     pending = {r["lot_id"]: r for r in d.execute("SELECT lot_id, email, sent_at FROM invites WHERE project_id = ? AND lot_id IS NOT NULL "
                                                    "AND accepted_at IS NULL AND revoked = 0", (project_id,))}
     total = sum(l["amount"] for l in lots)

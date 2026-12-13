@@ -41,7 +41,7 @@ def post(c, url, data, page="/", files=False, follow=True):
 
 
 def html(r):
-    return H.unescape(r.get_data(as_text=True))
+    return H.unescape(r.get_data(as_text=True)).replace("\u00a0", " ")   # espaces insécables d'affichage
 
 
 db = A.connect()

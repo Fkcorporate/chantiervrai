@@ -265,7 +265,7 @@ def quality_inbox(cards):
     out = []
     for c in cards or []:
         p = c[0] if isinstance(c, (tuple, list)) else c
-        for q in quality_todo(db, p, me):
+        for q in M.quality_todo(db, p, me):     # béton, réception, qualité, et ce qu'ajoutent les autres modules
             out.append(dict(q, project=p["name"]))
     return out
 

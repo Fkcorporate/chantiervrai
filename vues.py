@@ -384,6 +384,77 @@ def precise_ctx(project_id):
 
 
 # --------------------------------------------------------------------------
+# Carte du terrain : toutes les images datées au même endroit (drone, 30 cm, Google, Esri et son historique)
+# --------------------------------------------------------------------------
+ESRI_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+GOOGLE_TILES = "https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=%s&key=%s"
+_google = {"session": None, "expiry": 0, "failed_at": 0}
+
+
+def google_key():
+    """Clé Google Map Tiles (API « Map Tiles » seule, restreinte au domaine du site). Vide : fond Esri."""
+    return M.env("GOOGLE_MAPS_TILES_KEY")
+
+
+def google_session():
+    """Jeton de session des tuiles satellite Google (valable environ deux semaines), gardé en mémoire.
+    Retourne None sans clé ou si Google ne répond pas (le fond Esri prend le relais, réessai après 10 min)."""
+    key = google_key()
+    if not key:
+        return None
+    t = datetime.now(timezone.utc).timestamp()
+    if _google["session"] and t < _google["expiry"] - 3600:
+        return _google["session"]
+    if t - _google["failed_at"] < 600:
+        return None
+    from services import http_json
+    try:
+        code, body = http_json("https://tile.googleapis.com/v1/createSession?key=" + key,
+                               {"mapType": "satellite", "language": "fr-FR", "region": "CI"}, timeout=6)
+    except Exception:
+        code, body = 0, None
+    if code == 200 and isinstance(body, dict) and body.get("session"):
+        _google.update(session=body["session"], expiry=float(body.get("expiry") or t + 86400), failed_at=0)
+        return body["session"]
+    _google["failed_at"] = t
+    return None
+
+
+def satview_ctx(p):
+    """Tout ce que montre la carte du terrain. Les images posées à leur place, chacune avec sa date :
+    vues de drone calculées, images 30 cm livrées, fond Google (si configuré) et fond Esri.
+    L'historique Esri (Wayback) et la date de prise de vue d'Esri sont cherchés par le navigateur."""
+    db = M.get_db()
+    out = []
+    for o in db.execute("SELECT id, note, created_at, south, west, north, east FROM media3d WHERE project_id = ? AND "
+                        "kind = 'orthophoto' AND north IS NOT NULL ORDER BY id DESC LIMIT 12", (p["id"],)):
+        out.append({"id": f"drone{o['id']}", "kind": "image", "group": "drone", "date": o["created_at"][:10],
+                    "url": url_for("media3d_file", media_id=o["id"]), "bounds": [[o["south"], o["west"]], [o["north"], o["east"]]],
+                    "note": o["note"] or ""})
+    for o in db.execute("SELECT o.provider, o.sat_image_id, v.acquired_on, v.south, v.west, v.north, v.east FROM imagery_orders o "
+                        "JOIN vhr_images v ON v.id = o.vhr_id WHERE o.project_id = ? AND o.status = 'livree' AND "
+                        "o.sat_image_id IS NOT NULL ORDER BY v.acquired_on DESC", (p["id"],)):
+        # Même découpe qu'à la livraison : un carré autour du chantier, limité à l'image du quartier
+        half = max(VHR_CROP_M, (p["radius"] or 100) * 1.6)
+        dlat = half / PHOTO.M_PER_DEG_LAT
+        dlng = half / (111320 * math.cos(math.radians(p["lat"])))
+        s_, w_ = max(o["south"], p["lat"] - dlat), max(o["west"], p["lng"] - dlng)
+        n_, e_ = min(o["north"], p["lat"] + dlat), min(o["east"], p["lng"] + dlng)
+        if n_ > s_ and e_ > w_:
+            out.append({"id": f"thr{o['sat_image_id']}", "kind": "image", "group": "thr", "date": o["acquired_on"][:10],
+                        "url": url_for("satellite_image", sat_id=o["sat_image_id"]), "bounds": [[s_, w_], [n_, e_]],
+                        "note": M.IMAGERY_PROVIDERS.get(o["provider"], o["provider"])})
+    session = google_session()
+    if session:
+        out.append({"id": "google", "kind": "tiles", "group": "google", "date": None, "maxNative": 21,
+                    "url": GOOGLE_TILES % (session, google_key()), "session": session, "key": google_key()})
+    out.append({"id": "esri", "kind": "tiles", "group": "esri", "date": None, "maxNative": 19, "url": ESRI_TILES})
+    parcel = (M.GEO.parse(p["parcel"]) if p["parcel"] else None) or []
+    return {"sources": out, "parcel": [list(x) for x in parcel], "site": [p["lat"], p["lng"]], "radius": p["radius"] or 100,
+            "google": bool(session)}
+
+
+# --------------------------------------------------------------------------
 # 3. Satellite 30 cm partage par quartier
 # --------------------------------------------------------------------------
 def meters(a_lat, a_lng, b_lat, b_lng):
@@ -523,4 +594,4 @@ def init(module):
     app.add_url_rule("/chantiers/<int:project_id>/carte-3d", "launch_photogrammetry", lr(launch_page), methods=["POST"])
     app.add_url_rule("/chantiers/<int:project_id>/scan-3d", "scan_page", lr(scan_page), methods=["GET", "POST"])
     app.add_url_rule("/admin/images-thr/quartiers", "admin_zones", ar(admin_zones, perm="imagery"), methods=["GET", "POST"])
-    app.jinja_env.globals.update(precise_ctx=precise_ctx, JOB_STATUS=JOB_STATUS, JOB_KINDS=JOB_KINDS)
+    app.jinja_env.globals.update(precise_ctx=precise_ctx, satview_ctx=satview_ctx, JOB_STATUS=JOB_STATUS, JOB_KINDS=JOB_KINDS)

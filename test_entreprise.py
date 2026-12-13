@@ -396,4 +396,56 @@ pro = A.app.test_client()
 register(pro, "bet@etudes.ci", "pro", "Bureau d'études", profession="ingenieur")
 check('href="/entreprise"' in pro.get("/").get_data(as_text=True), "un professionnel du BTP le voit d'office")
 
+# --------------------------------------------------------------------------
+print("Promoteur : situations de travaux des sous-traitants")
+import io as _io
+dbx = A.connect()
+sub_id = row("SELECT id FROM users WHERE email = 'elec@plus.ci'")["id"]
+dbx.execute("UPDATE projects SET retention_pct = 5 WHERE id = ?", (p1,))
+plo = dbx.execute("INSERT INTO lots (project_id, name, company, amount, paid, progress, status, user_id, created_at) VALUES "
+                  "(?,?,?,?,?,?,?,?,?)", (p1, "Plomberie", "Elec Plus SARL", 10_000_000, 0, 0, "prevu", sub_id, A.now_iso())).lastrowid
+dbx.commit()
+lp = f"/chantiers/{p1}/lots"
+sit_url = f"/chantiers/{p1}/lots/situations"
+post(own, lp, dict(action="create", name="Gros œuvre", company="BTP Akwaba", amount="90000000", progress="10", status="en_cours"))
+check("BTP Akwaba" in own.get(lp).get_data(as_text=True) and "BTP Akwaba" not in sub.get(lp).get_data(as_text=True),
+      "le sous-traitant ne voit que ses lots, pas les marchés des autres entreprises")
+h = sub.get(lp).get_data(as_text=True)
+check("Déposer une situation" in h, "le sous-traitant peut déposer sa situation sur son lot")
+r = post(sub, sit_url, dict(lot_id=str(plo), action="soumettre", progress="40", amount="4 200 000", period="2026-11",
+                            file=(_io.BytesIO(b"%PDF-1.4 facture"), "facture.pdf")), lp)
+st = row("SELECT * FROM lot_situations WHERE lot_id = ?", plo)
+check(st and st["amount_computed"] == 4_000_000 and st["retention"] == 200_000 and st["amount_due"] == 3_800_000,
+      "montant recalculé par ChantierVrai : 40 % de 10 M = 4 M, moins 5 % de retenue = 3,8 M")
+flags_txt = " ".join(A.I18N.render(x) for x in (st["flags"] or "").split("\n"))
+check("supérieur au calcul" in flags_txt and st["doc_id"],
+      "facture de 4,2 M signalée : au-dessus du calcul ; facture jointe")
+check(post(sub, sit_url, dict(lot_id=str(plo), situation_id=str(st["id"]), action="valider"), lp).status_code == 403,
+      "le sous-traitant ne valide pas sa propre situation")
+h = own.get(f"/chantiers/{p1}?onglet=valider").get_data(as_text=True)
+check("Situation à contrôler : Plomberie" in h, "la situation arrive dans « À valider » du maître d'ouvrage")
+check("À contrôler sur vos chantiers" in own.get("/entreprise").get_data(as_text=True)
+      and "Situation à contrôler : Plomberie" in own.get("/entreprise").get_data(as_text=True).replace("\u00a0", " "),
+      "et sur la page de l'entreprise, tous chantiers confondus")
+r = post(cond, sit_url, dict(lot_id=str(plo), situation_id=str(st["id"]), action="valider", progress_validated="30"), lp)
+check("Expliquez pourquoi" in r.get_data(as_text=True), "baisser l'avancement demande une explication")
+post(cond, sit_url, dict(lot_id=str(plo), situation_id=str(st["id"]), action="valider", progress_validated="30",
+                         note="Cuisine et salle de bain pas encore raccordées"), lp)
+st = row("SELECT * FROM lot_situations WHERE id = ?", st["id"])
+lt = row("SELECT * FROM lots WHERE id = ?", plo)
+check(st["status"] == "validee" and st["amount_due"] == 2_850_000 and lt["progress"] == 30,
+      "validée à 30 % : 2 850 000 FCFA à payer, le lot passe à 30 %")
+post(cond, sit_url, dict(lot_id=str(plo), situation_id=str(st["id"]), action="payer", pay_ref="VIR-123"), lp)
+check(row("SELECT paid FROM lots WHERE id = ?", plo)["paid"] == 2_850_000, "payée : le réglé du lot est mis à jour")
+csv_txt = own.get(f"/chantiers/{p1}/export-comptable.csv").get_data(as_text=True)
+check("Situation n° 1 · Plomberie" in csv_txt and "-2850000" in csv_txt and "VIR-123" in csv_txt, "la situation part dans l'export comptable")
+post(sub, sit_url, dict(lot_id=str(plo), action="soumettre", progress="90"), lp)
+s2 = row("SELECT * FROM lot_situations WHERE lot_id = ? AND number = 2", plo)
+check(s2["amount_computed"] == 6_000_000 and "Bond de 60 points" in " ".join(A.I18N.render(x) for x in (s2["flags"] or "").split("\n")),
+      "situation n° 2 : seul le nouveau travail est compté (90 % − 30 %), et le bond de 60 points est signalé")
+post(own, sit_url, dict(lot_id=str(plo), situation_id=str(s2["id"]), action="refuser", note="Visite de contrôle d'abord"), lp)
+check(row("SELECT status FROM lot_situations WHERE id = ?", s2["id"])["status"] == "refusee"
+      and row("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND title LIKE ?", sub_id, "%Situation refusée%")["n"] >= 1,
+      "refusée avec motif ; le sous-traitant est prévenu")
+
 print(f"\n{ok} vérifications réussies")

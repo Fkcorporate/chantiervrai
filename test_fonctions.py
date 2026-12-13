@@ -110,7 +110,7 @@ check("Preuves photo et vidéo" in vis and "Plan de financement" in vis and "Sto
 off = hp.split("px-hidden")[1]
 check("Stock du chantier" in off and "Éteinte" in off and "Les rallumer" in off and 'data-px-grp hidden' not in hp,
       "les fonctions éteintes restent affichées en bas de Plus, utilisables, avec « Les rallumer »")
-app_sec = hp.split("L&#39;application")[1]
+app_sec = hp.split('id="px-app"')[1]
 check(all(x in app_sec for x in ("Tous mes chantiers", "Carte", "Terrains", "Assistant", "Académie", "Mon compte", "Aide")),
       "menu de l'application dans Plus : chantiers, carte, terrains, assistant, académie, compte, aide")
 check(own.get(P + "/stock").status_code == 200, "une fonction éteinte s'ouvre quand même")
@@ -149,9 +149,11 @@ s.execute("UPDATE users SET role = 'proprio', profession = NULL WHERE email = ?"
 
 print("Vues : carte satellite nette")
 h = web(AMI).get(P + "?onglet=vues").get_data(as_text=True)
-check('id="sat-map"' in h and "World_Imagery" in h and h.index("Suivi mois par mois") < h.index('id="sat-map"'),
-      "le suivi mois par mois d'abord, la carte Esri (pour situer le terrain) en dessous")
-check("Parcelle" in h and "photos vérifiées" in h and "pas du jour" in h, "légende : parcelle, photos vérifiées, date de l'image expliquée")
+check('id="sat-map"' in h and "World_Imagery" in h and h.index('id="sat-map"') < h.index("Suivi mois par mois"),
+      "la carte du terrain en tête, le suivi mois par mois en dessous")
+check("Parcelle" in h and "photos vérifiées" in h and "pas du jour" in h and "date de prise de vue" in h,
+      "légende : parcelle, photos vérifiées, chaque image datée")
+check("data-sv-compare" in h and "Comparer avant / après" in h and "satview.js" in h, "curseur avant / après sur la carte")
 
 print("Anglais")
 s.execute("UPDATE users SET lang = 'en' WHERE email = ?", (AMI,)); s.commit()

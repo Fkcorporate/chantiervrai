@@ -200,8 +200,12 @@ check(job["status"] == "simulation" and job["n_images"] == 6 and job["ortho_id"]
 ortho = A.connect().execute("SELECT * FROM media3d WHERE id = ?", (job["ortho_id"],)).fetchone()
 check(ortho["north"] > ortho["south"] and ortho["south"] <= SITE[0] <= ortho["north"], "aperçu posé sur la carte à sa place")
 page = own.get(f"/chantiers/{pid}?onglet=vues").get_data(as_text=True)
-check('id="ortho-map"' in page and "imageOverlay" in page and "Aperçu assemblé" in page,
-      "le propriétaire voit l'aperçu sur la carte, marqué comme assemblé")
+cfg = json.loads(page.split('id="satview-cfg">')[1].split("</script>")[0])
+dr = [x for x in cfg["sources"] if x["group"] == "drone"]
+check(dr and dr[0]["date"] == ortho["created_at"][:10] and dr[0]["bounds"][1][0] == ortho["north"] and "Aperçu assemblé" in dr[0]["note"],
+      "le propriétaire voit l'aperçu sur la carte du terrain, daté, à sa place, marqué comme assemblé")
+check(cfg["sources"][-1]["id"] == "esri" and not any(x["group"] == "google" for x in cfg["sources"]),
+      "sans clé Google : fond Esri seul")
 check("non configuré" not in page and "ANTHROPIC_API_KEY" not in page,
       "aucun message technique (moteur, clé) montré au client")
 

@@ -111,6 +111,15 @@ La fraude la plus courante, ce sont les matériaux surfacturés ou jamais livré
 - **Carte et 3D calculées** : à la fin d'un passage de drone (5 photos avec GPS au moins), les photos partent vers un moteur de photogrammétrie qui parle l'API NodeODM (`services/photogrammetry.py`). Il renvoie une **orthophoto** à quelques centimètres par pixel, posée à sa place sur la carte des vues (transparence réglable), et un **modèle 3D** (GLB) affiché dans le navigateur. Les photos de drone sont gardées telles qu'envoyées (GPS dans l'EXIF) pour ce calcul. Suivi en arrière-plan, repris par la tâche `relancer` si le serveur redémarre ou si le moteur est occupé. Le propriétaire et le chef peuvent relancer un calcul depuis les vues.
 - **Scan 3D au sol** (`/chantiers/<id>/scan-3d`) : une vidéo de 1 à 3 minutes ou au moins 15 photos prises en faisant le tour du chantier donnent un modèle 3D dans lequel on se déplace. La position du téléphone doit être sur le terrain ; la vidéo est découpée en images (OpenCV).
 - **Moteur** : NodeODM ou NodeODX installé sur un serveur (logiciel libre, `docker run -p 3000:3000 opendronemap/nodeodm`), à pointer avec `PHOTOGRAMMETRY_URL`. Les orthophotos sont lues dans leurs balises GeoTIFF (UTM converti sans dépendance). Sans moteur : aperçu simulé, signalé comme tel.
+
+### Carte du terrain (onglet Vues, `_satview.html`, `static/satview.js`)
+
+Une seule carte en tête de l'onglet Vues, cadrée sur la parcelle dessinée (le reste est assombri) :
+
+- **Toutes les images à leur place, chacune datée** : vues de drone calculées, images 30 cm livrées, fond Google (si `GOOGLE_MAPS_TILES_KEY`), fond Esri. La date s'affiche sur l'image ; pour Esri, la date de prise de vue est demandée au service de métadonnées d'Esri ; Google ne la donne pas et l'écran le dit.
+- **Historique Esri (Wayback)** : les anciennes images du terrain qui diffèrent vraiment (bibliothèque `@esri/wayback-core`, chargée par le navigateur), utiles pour prouver l'état de la parcelle avant le chantier.
+- **Avant / après** : un curseur à glisser sur la carte entre deux images au choix (drone contre satellite, deux passages de drone, 2017 contre aujourd'hui).
+- Sans réseau vers Esri ou Google, la carte reste utilisable avec ce qui répond ; rien ne bloque la page.
 - **Satellite 30 cm partagé par quartier** (Admin → Images satellite → « Regrouper par quartier ») : les demandes d'images des chantiers à moins de 1,1 km l'un de l'autre sont regroupées en une zone de 5 km² (minimum de commande Pléiades Neo), avec le coût estimé et la part de chacun. L'équipe commande l'image chez le fournisseur et dépose le GeoTIFF : chaque chantier couvert qui l'a demandée reçoit son morceau, recadré sur lui, dans la comparaison mois par mois, et le coût réel est réparti entre eux.
 
 ### Béton, réception et garanties (module `qualite.py`, page `/chantiers/<id>/beton-reception`)
@@ -123,6 +132,12 @@ La fraude la plus courante, ce sont les matériaux surfacturés ou jamais livré
 - **Feu vert à distance guidé** : sans contrôleur, le propriétaire coche les 4 points vus sur les photos (cales, espacements, barres propres et attachées, coffrage) avant de pouvoir valider ; sinon il fait reprendre.
 - **Réception à la fin seulement** : le bouton n'apparaît qu'à la dernière étape (refusée côté serveur avant), avec une confirmation.
 - **Retenue de garantie et pénalités de retard** : une part de chaque paiement d'étape est retenue (5 % conseillés), et une pénalité par jour de retard (‰ du marché, plafonnée) est déduite après la fin du contrat, repoussée des délais acceptés dans les avenants. Le bon à payer, le séquestre et le décompte portent le montant net. La retenue est rendue à la levée des réserves (ou un an après la réception), moins les pénalités non encore déduites.
+
+### Promoteurs : situations de travaux des sous-traitants (module `promoteur.py`)
+- Chaque lot reçoit ses situations mensuelles : le sous-traitant (ou le conducteur pour lui) dépose l'avancement cumulé, le montant de sa facture et la facture. ChantierVrai recalcule le montant dû (avancement × montant du lot − déjà validé − retenue de garantie) et signale : montant facturé au-dessus du calcul, bond d'avancement, aucune photo vérifiée depuis la situation précédente, lot fini à prévoir en réception.
+- La direction, le maître d'ouvrage ou le conducteur valide (en baissant l'avancement avec une explication), refuse avec un motif, puis marque payé : avancement et réglé du lot mis à jour, ligne « sous-traitance » dans l'export comptable.
+- Les situations à contrôler arrivent dans « À valider », sur l'accueil (avec une carte « Votre entreprise ») et sur la page de l'entreprise, tous chantiers confondus. Un sous-traitant ne voit que ses lots.
+- Démonstration : `promoteur@demo.chantiervrai.ci` (Les Résidences du Golfe, deux programmes) et `soustraitant@demo.chantiervrai.ci`.
 
 ### L'IA au service du chantier (modules `ia_chantier.py`, `services/coach.py`)
 - **Plan de chantier proposé** (création d'un chantier, « Proposer mon plan de chantier ») : à partir du type, des niveaux, de la surface, du budget, de la date de début, de la finition et des options (clôture, fosse, forage), l'appli propose les étapes, leur montant et leur durée, ce qui sera vérifié avant chaque paiement, et des alertes (budget bas pour la surface, coulages en saison des pluies avec délai allongé, avance limitée). Le socle est fait de règles ; avec `ANTHROPIC_API_KEY`, l'IA ajuste d'après la description libre (piscine, terrasse…), et ses ajouts sont marqués. Tout reste modifiable.
@@ -268,6 +283,26 @@ La facturation s'applique en production ; en test, elle s'active avec `BILLING_E
 ### Application mobile : paiements
 Écran **Paiements** : le chef, le fournisseur ou l'inspecteur confirme ou conteste un paiement reçu ; le propriétaire voit ses bons à payer et déclare un paiement (référence de la transaction ; la photo du reçu se joint sur le site). Les notifications de paiement ouvrent directement cet écran. API : `GET /api/v1/paiements`, `GET|POST /api/v1/paiements/<objet>/<id>`, `POST /api/v1/paiements/recus/<id>`.
 
+### Promotion immobilière (module promotion.py)
+
+Pour les promoteurs, activé par l'entreprise (page Entreprise → « Promotion immobilière ») ; invisible pour tous les autres.
+
+- **Logements** (programme → Plus → Logements) : grille par bâtiment, ajout en série (C01 à C12), statut disponible / réservé / vendu / livré, acquéreur, pourcentage payé, retards et réserves visibles d'un coup d'œil. Fiche logement : vente ou réservation, invitation de l'acquéreur (e-mail ou lien WhatsApp), appels de fonds, réserves, remise des clés.
+- **Ventes et appels de fonds** : échéancier type du programme (réservation 20 %, fondations 15 %, gros œuvre 25 %, hors d'eau 20 %, achèvement 15 %, clés 5 % par défaut, accroché aux étapes, modifiable tant qu'aucun appel n'est parti). Quand une étape est validée sur preuves, l'appel part tout seul à chaque acquéreur (délai 15 jours). L'acquéreur déclare son paiement avec la référence, le promoteur confirme ou signale « non reçu » avec un motif ; retards, relances, export comptable (journal « ventes »), chiffres sur la page Entreprise.
+- **Espace acquéreur** (`/mon-logement`) : compte créé depuis l'invitation ; l'acheteur ne voit que son logement — avancement prouvé, étapes, photos vérifiées du programme, ses paiements, ses réserves. Ni le chantier, ni les autres acquéreurs, ni les sous-traitants. Menu réduit : Mon logement, Aide.
+
+### Avance de démarrage par étape (module avance.py)
+
+Sur le terrain, le chef a besoin d'argent avant de commencer une étape (matériaux, ouvriers payés à la semaine). L'avance est encadrée :
+
+- **Réglage par chantier** : 30 % de chaque étape par défaut, de 0 à 50 % (Étapes → Paiement et planning). 0 : pas d'avance.
+- **Demande** : le chef la demande quand l'étape est en cours, en disant à quoi elle servira. Pas de nouvelle avance tant que la précédente n'est pas justifiée, ni si l'étape d'avant n'est pas validée.
+- **Décision** : le propriétaire paie lui-même et confirme (référence Mobile Money), ou refuse avec un motif. La demande arrive dans « À valider ».
+- **Justificatifs** : factures et photos de livraison (obligatoires pour les matériaux), ouvriers payés (photo de la liste facultative). Avance close quand tout est justifié ; le propriétaire peut aussi l'accepter telle quelle.
+- **Déduction** : l'avance est retirée du paiement de l'étape (bon à payer, séquestre, paiement simple) et l'écran de décision le montre.
+- **Alerte** : avance versée depuis 7 jours sans aucune photo vérifiée de l'étape.
+- **Comptabilité** : l'avance et sa reprise apparaissent dans l'export comptable ; l'argent versé du chantier compte les avances.
+
 ### Paiements : ChantierVrai ne touche pas l'argent (paiement suivi)
 Par défaut, **le séquestre est désactivé** : la plateforme ne détient aucun fonds, donc aucun agrément de paiement n'est nécessaire. Les chantiers utilisent le **paiement suivi** :
 
@@ -348,6 +383,7 @@ Le schéma est créé automatiquement. Les sauvegardes utilisent alors `pg_dump`
 | Notifications sur le téléphone (Expo) | actives par défaut ; `EXPO_PUSH=0` pour couper, `EXPO_ACCESS_TOKEN` si besoin | |
 | Attestation Android (Play Integrity) | `PLAY_INTEGRITY_PACKAGE`, `PLAY_INTEGRITY_SERVICE_ACCOUNT` | preuves marquées « non vérifiée » |
 | Carte et 3D calculées, scan 3D au sol (photogrammétrie) | `PHOTOGRAMMETRY_URL` (nœud NodeODM ou NodeODX, ClusterODM, ou service compatible), `PHOTOGRAMMETRY_TOKEN` si le nœud en demande un | aperçu simulé (photos posées à leur position GPS), sans modèle 3D |
+| Fond satellite Google sur la carte du terrain | `GOOGLE_MAPS_TILES_KEY` : clé Google Cloud avec la seule API « Map Tiles » activée, restreinte au domaine du site (référents HTTP), car elle apparaît dans l'adresse des tuiles. Payant au nombre de tuiles affichées. | fond Esri, avec sa date de prise de vue et son historique |
 | Attestation iPhone (App Attest) | `APP_ATTEST_APP_ID` (identifiant d'équipe Apple + `.ci.chantiervrai.app`), fichier `services/certs/Apple_App_Attestation_Root_CA.pem` (ou `APP_ATTEST_ROOT_CA`), `APP_ATTEST_DEV=1` pour les versions de test | preuves marquées « non vérifiée » |
 | Version minimale de l'application mobile | `MIN_APP_VERSION` | 1.0.0 |
 | Commission sur l'achat direct des matériaux (en %) | `COMMISSION_MATERIAUX` | 3 |
