@@ -1,5 +1,5 @@
 {
- "debut": "2026-12-09T23:50:45",
+ "debut": "2026-12-13T13:20:52",
  "controles": [
   {
    "section": "Scénario réel",
@@ -22,6 +22,12 @@
   {
    "section": "Scénario réel",
    "controle": "Propriétaire : inscription dans le navigateur",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "section": "Scénario réel",
+   "controle": "Propriétaire : visite d'accueil au premier lancement",
    "ok": true,
    "detail": ""
   },
@@ -347,7 +353,7 @@
    "signalees": 3,
    "acceptees": 0,
    "taux_bon": 100,
-   "motif_exemple": "Image quasi identique à la preuve du 09/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 13/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'écran plein cadre d'une preuve",
@@ -357,7 +363,7 @@
    "signalees": 10,
    "acceptees": 0,
    "taux_bon": 100,
-   "motif_exemple": "Image quasi identique à la preuve du 09/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 13/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'écran avec le bord de l'écran visible",
@@ -367,7 +373,7 @@
    "signalees": 4,
    "acceptees": 1,
    "taux_bon": 90,
-   "motif_exemple": "Image quasi identique à la preuve du 09/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 13/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Recadrage d'une preuve avec la lumière modifiée (ancien « même endroit »)",
@@ -397,7 +403,7 @@
    "signalees": 15,
    "acceptees": 4,
    "taux_bon": 80,
-   "motif_exemple": "Image quasi identique à la preuve du 09/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 13/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'un autre chantier prise sur le terrain (sans IA)",
@@ -415,96 +421,96 @@
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 44,
-   "p95_ms": 56,
+   "mediane_ms": 50,
+   "p95_ms": 79,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 53,
-   "p95_ms": 68,
+   "mediane_ms": 50,
+   "p95_ms": 62,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 59,
-   "p95_ms": 77,
+   "mediane_ms": 57,
+   "p95_ms": 76,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 40,
-   "p95_ms": 53,
+   "mediane_ms": 42,
+   "p95_ms": 56,
    "erreurs": 0
   },
   {
    "page": "API : chantier du chef (application)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 27,
-   "p95_ms": 45,
+   "mediane_ms": 22,
+   "p95_ms": 38,
    "erreurs": 0
   },
   {
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 266,
-   "p95_ms": 456,
+   "mediane_ms": 290,
+   "p95_ms": 531,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 265,
-   "p95_ms": 505,
+   "mediane_ms": 299,
+   "p95_ms": 527,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 287,
-   "p95_ms": 582,
+   "mediane_ms": 290,
+   "p95_ms": 533,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 215,
-   "p95_ms": 328,
+   "mediane_ms": 177,
+   "p95_ms": 325,
    "erreurs": 0
   },
   {
    "page": "API : chantier du chef (application)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 94,
-   "p95_ms": 270,
+   "mediane_ms": 83,
+   "p95_ms": 385,
    "erreurs": 0
   },
   {
    "page": "Tâche quotidienne (120 chantiers)",
    "utilisateurs_simultanes": 1,
    "requetes": 1,
-   "mediane_ms": 1285,
-   "p95_ms": 1285,
+   "mediane_ms": 1376,
+   "p95_ms": 1376,
    "erreurs": 0
   }
  ],
  "parcours": [
   {
    "parcours": "Inscription du propriétaire et création du chantier (navigateur)",
-   "secondes": 4.1,
-   "clics": 10,
+   "secondes": 5.7,
+   "clics": 14,
    "champs_saisis": 7
   },
   {
@@ -527,5 +533,5 @@
   "etapes": 728
  },
  "erreurs_serveur": [],
- "fin": "2026-12-09T23:57:07"
+ "fin": "2026-12-13T13:27:17"
 }
