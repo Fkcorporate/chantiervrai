@@ -437,6 +437,17 @@ document.addEventListener('click', function (e) {
     });
     box.querySelectorAll('[data-px-fold]').forEach(function (d) { if (words.length) { if (!d.open) { d.open = true; d.dataset.auto = '1'; } } else if (d.dataset.auto) { d.open = false; delete d.dataset.auto; } });
     empty.hidden = !words.length || shown > 0;
+    box.classList.toggle('px-searching', words.length > 0);
+  });
+  /* « Voir les N autres » : déplie la famille */
+  box.querySelectorAll('[data-px-more]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var g = b.closest('[data-px-grp]'), open = !g.classList.contains('px-open');
+      g.classList.toggle('px-open', open); b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!b.dataset.more) b.dataset.more = b.firstChild.textContent;
+      b.firstChild.textContent = open ? (b.dataset.less || '') : b.dataset.more;
+    });
+    b.dataset.less = box.dataset.less || '';
   });
 })();
 

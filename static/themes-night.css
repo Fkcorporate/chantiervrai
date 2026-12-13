@@ -397,3 +397,63 @@ body.theme-nuit .q-review{background:#14202E;color:#A4C6F4}
 body.theme-nuit .q-review.warn{background:#251F14;color:#E3C48E}
 body.theme-nuit .verdict-why.vl-info{background:#14202E;color:#A4C6F4}
 body.theme-nuit .verdict-why.vl-ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .lot-sit{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .sit{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sit-soumise{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .org-home em{color:#74DBA8}
+body.theme-nuit .px-chips a{background:#101B16;color:#ECE8DD}
+body.theme-nuit .px-app{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sv-divider::before{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sv-handle{background:#101B16;color:#74DBA8}
+body.theme-nuit .sv-pick{color:#74DBA8}
+body.theme-nuit .sv-cmp{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .q-todo-go{background:#11271C;color:#ECE8DD}
+body.theme-nuit .q-todo-item.urgent .q-todo-go{background:#2A1912;color:#F3A188}
+body.theme-nuit .sv-tools .sat-btn{background:#101B16;color:#74DBA8}
+body.theme-nuit .pv-toggle small{color:#93A69D}
+body.theme-nuit .pv-sw{background:#101B16;color:#ECE8DD}
+body.theme-nuit .pv-sw::after{background:#101B16;color:#ECE8DD}
+body.theme-nuit .adv-lines li{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .adv-set{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit a.card.adv-cta{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .adv-cta small{color:#93A69D}
+body.theme-nuit .adv-cta-ic{background:#11271C;color:#74DBA8}
+body.theme-nuit .adv-cta.warn{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .adv-cta.warn .adv-cta-ic{background:#2A1912;color:#F3A188}
+body.theme-nuit .adv-cta.wait .adv-cta-ic{background:#101B16;color:#93A69D}
+body.theme-nuit dialog.tour{background:#101B16;color:#ECE8DD}
+body.theme-nuit .tour-step{color:#74DBA8}
+body.theme-nuit .tour-slide p:last-child{color:#74DBA8}
+body.theme-nuit .tour-dots i{background:#101B16;color:#ECE8DD}
+body.theme-nuit .tour-skip{color:#74DBA8}
+body.theme-nuit .np-reco-list li span{background:#11271C;color:#74DBA8}
+body.theme-nuit dialog.tour{color:#74DBA8}
+body.theme-nuit dialog.tour .tour-slide h2{color:#74DBA8}
+body.theme-nuit .pr-kpis .card b small{color:#93A69D}
+body.theme-nuit .card.pr-late.on{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .card.pr-late.on b{color:#F3A188}
+body.theme-nuit .pr-legend{color:#93A69D}
+body.theme-nuit .pr-unit{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .pr-kind{color:#93A69D}
+body.theme-nuit .pr-pay{color:#93A69D}
+body.theme-nuit .pr-flag{background:#251F14;color:#E3C48E}
+body.theme-nuit .pr-flag.late{background:#2A1912;color:#F3A188}
+body.theme-nuit .pr-disponible{background:#101B16;color:#ECE8DD}
+body.theme-nuit .pr-reserve{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .pr-vendu{background:#11271C;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .pr-dot.pr-reserve{background:#251F14;color:#ECE8DD}
+body.theme-nuit .pr-dot.pr-vendu{background:#11271C;color:#ECE8DD}
+body.theme-nuit .pr-ok{color:#74DBA8}
+body.theme-nuit .pr-call{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .pr-call.late .pr-call-t b{color:#F3A188}
+body.theme-nuit .pr-res li{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .pr-calm span{background:#11271C;color:#74DBA8}
+body.theme-nuit .pr-sched-h{color:#93A69D}
+body.theme-nuit a.card.by-due{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit a.card.by-due.late{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .by-due small{color:#93A69D}
+body.theme-nuit .by-due-ic{background:#251F14;color:#E3C48E}
+body.theme-nuit .by-steps small{color:#93A69D}
+body.theme-nuit .by-dot{background:#101B16;color:#93A69D}
+body.theme-nuit .by-steps li:not(:last-child)::before{background:#101B16;color:#ECE8DD}
+body.theme-nuit .by-steps li.done:not(:last-child)::before{background:#11271C;color:#ECE8DD}
