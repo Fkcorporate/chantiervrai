@@ -14,7 +14,8 @@
 <span class="dec-amount"><b>{{ fcfa(st.amount) }}</b><small>FCFA</small></span>
 {% if payee %}<span class="dec-to">{{ _("à") }} {{ payee.name }}{% if payee.phone %} · {{ payee.phone }}{% endif %}</span>{% endif %}
 </div>
-{% if q.retention or q.penalty %}<div class="dec-net"><span>{{ _("Retenue de garantie") }} <b>− {{ fcfa(q.retention) }}</b></span>{% if q.penalty %}<span>{{ _("Pénalités de retard") }} <b>− {{ fcfa(q.penalty) }}</b></span>{% endif %}<span>{{ _("Versé maintenant") }} <b>{{ fcfa(q.net) }} FCFA</b></span></div>{% endif %}
+{% set adv = step_advance(st) %}
+{% if q.retention or q.penalty or adv %}<div class="dec-net">{% if q.retention %}<span>{{ _("Gardé jusqu'à la fin") if ui_frame() == 'standard' else _("Retenue de garantie") }} <b>− {{ fcfa(q.retention) }}</b></span>{% endif %}{% if q.penalty %}<span>{{ _("Pénalités de retard") }} <b>− {{ fcfa(q.penalty) }}</b></span>{% endif %}{% if adv %}<span>{{ _("Avance déjà versée") }} <b>− {{ fcfa(adv) }}</b></span>{% endif %}<span>{{ _("Versé maintenant") }} <b>{{ fcfa([q.net - adv, 0]|max) }} FCFA</b></span></div>{% endif %}
 {% if q.gate %}{% for gmsg in q.gate %}<p class="verdict-why vl-refus">{{ gmsg }}</p>{% endfor %}{% endif %}
 {% if step_proofs %}<div class="dec-shots">{% for pr in step_proofs %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('proof_thumb', proof_id=pr.id) }}" alt="{{ _("Preuve vérifiée de l'étape") }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
 {% if finance %}
@@ -22,6 +23,9 @@
 {% if me.id in finance %}<span class="muted">{{ _("Vous êtes responsable financier : vous payez après l'approbation du maître d'ouvrage.") }}</span>
 {% else %}<span class="muted">{{ _("Vous approuvez en tant que maître d'ouvrage ; le responsable financier paiera ensuite.") }}</span>{% endif %}
 {% endif %}
+{# Avant de glisser : l'état des vérifications d'un coup d'œil, sans avoir à descendre #}
+{% set vwarn = verification|selectattr(1, 'ne', 'ok')|list %}
+{% if verification %}<a class="dec-verif{% if vwarn %} warn{% endif %}" href="#verif"><span class="dv-dot" aria-hidden="true">{{ '!' if vwarn else '✓' }}</span><span>{% if vwarn %}{{ _("%(n)s point(s) à regarder avant de valider", n=vwarn|length) }}<small>{{ vwarn|map(attribute=0)|join(' · ') }}</small>{% else %}{{ _("Les %(n)s vérifications sont au vert", n=verification|length) }}{% endif %}</span><em aria-hidden="true">↓</em></a>{% endif %}
 {% if p.pay_mode == 'manuel' and (not finance or me.id in finance) %}<label>{{ _("Référence du paiement Mobile Money (facultatif)") }}<input name="pay_ref"></label>{% endif %}
 <button class="btn" data-slide="{{ _("Glisser pour payer") if not (finance and me.id not in finance) and not s.suivi else _("Glisser pour valider") }} {{ compact(st.amount) }}"{% if missing or mine or q.gate %} disabled{% endif %}>{% if finance and me.id not in finance %}{{ _("Approuver l'étape") }}{% elif s.sequestre %}{{ _("Valider et verser") }} {{ fcfa(st.amount) }} FCFA{% elif s.suivi %}{{ _("Valider l'étape et émettre le bon à payer") }}{% else %}{{ _("Valider l'étape et confirmer le paiement") }}{% endif %}</button>
 {% if mine %}<span class="muted">{{ _("Vous avez déjà approuvé cette étape.") }}</span>{% elif missing %}<span class="muted">{{ missing|length }} {{ pl(missing|length, "contrôle(s) obligatoire(s) à faire avant de payer.") }} <a href="#controles">{{ _("Voir les contrôles") }}</a></span>{% endif %}
@@ -32,7 +36,7 @@
 <button class="btn ghost" type="submit">{{ _("Refuser et renvoyer au chantier") }}</button>
 </form></details>
 {% endif %}
-<h2>{{ _("Vérification avant paiement") }}</h2>
+<h2 id="verif">{{ _("Vérification avant paiement") }}</h2>
 <div class="card verif-list">
 {% set STATE_LABEL = {'ok': _('Vérifié'), 'warn': _('À regarder'), 'bad': _('Bloquant')} %}
 {% for title, state, lines, summary in verification %}
@@ -60,6 +64,7 @@
 {% if st.auto_validated %}<div class="card"><span class="tag amber">{{ _("Validée automatiquement faute de réponse du propriétaire") }}</span></div>{% endif %}
 
 {% if decide_first %}{{ verif_block }}{% endif %}
+{% include "_avance.html" %}
 {% include "_beton_step.html" %}
 {% include "_qualite_step.html" %}
 {% set checks_off = not checks and (st.status in ('paye', 'versement') or role not in ('chef', 'owner', 'inspecteur', 'admin')) %}
