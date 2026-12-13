@@ -4,11 +4,7 @@
 <div class="card stack precise-card">
 {% if pc.orthos %}
 <div class="precise-head"><b>{{ _("Vue du dessus du %(d)s", d=d(pc.orthos[0].created_at)) }}</b><span class="pill">{{ _("à quelques cm près") }}</span></div>
-<div id="ortho-map" class="map" data-lat="{{ p.lat }}" data-lng="{{ p.lng }}" aria-label="{{ _("Vue du dessus calculée, posée sur la carte") }}"></div>
-<div class="precise-tools">
-{% if pc.orthos|length > 1 %}<label class="inline">{{ _("Date") }} <select id="ortho-pick">{% for o in pc.orthos %}<option value="{{ loop.index0 }}">{{ d(o.created_at) }}</option>{% endfor %}</select></label>{% endif %}
-<label class="inline">{{ _("Transparence") }} <input type="range" id="ortho-opacity" min="0" max="100" value="100" aria-label="{{ _("Transparence de la vue calculée") }}"></label>
-</div>
+<span class="muted">{{ _("Elle est posée sur la carte du terrain, en haut de la page : choisissez-la dans la liste des images ou comparez-la à une date plus ancienne.") }}</span>{% if pc.orthos|length > 1 %} <span class="muted">{{ _("%(n)s vues du dessus disponibles.", n=pc.orthos|length) }}</span>{% endif %}
 {% else %}
 <span class="muted">{{ _("Après chaque passage de drone, les photos sont assemblées en une vue du dessus précise, posée sur la carte, et en un modèle 3D du chantier.") }}</span>
 {% endif %}
@@ -30,25 +26,3 @@
 <a class="btn ghost" href="{{ url_for('scan_page', project_id=p.id) }}">{{ _("Scan 3D au sol") }}</a>
 </div>
 </div>
-{% if pc.orthos %}
-<script>
-(function () {
-  if (!window.L) return;
-  var orthos = {{ pc.orthos|tojson }}, site = [{{ p.lat }}, {{ p.lng }}];
-  var map = L.map('ortho-map', {maxZoom: 23}).setView(site, 19);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-              {maxZoom: 23, maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics'}).addTo(map);
-  var layer = null, opacity = 1;
-  function show(i) {
-    var o = orthos[i], b = [[o.south, o.west], [o.north, o.east]];
-    if (layer) map.removeLayer(layer);
-    layer = L.imageOverlay(o.url, b, {opacity: opacity}).addTo(map);
-    map.fitBounds(b, {maxZoom: 21});
-  }
-  show(0);
-  L.circle(site, {radius: {{ p.radius }}, color: '#0E5A3A', fill: false, weight: 1.5}).addTo(map);
-  var pick = document.getElementById('ortho-pick'); if (pick) pick.addEventListener('change', function () { show(+this.value); });
-  document.getElementById('ortho-opacity').addEventListener('input', function () { opacity = this.value / 100; if (layer) layer.setOpacity(opacity); });
-})();
-</script>
-{% endif %}

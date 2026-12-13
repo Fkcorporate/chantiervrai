@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Ventes et appels de fonds") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="plots-hero">
+<span class="eyebrow"><a href="{{ url_for('units_page', project_id=p.id) }}">{{ p.name }}</a></span>
+<h1>{{ _("Ventes et appels de fonds") }}</h1>
+<p class="muted">{{ _("Chaque appel de fonds part tout seul à l'acquéreur quand l'étape est validée sur photos vérifiées. Vous confirmez les paiements et relancez les retards.") }}</p>
+</div>
+
+<div class="buy-kpis pr-kpis">
+<div class="card"><span class="muted">{{ _("Appelé") }}</span><b title="{{ fcfa(kpi.called) }} FCFA">{{ compact(kpi.called) }}</b><small>FCFA</small></div>
+<div class="card"><span class="muted">{{ _("Encaissé") }}</span><b title="{{ fcfa(kpi.paid) }} FCFA">{{ compact(kpi.paid) }}</b><small>{% if kpi.called %}{{ (100 * kpi.paid / kpi.called)|round|int }} %{% else %}FCFA{% endif %}</small></div>
+<div class="card pr-late{% if kpi.late_n %} on{% endif %}"><span class="muted">{{ _("En retard") }}</span><b>{{ compact(kpi.late) }}</b><small>{{ _("%(n)s appel(s)", n=kpi.late_n) }}</small></div>
+<div class="card"><span class="muted">{{ _("À confirmer") }}</span><b>{{ kpi.declared }}</b><small>{{ _("paiement(s) déclaré(s)") }}</small></div>
+</div>
+
+<section class="card">
+<b>{{ _("À traiter") }}</b>
+{% if watch %}<ul class="pr-calls">{% for c in watch %}
+<li class="pr-call {{ 'late' if c.late else c.status }}"><a class="pr-call-t" href="{{ url_for('unit_page', project_id=p.id, unit_id=c.unit_id) }}#appels"><b>{{ _("Logement %(u)s", u=c.code) }} · {{ c.label }}</b><small class="muted">{{ c.buyer_name }} · {% if c.status == 'declare' %}{{ _("paiement déclaré, réf. %(r)s", r=c.declared_ref) }}{% else %}{{ _("attendu depuis le %(d)s", d=d(c.due_at)) }}{% endif %}</small></a>
+<span class="pr-call-a"><b>{{ fcfa(c.amount) }}</b><span class="tag {{ 'bad' if c.late else 'amber' }}">{{ _("En retard") if c.late else CALL_STATUS[c.status] }}</span></span></li>
+{% endfor %}</ul>
+{% else %}<p class="calm-line pr-calm"><span aria-hidden="true">✓</span>{{ _("Aucun retard, aucun paiement à confirmer.") }}</p>{% endif %}
+{% if pending %}<details class="pr-more"><summary>{{ _("%(n)s appel(s) en cours, dans les délais", n=pending|length) }}</summary><ul class="pr-calls">{% for c in pending %}
+<li class="pr-call"><a class="pr-call-t" href="{{ url_for('unit_page', project_id=p.id, unit_id=c.unit_id) }}#appels"><b>{{ _("Logement %(u)s", u=c.code) }} · {{ c.label }}</b><small class="muted">{{ c.buyer_name }} · {{ _("à payer avant le %(d)s", d=d(c.due_at)) }}</small></a><span class="pr-call-a"><b>{{ fcfa(c.amount) }}</b></span></li>
+{% endfor %}</ul></details>{% endif %}
+</section>
+
+<section class="card" id="echeancier">
+<div class="pr-sec-h"><b>{{ _("Échéancier des acquéreurs") }}</b><span class="muted">{{ _("Total : %(t)s %%", t=total_pct|qte) }}</span></div>
+<p class="muted pr-small">{{ _("La même règle pour tous les logements du programme : un pourcentage du prix, appelé à un moment précis.") }}</p>
+<form method="post">{{ csrf() }}
+<div class="pr-sched">
+<div class="pr-sched-h" aria-hidden="true"><span>{{ _("Appel") }}</span><span>%</span><span>{{ _("Quand") }}</span></div>
+{% for s in sched %}
+<div class="pr-sched-r">
+<input name="label" value="{{ s.label }}" maxlength="80" aria-label="{{ _("Appel") }}"{% if locked %} readonly{% endif %}>
+<input name="pct" value="{{ s.pct|qte }}" inputmode="decimal" aria-label="%"{% if locked %} readonly{% endif %}>
+<select name="trigger" aria-label="{{ _("Quand") }}"{% if locked %} disabled{% endif %}>
+<option value="{{ SALE }}"{% if s.trigger == SALE %} selected{% endif %}>{{ _("À la réservation") }}</option>
+{% for stp in steps %}<option value="etape:{{ stp.id }}"{% if s.trigger == 'etape:' ~ stp.id %} selected{% endif %}>{{ _("Étape validée : %(s)s", s=stp.name) }}</option>{% endfor %}
+<option value="{{ KEYS }}"{% if s.trigger == KEYS %} selected{% endif %}>{{ _("À la remise des clés") }}</option>
+</select>
+</div>
+{% endfor %}
+{% if not locked %}<div class="pr-sched-r pr-sched-new"><input name="label" maxlength="80" placeholder="{{ _("+ Autre appel") }}" aria-label="{{ _("Nouvel appel") }}"><input name="pct" inputmode="decimal" placeholder="%" aria-label="%"><select name="trigger" aria-label="{{ _("Quand") }}"><option value="{{ SALE }}">{{ _("À la réservation") }}</option>{% for stp in steps %}<option value="etape:{{ stp.id }}">{{ _("Étape validée : %(s)s", s=stp.name) }}</option>{% endfor %}<option value="{{ KEYS }}">{{ _("À la remise des clés") }}</option></select></div>{% endif %}
+</div>
+{% if locked %}<p class="muted pr-small">{{ _("Des appels sont déjà partis : l'échéancier de ce programme est figé, pour que chaque acquéreur garde les mêmes règles.") }}</p>
+{% else %}<button class="btn" type="submit">{{ _("Enregistrer l'échéancier") }}</button>{% endif %}
+</form>
+</section>
+{% endblock %}

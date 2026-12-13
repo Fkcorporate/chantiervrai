@@ -209,5 +209,6 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('{{ url_for
   });
 })();
 </script>
+{% set slides = tour_slides() if tour_slides is defined else None %}{% if slides %}{% include "_tour.html" %}{% endif %}
 </body>
 </html>

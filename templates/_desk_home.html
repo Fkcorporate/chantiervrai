@@ -11,7 +11,7 @@
 {% if k.sequestre %}<div class="dk-kpi"><span>{{ _("Bloqué au séquestre") }}</span><b>{{ fcfa(k.locked) }}<small>FCFA</small></b><p>{{ _("Libéré seulement quand vous validez") }}</p></div>
 {% else %}<div class="dk-kpi"><span>{{ _("Reste à payer") }}</span><b>{{ fcfa(k.remaining) }}<small>FCFA</small></b><p>{{ _("Étape par étape, après vérification") }}</p></div>{% endif %}
 <div class="dk-kpi"><span>{{ _("Décisions en attente") }}</span><b>{{ k.decisions }}</b><p>{% if k.decisions %}<span class="dk-warn">{{ _("À traiter") }}</span> · {{ _("colonne de droite") }}{% else %}{{ _("Rien à décider") }}{% endif %}</p></div>
-<div class="dk-kpi"><span>{{ _("Confiance moyenne") }}</span><b>{{ k.trust if k.trust is not none else '—' }}<small>/100</small></b><p>{{ _("%(a)s preuve(s) vérifiée(s) sur %(b)s", a=k.proofs_ok, b=k.proofs) }}</p></div>
+<div class="dk-kpi"><span>{{ _("Note des chantiers") if ui_frame() == 'standard' else _("Confiance moyenne") }}</span><b>{{ k.trust if k.trust is not none else '—' }}<small>/100</small></b><p>{{ _("%(a)s preuve(s) vérifiée(s) sur %(b)s", a=k.proofs_ok, b=k.proofs) }}</p></div>
 </div>
 <div class="dk-grid">
 <div class="dk-col">

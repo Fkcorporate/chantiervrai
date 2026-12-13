@@ -321,7 +321,7 @@
 
 {% for q in dec_quality %}
 <article class="dv">
-<span class="dv-k{{ ' warm' if q.urgent }}">{{ {'beton': _("Béton"), 'qualite': _("Qualité")}.get(q.kind, _("Fin du chantier")) }}</span>
+<span class="dv-k{{ ' warm' if q.urgent }}">{{ {'beton': _("Béton"), 'qualite': _("Qualité"), 'situation': _("Sous-traitance")}.get(q.kind, _("Fin du chantier")) }}</span>
 <h2>{{ q.title }}</h2>
 {% if q.sub %}<p>{{ q.sub }}</p>{% endif %}
 <div class="dv-acts"><a class="btn" href="{{ q.url }}">{{ q.cta }}</a></div>
@@ -337,14 +337,20 @@
 {% if tab == 'plus' %}
 {# Plus : toutes les fonctions du chantier sur une vraie page ; les fonctions masquées restent trouvables #}
 <div class="dv-head"><h1>{{ _("Plus") }}</h1></div>
-<div class="px" data-px>
+<div class="px" data-less="{{ _("Voir moins") }}" data-px>
 <label class="px-search">{{ icon('search') }}<input type="search" placeholder="{{ _("Chercher une fonction") }}" aria-label="{{ _("Chercher une fonction") }}" data-px-q></label>
+{# Raccourcis vers chaque famille : on saute directement à « Argent » ou « Équipe » sans tout faire défiler #}
+<nav class="px-chips" aria-label="{{ _("Familles de fonctions") }}" data-px-chips>{% for g in fn_groups if not g.hidden %}<a href="#px-g{{ loop.index }}">{{ g.title }}</a>{% endfor %}<a href="#px-app">{{ _("L'application") }}</a></nav>
+{% set PX_SHOW = 3 %}
 {% for g in fn_groups %}
-<section class="px-grp{% if g.hidden %} px-hidden{% endif %}" data-px-grp>
+<section class="px-grp{% if g.hidden %} px-hidden{% endif %}" data-px-grp{% if not g.hidden %} id="px-g{{ loop.index }}"{% endif %}>
 {% if g.hidden %}<details class="px-fold" data-px-fold><summary class="px-off-h"><h2>{{ _("Fonctions éteintes") }} · {{ g['items']|length }}</h2><span class="px-fold-ch" aria-hidden="true">{{ fni('chev') }}</span></summary>
 <p class="px-off-p">{{ _("Elles restent utilisables : touchez-en une pour l'ouvrir. Rallumez-les pour les ranger avec les autres.") }} <a href="{{ url_for('account_features', next=request.full_path) }}">{{ _("Les rallumer") }}</a></p>
 {% else %}<h2>{{ g.title }}</h2>{% endif %}
-<div class="px-list">{% for it in g['items'] %}<a class="px-it" href="{{ it.url }}" data-px-it data-n="{{ (it.label ~ ' ' ~ it.desc)|lower }}"><span class="px-ic">{{ fni(it.ic) }}</span><span class="px-tx"><b>{{ it.label }}</b><span>{{ it.desc }}</span></span>{% if g.hidden %}<em class="px-tag">{{ _("Éteinte") }}</em>{% endif %}<span class="px-ch">{{ fni('chev') }}</span></a>{% endfor %}</div>
+{# Les familles longues montrent leurs 3 premières fonctions ; « Voir les autres » déplie le reste, la recherche aussi #}
+{% set fold = not g.hidden and g['items']|length > PX_SHOW + 1 %}
+<div class="px-list">{% for it in g['items'] %}<a class="px-it" href="{{ it.url }}" data-px-it data-n="{{ (it.label ~ ' ' ~ it.desc)|lower }}"{% if fold and loop.index > PX_SHOW %} data-px-extra{% endif %}><span class="px-ic">{{ fni(it.ic) }}</span><span class="px-tx"><b>{{ it.label }}</b><span>{{ it.desc }}</span></span>{% if g.hidden %}<em class="px-tag">{{ _("Éteinte") }}</em>{% endif %}<span class="px-ch">{{ fni('chev') }}</span></a>{% endfor %}
+{% if fold %}<button type="button" class="px-more" data-px-more aria-expanded="false">{{ _("Voir les %(n)s autres", n=g['items']|length - PX_SHOW) }}<span aria-hidden="true">{{ fni('chev') }}</span></button>{% endif %}</div>
 {% if g.hidden %}</details>{% endif %}
 </section>
 {% endfor %}
@@ -355,9 +361,9 @@
 <a class="px-it" href="{{ url_for('account_features', next=request.full_path) }}"><span class="px-ic">{{ fni('sliders') }}</span><span class="px-tx"><b>{{ _("Fonctions de l'appli") }}</b><span>{{ _("Activez seulement ce dont vous avez besoin") }}</span></span><span class="px-ch">{{ fni('chev') }}</span></a>
 </div></section>
 {# Le menu général de l'application (carte, terrains, assistant, académie, compte, administration) #}
-<section class="px-grp" data-px-grp>
+<section class="px-grp" data-px-grp id="px-app">
 <h2>{{ _("L'application") }}</h2>
-<div class="px-list">{% for it in NAV.side if it.key != 'alerts' %}<a class="px-it" href="{{ it.url }}" data-px-it data-n="{{ it.label|lower }}"><span class="px-ic soft">{{ fni(it.icon) }}</span><span class="px-tx"><b>{{ _("Tous mes chantiers") if it.key == 'home' else it.label }}</b></span><span class="px-ch">{{ fni('chev') }}</span></a>{% endfor %}</div>
+<div class="px-apps">{% for it in NAV.side if it.key != 'alerts' %}<a class="px-app" href="{{ it.url }}" data-px-it data-n="{{ it.label|lower }}"><span class="px-ic soft">{{ fni(it.icon) }}</span><b>{{ _("Tous mes chantiers") if it.key == 'home' else it.label }}</b></a>{% endfor %}</div>
 </section>
 </div>
 {% endif %}
@@ -365,8 +371,9 @@
 {% if tab == 'preuves' %}
 <h1>{{ _("Preuves") }}</h1>
 {% if not ai_on and my_staff_role %}<div class="muted">{{ _("Analyse IA des photos désactivée sur ce serveur (clé ANTHROPIC_API_KEY absente). Les contrôles GPS, date, doublon et ressemblance restent actifs.") }}</div>{% endif %}
-<form method="post" action="{{ url_for('project_settings', project_id=p.id) }}" class="card">{{ csrf() }}
-<label class="check"><input type="checkbox" name="require_app_capture" value="1"{% if p.require_app_capture %} checked{% endif %} onchange="this.form.submit()"> {{ _("Exiger la caméra de l'application (refuse les photos importées)") }}</label>
+{# Réglage discret : une ligne, pas une carte en tête de la galerie #}
+<form method="post" action="{{ url_for('project_settings', project_id=p.id) }}" class="pv-set">{{ csrf() }}
+<label class="pv-toggle"><input type="checkbox" role="switch" name="require_app_capture" value="1"{% if p.require_app_capture %} checked{% endif %} onchange="this.form.submit()"><span class="pv-sw" aria-hidden="true"></span><span>{{ _("Photos prises dans l'application uniquement") }}<small>{{ _("Les photos importées de la galerie sont refusées") }}</small></span></label>
 <noscript><button class="btn ghost small">{{ _("Enregistrer") }}</button></noscript>
 </form>
 {% set okp = proofs|selectattr('ok')|list %}
@@ -450,6 +457,13 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 </select>
 <noscript><button class="btn ghost small">{{ _("Changer") }}</button></noscript>
 </form>
+{# Avance de démarrage : part de chaque étape que le chef peut demander avant les travaux, à justifier, déduite du paiement #}
+<form method="post" action="{{ url_for('advance_settings', project_id=p.id) }}" class="adv-set" id="avance-reglage">{{ csrf() }}
+<label><span><b>{{ _("Avance de démarrage") }}</b><small class="muted">{{ _("Part de chaque étape que le chef peut demander avant les travaux. Il doit la justifier ; elle est déduite du paiement de l'étape. 0 : pas d'avance.") }}</small></span>
+<span class="adv-pct"><input type="number" name="advance_pct" min="0" max="{{ ADVANCE_MAX_PCT }}" step="5" value="{{ advance_pct(p)|int }}" inputmode="numeric" aria-label="{{ _("Avance de démarrage en pourcentage") }}"><em>%</em></span></label>
+<button class="btn ghost small" type="submit">{{ _("Enregistrer") }}</button>
+{% if advance_pct(p) > 30 %}<p class="muted adv-hint">{{ _("Au-delà de 30 %, une grande partie de l'étape est payée avant d'être faite : le risque est pour vous.") }}</p>{% endif %}
+</form>
 {% if s.sequestre %}
 <div class="grid2">
 <div><span class="muted">{{ _("Fonds bloqués") }}</span><div class="big">{{ fcfa(s.escrow.balance) }}</div></div>
@@ -480,7 +494,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 
 {% if pred %}
 <div class="card">
-<div class="row"><b>{{ _("Prédiction") }}</b>{{ risk_pill(pred) }}</div>
+<div class="row"><b>{{ _("Date de fin estimée") if ui_frame() == 'standard' else _("Prédiction") }}</b>{{ risk_pill(pred) }}</div>
 <span>{{ _("Fin estimée le") }} <b>{{ d(pred.predicted_end) }}</b>{{ _(", prévue le") }} {{ d(pred.planned_end) }}{% if not pred.done %} ({{ '+' if pred.delay > 0 }}{{ pred.delay }} {{ _("jours)") }}{% endif %}.</span>
 <span class="muted">{{ _("Rythme mesuré :") }} {{ pred.pace }} {{ _("× la durée prévue · fiabilité") }} {{ _(pred.reliability) }}</span>
 {% for r in pred.reasons %}<span class="muted">• {{ r }}</span>{% endfor %}
@@ -547,9 +561,8 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {# ======================================================== VUES : SATELLITE, DRONE, 3D #}
 {% if tab == 'vues' %}
 <h1>{{ _("Vues du chantier") }}</h1>
-{# La vue la plus récente et la plus précise d'abord ; le reste au toucher. #}
-{% set pc_top = precise_ctx(p.id).orthos %}
-{% if pc_top %}{% include "_precise.html" %}{% endif %}
+{# La carte du terrain d'abord : l'image la plus récente et la plus précise, chacune datée, avant / après au curseur. #}
+{% include "_satview.html" %}
 
 <h2 class="sat-h2">{{ _("Suivi mois par mois") }}</h2>
 <div class="seg">
@@ -624,7 +637,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 </details>
 </div>
 
-{% if not pc_top %}{% include "_precise.html" %}{% endif %}
+{% include "_precise.html" %}
 
 <h2>{{ _("Drone et 3D") }}</h2>
 {% set drones = media3d|selectattr('kind', 'equalto', 'drone')|list %}
@@ -661,18 +674,6 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 </form>
 </details>
 
-<h2 class="sat-h2">{{ _("Situer le terrain") }}</h2>
-<section class="sat-live">
-<div id="sat-map" class="sat-map" data-lat="{{ p.lat }}" data-lng="{{ p.lng }}" aria-label="{{ _("Vue satellite du terrain") }}"><noscript><a href="https://www.google.com/maps/@{{ p.lat }},{{ p.lng }},120m/data=!3m1!1e3">{{ _("Google Maps satellite") }}</a></noscript></div>
-<div class="sat-bar">
-<div class="sat-switch" role="group" aria-label="{{ _("Fond de carte") }}"><button type="button" class="on" data-base="sat">{{ _("Satellite") }}</button><button type="button" data-base="plan">{{ _("Plan") }}</button></div>
-<span class="sat-sp"></span>
-<button type="button" class="sat-btn" data-recenter aria-label="{{ _("Recentrer") }}" title="{{ _("Recentrer") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
-<button type="button" class="sat-btn" data-full aria-label="{{ _("Plein écran") }}" title="{{ _("Plein écran") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-</div>
-<p class="sat-legend">{% if sat_parcel %}<span class="lg-parcel"></span>{{ _("Parcelle") }}{% else %}<span class="lg-circle"></span>{{ _("Zone du chantier") }}{% endif %}{% if sat_proofs %}<span class="lg-photo"></span>{{ _("%(n)s photo(s) vérifiée(s)", n=sat_proofs|length) }}{% endif %}</p>
-<p class="muted sat-note">{{ _("Image nette mais pas du jour (souvent 1 à 3 ans) : elle sert à situer le terrain. L'avancement se suit plus haut.") }}</p>
-</section>
 {% endif %}
 
 
@@ -850,49 +851,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 })();
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script>
-(function () {
-  var el = document.getElementById('sat-map');
-  if (!el || !window.L) { if (el) el.classList.add('sat-off'); return; }
-  var site = [{{ p.lat }}, {{ p.lng }}], parcel = {{ sat_parcel|tojson }}, photos = {{ sat_proofs|tojson }};
-  var map = L.map(el, {zoomControl: false, attributionControl: true, tap: true}).setView(site, 18);
-  L.control.zoom({position: 'topright'}).addTo(map);
-  var sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                        {maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics'});
-  var labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                           {maxZoom: 21, maxNativeZoom: 19, opacity: .9});
-  var plan = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap'});
-  sat.addTo(map); labels.addTo(map);
-  var shape;
-  if (parcel.length >= 3) shape = L.polygon(parcel, {color: '#F2C14E', weight: 3, fillColor: '#F2C14E', fillOpacity: .12}).addTo(map);
-  else shape = L.circle(site, {radius: {{ p.radius }}, color: '#FFFFFF', weight: 2, dashArray: '6 6', fill: false}).addTo(map);
-  L.circleMarker(site, {radius: 7, color: '#fff', weight: 3, fillColor: '#0F6E45', fillOpacity: 1}).addTo(map);
-  photos.forEach(function (q) {
-    L.circleMarker([q.lat, q.lng], {radius: 6, color: '#fff', weight: 2, fillColor: '#F08A4B', fillOpacity: 1}).addTo(map)
-      .bindPopup('<img src="' + q.url + '" alt="" style="width:180px;border-radius:8px;display:block"><span style="font-size:12px">' + q.when + '</span>');
-  });
-  var fit = function () { map.fitBounds(shape.getBounds(), {padding: [28, 28], maxZoom: 19}); };
-  fit();
-  document.querySelectorAll('[data-base]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var toSat = b.dataset.base === 'sat';
-      [sat, labels, plan].forEach(function (t) { map.removeLayer(t); });
-      if (toSat) { sat.addTo(map); labels.addTo(map); } else { plan.addTo(map); }
-      document.querySelectorAll('[data-base]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-    });
-  });
-  var rc = document.querySelector('[data-recenter]'); if (rc) rc.addEventListener('click', fit);
-  var fs = document.querySelector('[data-full]');
-  if (fs) fs.addEventListener('click', function () {
-    var box = el.closest('.sat-live');
-    if (document.fullscreenElement) { document.exitFullscreen(); return; }
-    if (box.requestFullscreen) box.requestFullscreen().catch(function () { box.classList.toggle('sat-big'); });
-    else box.classList.toggle('sat-big');
-    setTimeout(function () { map.invalidateSize(); }, 250);
-  });
-  document.addEventListener('fullscreenchange', function () { setTimeout(function () { map.invalidateSize(); }, 200); });
-})();
-</script>
+<script src="{{ asset('satview.js') }}" defer></script>
 {% set pts = [] %}{% for m in media3d if m.kind == 'drone' and m.lat is not none %}{% set _ = pts.append({'lat': m.lat, 'lng': m.lng, 'name': m.original_name, 'url': url_for('media3d_file', media_id=m.id)}) %}{% endfor %}
 {% if pts %}
 <script>

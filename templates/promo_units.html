@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Logements") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="plots-hero">
+<span class="eyebrow">{{ p.name }}</span>
+<h1>{{ _("Logements") }}</h1>
+<p class="muted">{{ _("Chaque logement du programme, son acquéreur et ce qu'il a payé. Le stade des travaux est celui du programme, prouvé par photos vérifiées.") }}</p>
+</div>
+
+<div class="buy-kpis pr-kpis">
+<div class="card"><span class="muted">{{ _("Vendus") }}</span><b>{{ kpi.sold }} <small>/ {{ kpi.units }}</small></b><small>{{ _("%(n)s réservé(s) · %(f)s disponible(s)", n=kpi.reserved, f=kpi.free) }}</small></div>
+<div class="card"><span class="muted">{{ _("Chiffre d'affaires vendu") }}</span><b title="{{ fcfa(kpi.revenue) }} FCFA">{{ compact(kpi.revenue) }}</b><small>FCFA</small></div>
+<div class="card"><span class="muted">{{ _("Encaissé") }}</span><b title="{{ fcfa(kpi.paid) }} FCFA">{{ compact(kpi.paid) }}</b><small>{{ _("sur %(c)s appelés", c=compact(kpi.called)) }}</small></div>
+<a class="card pr-late{% if kpi.late_n %} on{% endif %}" href="{{ url_for('sales_page', project_id=p.id) }}"><span class="muted">{{ _("En retard") }}</span><b>{{ kpi.late_n }}</b><small>{% if kpi.late_n %}{{ compact(kpi.late) }} FCFA{% else %}{{ _("aucun appel") }}{% endif %}</small></a>
+</div>
+
+<section class="card pr-stage">
+<div class="pr-stage-h"><b>{{ _("Stade des travaux") }}</b><span>{{ st.pct }} %</span></div>
+<div class="bar"><div style="width:{{ st.pct }}%"></div></div>
+<p class="muted">{% if st.finished %}{{ _("Travaux achevés : remise des clés logement par logement.") }}{% else %}{{ _("En cours : %(s)s", s=st.current.name) }}{% endif %} · <a href="{{ url_for('sales_page', project_id=p.id) }}">{{ _("Ventes et appels de fonds") }}</a></p>
+</section>
+
+<div class="pr-legend" aria-hidden="true">{% for k, v in UNIT_STATUS.items() %}<span class="pr-dot pr-{{ k }}"></span>{{ v }}{% endfor %}</div>
+
+{% for b, units in buildings.items() %}
+<section class="pr-bld">
+<h2 class="section-title">{{ b }} <small class="muted">{{ _("%(n)s logement(s)", n=units|length) }}</small></h2>
+<div class="pr-grid">
+{% for u in units %}
+<a class="pr-unit pr-{{ u.status }}" href="{{ url_for('unit_page', project_id=p.id, unit_id=u.id) }}">
+<span class="pr-code">{{ u.code }}</span>
+<span class="pr-kind">{{ u.kind or '' }}{% if u.surface %} · {{ u.surface|int }} m²{% endif %}</span>
+<span class="pr-who">{{ u.buyer_name or UNIT_STATUS[u.status] }}</span>
+<span class="pr-pay">{% if u.status != 'disponible' %}{{ _("%(p)s %% payé", p=((100 * u.money.paid / u.price)|round|int) if u.price else 0) }}{% else %}{{ compact(u.price) }} FCFA{% endif %}</span>
+{% if u.money.late %}<em class="pr-flag late">{{ _("Retard") }}</em>{% elif u.reserves %}<em class="pr-flag">{{ _("%(n)s réserve(s)", n=u.reserves) }}</em>{% endif %}
+</a>
+{% endfor %}
+</div>
+</section>
+{% endfor %}
+
+{% if not n_units %}<p class="card muted">{{ _("Aucun logement pour l'instant : ajoutez ceux du programme ci-dessous, en une fois.") }}</p>{% endif %}
+
+<details class="card pr-add"{% if not n_units %} open{% endif %}><summary>{{ _("+ Ajouter des logements") }}</summary>
+<form method="post" class="stack">{{ csrf() }}
+<div class="pr-form-row">
+<label>{{ _("Bâtiment") }}<input name="building" maxlength="20" placeholder="{{ _("Ex. Bâtiment C") }}"></label>
+<label>{{ _("Préfixe du numéro") }}<input name="prefix" maxlength="8" placeholder="C"></label>
+<label>{{ _("Du n°") }}<input name="from" type="number" min="1" value="1" inputmode="numeric"></label>
+<label>{{ _("Au n°") }}<input name="to" type="number" min="1" value="6" inputmode="numeric"></label>
+</div>
+<div class="pr-form-row">
+<label>{{ _("Type") }}<select name="kind">{% for k in KINDS %}<option>{{ k }}</option>{% endfor %}</select></label>
+<label>{{ _("Surface (m²)") }}<input name="surface" inputmode="decimal"></label>
+<label>{{ _("Prix de vente (FCFA)") }}<input name="price" inputmode="numeric" required></label>
+</div>
+<button class="btn" type="submit">{{ _("Ajouter") }}</button>
+</form></details>
+{% endblock %}

@@ -35,7 +35,7 @@
 <article class="card j-day{% if r.stopped %} stopped{% endif %}">
 <div class="j-date"><b>{{ d(r.day)[:5] }}</b><span>{{ {'soleil': '☀️', 'nuageux': '⛅', 'pluie': '🌧️', 'forte_pluie': '⛈️'}.get(r.weather, '·') }}</span></div>
 <div class="j-txt">
-<div class="row"><span>{% if r.workers is not none %}{{ _("%(n)s ouvrier(s)", n=r.workers) }}{% else %}–{% endif %}{% if r.weather %} · {{ SKY[r.weather]|tr }}{% endif %}</span>{% if r.stopped %}<span class="tag bad">{{ _("Arrêt") }}{% if r.stop_reason %} · {{ r.stop_reason }}{% endif %}</span>{% endif %}</div>
+<div class="row jr-head"><span>{% if r.workers is not none %}{{ _("%(n)s ouvrier(s)", n=r.workers) }}{% else %}–{% endif %}{% if r.weather %} · {{ SKY[r.weather]|tr }}{% endif %}</span>{% if r.stopped %}<span class="tag bad tag-wrap">{{ _("Arrêt") }}{% if r.stop_reason %} · {{ r.stop_reason }}{% endif %}</span>{% endif %}</div>
 {% if r.done %}<p>{{ r.done }}</p>{% endif %}
 {% if r.problems %}<p class="j-pb">⚠ {{ r.problems }}</p>{% endif %}
 <span class="muted">{{ r.author }}</span>

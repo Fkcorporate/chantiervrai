@@ -36,14 +36,35 @@
 
 <div class="buy-kpis org-kpis">
 <div class="card"><span class="muted">{{ _("Chantiers") }}</span><b>{{ kpi.projects }}</b></div>
-<div class="card"><span class="muted">{{ _("Budget suivi") }}</span><b>{{ fcfa(kpi.budget) }}</b><small>FCFA</small></div>
-<div class="card"><span class="muted">{{ _("Payé sur preuves") }}</span><b>{{ fcfa(kpi.paid) }}</b><small>{% if kpi.budget %}{{ (100 * kpi.paid / kpi.budget)|round|int }} %{% else %}FCFA{% endif %}</small></div>
+<div class="card"><span class="muted">{{ _("Budget suivi") }}</span><b title="{{ fcfa(kpi.budget) }} FCFA">{{ compact(kpi.budget) if kpi.budget >= 10000000 else fcfa(kpi.budget) }}</b><small>FCFA</small></div>
+<div class="card"><span class="muted">{{ _("Payé sur preuves") }}</span><b title="{{ fcfa(kpi.paid) }} FCFA">{{ compact(kpi.paid) if kpi.paid >= 10000000 else fcfa(kpi.paid) }}</b><small>{% if kpi.budget %}{{ (100 * kpi.paid / kpi.budget)|round|int }} %{% else %}FCFA{% endif %}</small></div>
 <div class="card"><span class="muted">{{ _("À valider") }}</span><b>{{ kpi.to_validate }}</b><small>{{ _("étape(s)") }}</small></div>
 <div class="card"><span class="muted">{{ _("Sur les chantiers aujourd'hui") }}</span><b>{{ kpi.workers }}</b><small>{{ _("personne(s) pointée(s)") }}</small></div>
 <div class="card{% if kpi.open_safety %} org-alert{% endif %}"><span class="muted">{{ _("Sécurité") }}</span><b>{{ kpi.open_safety }}</b><small>{{ _("point(s) ouvert(s)") }}</small></div>
 </div>
 
+{# Promotion immobilière : ventes de tous les programmes, et l'interrupteur du module #}
+{% set pk = promo_org(org.id) %}
+{% if pk %}
+<div class="buy-kpis org-kpis pr-org">
+<div class="card"><span class="muted">{{ _("Logements vendus") }}</span><b>{{ pk.sold }} <small>/ {{ pk.units }}</small></b><small>{{ _("%(n)s réservé(s)", n=pk.reserved) }}</small></div>
+<div class="card"><span class="muted">{{ _("Encaissé des acquéreurs") }}</span><b title="{{ fcfa(pk.paid) }} FCFA">{{ compact(pk.paid) }}</b><small>{{ _("sur %(c)s appelés", c=compact(pk.called)) }}</small></div>
+<div class="card pr-late{% if pk.late_n %} on{% endif %}"><span class="muted">{{ _("Appels de fonds en retard") }}</span><b>{{ pk.late_n }}</b><small>{% if pk.late_n %}{{ compact(pk.late) }} FCFA{% else %}{{ _("aucun") }}{% endif %}</small></div>
+</div>
+{% endif %}
+{% if role in ('admin', 'direction') %}
+<form method="post" action="{{ url_for('promo_toggle') }}" class="pv-set pr-toggle">{{ csrf() }}
+<label class="pv-toggle"><input type="checkbox" role="switch" name="on" value="1"{% if pk %} checked{% endif %} onchange="this.form.submit()"><span class="pv-sw" aria-hidden="true"></span><span>{{ _("Promotion immobilière") }}<small>{{ _("Logements, ventes et appels de fonds, espace pour vos acquéreurs") }}</small></span></label>
+<noscript><button class="btn ghost small">{{ _("Enregistrer") }}</button></noscript>
+</form>
+{% endif %}
 <section id="chantiers">
+{% set tocheck = org_to_check(org.id) %}
+{% if tocheck %}
+{% from "_beton_macros.html" import todo_list with context %}
+<h2>{{ _("À contrôler sur vos chantiers") }}</h2>
+{{ todo_list(tocheck, show_project=True) }}
+{% endif %}
 <div class="row sec-h"><h2>{{ _("Chantiers de l'entreprise") }}</h2>{% if role in ('admin', 'direction', 'conducteur') %}<a class="btn ghost small" href="{{ url_for('new_project') }}">+ {{ _("Nouveau chantier") }}</a>{% endif %}</div>
 {% if cards %}
 <div class="card table-wrap"><table class="org-table">

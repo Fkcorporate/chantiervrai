@@ -10,8 +10,9 @@
 
 <div class="buy-kpis">
 <div class="card"><span class="muted">{{ _("Lots") }}</span><b>{{ lots|length }}</b></div>
-<div class="card"><span class="muted">{{ _("Montant des lots") }}</span><b>{{ fcfa(total) }}</b><small>FCFA</small></div>
-<div class="card"><span class="muted">{{ _("Réglé aux sous-traitants") }}</span><b>{{ fcfa(paid) }}</b><small>{% if total %}{{ (100 * paid / total)|round|int }} %{% else %}FCFA{% endif %}</small></div>
+{# Gros montants en millions dans les tuiles (le montant exact au survol et dans chaque lot) #}
+<div class="card"><span class="muted">{{ _("Montant des lots") }}</span><b title="{{ fcfa(total) }} FCFA">{{ compact(total) if total >= 10000000 else fcfa(total) }}</b><small>FCFA</small></div>
+<div class="card"><span class="muted">{{ _("Réglé aux sous-traitants") }}</span><b title="{{ fcfa(paid) }} FCFA">{{ compact(paid) if paid >= 10000000 else fcfa(paid) }}</b><small>{% if total %}{{ (100 * paid / total)|round|int }} %{% else %}FCFA{% endif %}</small></div>
 <div class="card"><span class="muted">{{ _("Avancement pondéré") }}</span><b>{{ weighted }} %</b><div class="bar"><div style="width:{{ weighted }}%"></div></div></div>
 </div>
 
@@ -36,6 +37,52 @@
 {% if l.contact_phone %}<a class="muted" href="tel:{{ l.contact_phone }}">{{ l.contact_phone }}</a>{% endif %}
 </div>
 {% if l.note %}<p class="muted lot-note">{{ l.note }}</p>{% endif %}
+{% set sx = lot_situations(p, l) %}
+{% if sx.rows or sx.can_submit %}
+<details class="lot-sit"{% if (sx.open and sx.can_decide) or request.args.get('situation') == l.id|string %} open{% endif %}>
+{% if sx.rows %}<summary><b>{{ _("Situations de travaux") }}</b> <span class="muted">({{ sx.rows|length }})</span>{% if sx.open %} <span class="tag amber">{{ _("À contrôler") }}</span>{% endif %}</summary>
+{% else %}{# Aucune situation encore : une simple ligne discrète, pas de compteur « (0) » #}<summary class="sit-empty">{{ _("+ Déposer ma situation de travaux") if me and me.id == l.user_id else _("+ Saisir une situation de travaux") }}</summary>{% endif %}
+{% for s in sx.rows %}
+<div class="sit sit-{{ s.status }}">
+<div class="precise-head"><b>{{ _("N° %(n)s", n=s.number) }}{% if s.period %} · {{ s.period }}{% endif %}</b><span class="tag {{ {'soumise': 'amber', 'validee': 'blue', 'refusee': 'bad', 'payee': 'green'}[s.status] }}">{{ sx.STATUS[s.status] }}</span></div>
+<div class="sit-grid">
+<span><small class="muted">{{ _("Avancement revendiqué") }}</small><b>{{ s.progress_claimed }} %</b></span>
+{% if s.progress_validated is not none %}<span><small class="muted">{{ _("Retenu") }}</small><b>{{ s.progress_validated }} %</b></span>{% endif %}
+<span><small class="muted">{{ _("Calcul") }}</small><b>{{ fcfa(s.amount_computed) }}</b></span>
+{% if s.retention %}<span><small class="muted">{{ _("Retenue de garantie") }}</small><b>− {{ fcfa(s.retention) }}</b></span>{% endif %}
+<span><small class="muted">{{ _("À payer") }}</small><b>{{ fcfa(s.amount_due) }}</b></span>
+{% if s.amount_invoiced is not none %}<span><small class="muted">{{ _("Facturé") }}</small><b>{{ fcfa(s.amount_invoiced) }}</b></span>{% endif %}
+</div>
+{% for fl in s.flags %}<p class="verdict-why vl-doute">{{ fl }}</p>{% endfor %}
+<span class="muted">{{ _("Déposée par %(n)s le %(d)s", n=s.by_name, d=d(s.submitted_at)) }}{% if s.doc_id %} · <a href="{{ url_for('document', doc_id=s.doc_id) }}" target="_blank">{{ _("facture") }}</a>{% endif %}{% if s.note %} · {{ s.note }}{% endif %}</span>
+{% if s.decision_note %}<p class="muted"><b>{{ _("Décision :") }}</b> {{ s.decision_note }}</p>{% endif %}
+{% if s.status == 'soumise' and sx.can_decide %}
+<form method="post" action="{{ url_for('lot_situation', project_id=p.id) }}" class="stack sit-form">{{ csrf() }}<input type="hidden" name="lot_id" value="{{ l.id }}"><input type="hidden" name="situation_id" value="{{ s.id }}">
+<div class="grid2"><label>{{ _("Avancement retenu (%)") }}<input name="progress_validated" inputmode="numeric" value="{{ s.progress_claimed }}"></label>
+<label>{{ _("Remarque (obligatoire si vous baissez ou refusez)") }}<input name="note" maxlength="500"></label></div>
+<div class="grid2"><button class="btn" name="action" value="valider">{{ _("Valider") }}</button><button class="btn ghost" name="action" value="refuser">{{ _("Refuser") }}</button></div>
+</form>
+{% elif s.status == 'validee' and sx.can_decide %}
+<form method="post" action="{{ url_for('lot_situation', project_id=p.id) }}" class="row sit-form">{{ csrf() }}<input type="hidden" name="lot_id" value="{{ l.id }}"><input type="hidden" name="situation_id" value="{{ s.id }}"><input type="hidden" name="action" value="payer">
+<input name="pay_ref" maxlength="80" placeholder="{{ _("Référence du virement (facultatif)") }}"><button class="btn small">{{ _("Marquer payée") }}</button></form>
+{% endif %}
+</div>
+{% endfor %}
+{% if sx.can_submit and not sx.open %}
+<form method="post" action="{{ url_for('lot_situation', project_id=p.id) }}" enctype="multipart/form-data" class="stack sit-new">{{ csrf() }}<input type="hidden" name="lot_id" value="{{ l.id }}"><input type="hidden" name="action" value="soumettre">
+<b>{{ _("Déposer une situation") }}</b>
+<span class="muted">{{ _("Indiquez l'avancement cumulé du lot. ChantierVrai calcule lui-même le montant dû : avancement × montant du lot, moins ce qui est déjà validé et la retenue.") }}</span>
+<div class="grid2">
+<label>{{ _("Avancement cumulé (%)") }}<input name="progress" inputmode="numeric" required placeholder="{{ [sx.prev_pct + 10, 100]|min }}"></label>
+<label>{{ _("Mois") }}<input type="month" name="period"></label>
+<label>{{ _("Montant de votre facture (facultatif)") }}<input name="amount" inputmode="numeric"></label>
+<label>{{ _("Facture (PDF ou photo)") }}<input type="file" name="file"></label>
+</div>
+<button class="btn ghost">{{ _("Déposer la situation") }}</button>
+</form>
+{% endif %}
+</details>
+{% endif %}
 {% if can_edit %}
 <div class="row lot-actions">
 <a class="btn ghost small" href="?modifier={{ l.id }}#lot-{{ l.id }}">{{ _("Modifier") }}</a>

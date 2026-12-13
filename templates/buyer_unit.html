@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Mon logement") }} {{ u.code }}{% endblock %}
+{% block bodyclass %}top-dark{% endblock %}
+{% block content %}
+{# Espace acquéreur : son logement seulement. Avancement prouvé, photos vérifiées, paiements, réserves. #}
+<section class="by-hero">
+<span class="eyebrow">{{ org.name if org else '' }}</span>
+<h1>{{ _("Votre logement %(u)s", u=u.code) }}</h1>
+<p>{{ p.name }} · {{ u.building }}{% if u.kind %} · {{ u.kind }}{% endif %}{% if u.surface %} · {{ u.surface|int }} m²{% endif %}</p>
+<div class="by-ring" role="img" aria-label="{{ _("Travaux avancés à %(p)s %%", p=st.pct) }}" style="--p:{{ st.pct }}"><b>{{ st.pct }}<small>%</small></b></div>
+<p class="by-now">{% if u.status == 'livre' %}{{ _("Clés remises le %(d)s. Bienvenue chez vous.", d=d(u.keys_at)) }}{% elif st.finished %}{{ _("Les travaux sont terminés : la remise des clés approche.") }}{% else %}{{ _("En ce moment : %(s)s", s=st.current.name) }}{% endif %}</p>
+</section>
+
+{% set due_now = calls|selectattr('status', 'equalto', 'appele')|list %}
+{% if due_now %}
+<a class="card by-due{% if due_now|selectattr('late')|list %} late{% endif %}" href="#paiements">
+<span class="by-due-ic" aria-hidden="true">₣</span><span><b>{{ _("%(a)s FCFA à régler", a=fcfa(due_now|sum(attribute='amount'))) }}</b><small>{{ due_now[0].label }} · {{ _("avant le %(d)s", d=d(due_now[0].due_at)) }}</small></span><em aria-hidden="true">→</em></a>
+{% endif %}
+
+<h2 class="section-title">{{ _("Les travaux, étape par étape") }}</h2>
+<ol class="by-steps">
+{% for s in st.steps %}{% set done = s.status in ('versement', 'paye') %}
+<li class="{{ 'done' if done else ('now' if st.current and s.id == st.current.id else '') }}"><span class="by-dot" aria-hidden="true">{{ '✓' if done else loop.index }}</span><span>{{ s.name }}{% if done and s.paid_at %}<small>{{ _("validée sur photos vérifiées") }}</small>{% elif st.current and s.id == st.current.id %}<small>{{ _("en cours") }}</small>{% endif %}</span></li>
+{% endfor %}
+</ol>
+
+{% if photos %}
+<h2 class="section-title">{{ _("Les dernières photos du chantier") }}</h2>
+<p class="muted by-note">{{ _("Prises sur place par l'équipe, vérifiées par ChantierVrai : lieu, date, jamais deux fois.") }}</p>
+<div class="by-photos">{% for ph in photos %}<a href="{{ url_for('buyer_photo', unit_id=u.id, proof_id=ph.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('buyer_photo', unit_id=u.id, proof_id=ph.id, v=1) }}" alt="{{ ph.step_name or _('Photo du chantier') }}" loading="lazy"><small>{{ d(ph.created_at) }}</small></a>{% endfor %}</div>
+{% endif %}
+
+<h2 class="section-title" id="paiements">{{ _("Mes paiements") }}</h2>
+<section class="card by-pay">
+<div class="by-pay-sum"><span><small class="muted">{{ _("Payé") }}</small><b>{{ fcfa(money.paid) }}</b></span><span><small class="muted">{{ _("Prix du logement") }}</small><b>{{ fcfa(u.price) }}</b></span></div>
+<div class="bar"><div style="width:{{ ((100 * money.paid / u.price)|round|int) if u.price else 0 }}%"></div></div>
+<ul class="pr-calls">
+{% for c in calls %}
+<li class="pr-call {{ 'late' if c.late else c.status }}">
+<span class="pr-call-t"><b>{{ c.label }}</b><small class="muted">{% if c.status == 'paye' %}{{ _("payé le %(d)s", d=d(c.paid_at)) }}{% elif c.status == 'declare' %}{{ _("vous avez déclaré le paiement, le promoteur vérifie") }}{% else %}{{ _("à régler avant le %(d)s", d=d(c.due_at)) }}{% endif %}{% if c.note and c.status == 'appele' %} · {{ c.note }}{% endif %}</small></span>
+<span class="pr-call-a"><b>{{ fcfa(c.amount) }}</b><span class="tag {{ 'bad' if c.late else {'paye': 'green', 'declare': 'amber', 'appele': 'grey'}[c.status] }}">{{ _("En retard") if c.late else CALL_STATUS[c.status] }}</span></span>
+{% if c.status == 'appele' %}<form method="post" class="pr-call-f">{{ csrf() }}<input type="hidden" name="call_id" value="{{ c.id }}"><input name="ref" maxlength="80" placeholder="{{ _("Référence du paiement") }}" aria-label="{{ _("Référence du paiement") }}" required><button class="btn small">{{ _("J'ai payé") }}</button></form>{% endif %}
+</li>
+{% endfor %}
+{% for s in upcoming %}<li class="pr-call future"><span class="pr-call-t"><b>{{ s.label }}</b><small class="muted">{{ trigger_label(p, s.trigger) }}</small></span><span class="pr-call-a"><b>{{ fcfa(s.amount) }}</b><span class="tag grey">{{ _("Plus tard") }}</span></span></li>{% endfor %}
+</ul>
+<p class="muted by-note">{{ _("Chaque appel part quand l'étape correspondante est validée sur photos vérifiées. Payez par Mobile Money ou virement, puis indiquez la référence.") }}</p>
+</section>
+
+{% if reserves %}
+<h2 class="section-title" id="reserves">{{ _("Points à reprendre") }}</h2>
+<section class="card"><ul class="pr-res">{% for r in reserves %}<li class="{{ r.status }}"><span>{{ r.label }}<small class="muted">{{ d(r.created_at) }}</small></span><span class="tag {{ 'green' if r.status == 'levee' else 'amber' }}">{{ _("Repris") if r.status == 'levee' else _("À reprendre") }}</span></li>{% endfor %}</ul></section>
+{% endif %}
+
+{% if org %}<p class="muted by-contact">{{ _("Une question ? %(o)s", o=org.name) }}{% if org.phone %} · <a href="tel:{{ org.phone }}">{{ org.phone }}</a>{% endif %}</p>{% endif %}
+{% if units|length > 1 %}<p><a href="{{ url_for('buyer_home') }}">{{ _("Mes autres logements") }}</a></p>{% endif %}
+{% endblock %}

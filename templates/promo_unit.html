@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Logement %(u)s", u=u.code) }} · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="plots-hero">
+<span class="eyebrow"><a href="{{ url_for('units_page', project_id=p.id) }}">{{ p.name }}</a> · {{ u.building }}</span>
+<h1>{{ _("Logement %(u)s", u=u.code) }} <span class="tag pr-tag-{{ u.status }}">{{ UNIT_STATUS[u.status] }}</span></h1>
+<p class="muted">{{ u.kind or '' }}{% if u.surface %} · {{ u.surface|int }} m²{% endif %} · {{ fcfa(u.price) }} FCFA</p>
+</div>
+
+<div class="pr-two">
+<section class="card">
+<b>{{ _("Acquéreur") }}</b>
+{% if u.buyer_name %}
+<p class="pr-buyer"><span class="pr-av" aria-hidden="true">{{ u.buyer_name[:1] }}</span><span><b>{{ u.buyer_name }}</b><small class="muted">{{ [u.buyer_city, u.buyer_phone, u.buyer_email]|select|join(' · ') }}</small></span></p>
+<p class="muted pr-small">{% if u.status == 'reserve' %}{{ _("Réservé le %(d)s", d=d(u.reserved_at)) }}{% elif u.sold_at %}{{ _("Vente signée le %(d)s", d=d(u.sold_at)) }}{% endif %}{% if u.keys_at %} · {{ _("clés remises le %(d)s", d=d(u.keys_at)) }}{% endif %}</p>
+{% if u.buyer_user_id %}<p class="pr-ok">✓ {{ _("Suit son logement dans ChantierVrai") }}</p>
+{% else %}
+<form method="post" class="pr-inline">{{ csrf() }}<input type="hidden" name="action" value="inviter"><button class="btn small">{{ _("Inviter à suivre son logement") }}</button></form>
+{% if invite_link %}<div class="pr-link"><input readonly value="{{ invite_link }}" aria-label="{{ _("Lien d'invitation") }}" onclick="this.select()"><a class="btn ghost small" href="https://wa.me/?text={{ (_('Suivez la construction de votre logement %(u)s :', u=u.code) ~ ' ' ~ invite_link)|urlencode }}" target="_blank" rel="noopener">WhatsApp</a></div>{% endif %}
+{% endif %}
+<div class="pr-actions">
+{% if u.status == 'reserve' %}<form method="post">{{ csrf() }}<button class="btn ghost small" name="action" value="signer">{{ _("Vente signée") }}</button></form>{% endif %}
+{% if u.status in ('reserve', 'vendu') and st.finished %}<form method="post">{{ csrf() }}<button class="btn small" name="action" value="cles">{{ _("Remettre les clés") }}</button></form>{% endif %}
+</div>
+{% else %}
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="vendre">
+<label>{{ _("Nom de l'acquéreur") }}<input name="buyer_name" required maxlength="120"></label>
+<div class="pr-form-row">
+<label>{{ _("Téléphone") }}<input name="buyer_phone" type="tel" maxlength="40"></label>
+<label>{{ _("E-mail") }}<input name="buyer_email" type="email" maxlength="160"></label>
+</div>
+<div class="pr-form-row">
+<label>{{ _("Ville de résidence") }}<input name="buyer_city" maxlength="80" placeholder="{{ _("Ex. Paris, Abidjan") }}"></label>
+<label>{{ _("Prix de vente (FCFA)") }}<input name="price" inputmode="numeric" value="{{ fcfa(u.price) }}"></label>
+</div>
+<div class="row2"><button class="btn" name="status" value="reserve">{{ _("Réserver") }}</button><button class="btn ghost" name="status" value="vendu">{{ _("Vente signée") }}</button></div>
+</form>
+{% endif %}
+</section>
+
+<section class="card">
+<b>{{ _("Avancement du logement") }}</b>
+<div class="pr-stage-h"><span class="muted">{% if st.finished %}{{ _("Travaux achevés") }}{% else %}{{ st.current.name }}{% endif %}</span><span>{{ st.pct }} %</span></div>
+<div class="bar"><div style="width:{{ st.pct }}%"></div></div>
+{% if photos %}<div class="pr-photos">{% for ph in photos %}<a href="{{ url_for('proof_photo', proof_id=ph.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('proof_thumb', proof_id=ph.id) }}" alt="{{ ph.step_name or '' }}" loading="lazy"></a>{% endfor %}</div>
+<p class="muted pr-small">{{ _("Les dernières photos vérifiées du programme : c'est ce que voit l'acquéreur.") }}</p>{% endif %}
+</section>
+</div>
+
+{% if u.status != 'disponible' %}
+<section class="card" id="appels">
+<div class="pr-sec-h"><b>{{ _("Appels de fonds") }}</b><span class="muted">{{ _("Payé %(p)s sur %(c)s appelés", p=fcfa(money.paid), c=fcfa(money.called)) }}</span></div>
+<ul class="pr-calls">
+{% for c in calls %}
+<li class="pr-call {{ 'late' if c.late else c.status }}">
+<span class="pr-call-t"><b>{{ c.label }}</b><small class="muted">{{ c.pct|qte }} % · {{ _("appelé le %(d)s", d=d(c.called_at)) }}{% if c.status == 'paye' %} · {{ _("payé le %(d)s", d=d(c.paid_at)) }}{% if c.pay_ref %} · {{ c.pay_ref }}{% endif %}{% elif c.status == 'declare' %} · {{ _("déclaré le %(d)s, réf. %(r)s", d=d(c.declared_at), r=c.declared_ref) }}{% else %} · {{ _("à payer avant le %(d)s", d=d(c.due_at)) }}{% endif %}</small></span>
+<span class="pr-call-a"><b>{{ fcfa(c.amount) }}</b><span class="tag {{ 'bad' if c.late else {'paye': 'green', 'declare': 'amber', 'appele': 'grey'}[c.status] }}">{{ _("En retard") if c.late else CALL_STATUS[c.status] }}</span></span>
+{% if c.status != 'paye' %}
+<form method="post" class="pr-call-f">{{ csrf() }}<input type="hidden" name="call_id" value="{{ c.id }}">
+{% if c.status == 'declare' %}<button class="btn small" name="action" value="confirmer">{{ _("Confirmer la réception") }}</button>
+<input name="note" maxlength="300" placeholder="{{ _("Motif si non reçu") }}" aria-label="{{ _("Motif si non reçu") }}"><button class="btn ghost small" name="action" value="rejeter">{{ _("Non reçu") }}</button>
+{% else %}<input name="pay_ref" maxlength="80" placeholder="{{ _("Référence du paiement") }}" aria-label="{{ _("Référence du paiement") }}"><button class="btn small" name="action" value="payer">{{ _("Encaissé") }}</button>
+<button class="btn ghost small" name="action" value="relancer">{{ _("Relancer") }}</button>{% endif %}
+</form>{% endif %}
+</li>
+{% endfor %}
+{% for s in upcoming %}
+<li class="pr-call future"><span class="pr-call-t"><b>{{ s.label }}</b><small class="muted">{{ s.pct|qte }} % · {{ trigger_label(p, s.trigger) }}</small></span><span class="pr-call-a"><b>{{ fcfa((u.price * s.pct / 100)|round|int) }}</b><span class="tag grey">{{ _("À venir") }}</span></span></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+
+<section class="card" id="reserves">
+<b>{{ _("Réserves du logement") }}</b>
+{% if reserves %}<ul class="pr-res">{% for r in reserves %}<li class="{{ r.status }}"><span>{{ r.label }}<small class="muted">{{ d(r.created_at) }}{% if r.lifted_at %} · {{ _("levée le %(d)s", d=d(r.lifted_at)) }}{% endif %}</small></span>
+{% if r.status == 'ouverte' %}<form method="post">{{ csrf() }}<input type="hidden" name="reserve_id" value="{{ r.id }}"><button class="btn ghost small" name="action" value="lever">{{ _("Levée") }}</button></form>{% else %}<span class="tag green">{{ _("Levée") }}</span>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("Aucune réserve sur ce logement.") }}</p>{% endif %}
+<form method="post" class="pr-inline">{{ csrf() }}<input type="hidden" name="action" value="reserve"><input name="label" maxlength="200" placeholder="{{ _("Ex. éclat sur le carrelage de la cuisine") }}" aria-label="{{ _("Nouvelle réserve") }}"><button class="btn ghost small">{{ _("Ajouter") }}</button></form>
+</section>
+{% endblock %}

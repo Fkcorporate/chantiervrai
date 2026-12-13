@@ -40,17 +40,23 @@
 </div>
 {% endif %}
 {% if me.role == 'proprio' %}{% set ns = namespace(n=0) %}
+{% set qin = quality_inbox(cards) if cards else [] %}
+{% set n_decl = cards|map(attribute=1)|map(attribute='to_validate')|sum %}
+{% if n_decl or qin %}<h2 class="section-title now-h">{{ _("À faire maintenant") }}</h2>{% endif %}
 <div class="decide-list">
 {% for p, s, pred in cards %}{% for st in s.steps if st.status == 'declare' %}{% set ns.n = ns.n + 1 %}
 <a class="decide-card" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
 <span class="decide-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></span>
-<span class="decide-txt"><span class="decide-kicker">{{ _("Votre décision") }}</span><b>{{ _("%(name)s terminée", name=st.name) }}</b><span class="muted">{{ p.name }}</span></span>
+<span class="decide-txt"><span class="decide-kicker">{{ _("Votre décision") }}</span><b>{{ _("%(name)s terminée", name=st.name)|nb }}</b><span class="muted">{{ p.name|nb }}</span></span>
 <span class="decide-amt">{{ compact(st.amount) }}<small>FCFA</small></span>
 </a>
 {% endfor %}{% endfor %}
 </div>
+{% if qin %}{% from "_beton_macros.html" import todo_list with context %}{{ todo_list(qin, show_project=True) }}{% endif %}
+{% if cards and not ns.n and not qin %}<p class="calm-line"><span aria-hidden="true">✓</span>{{ _("Rien à décider aujourd'hui. Le chantier avance, vous serez prévenu.") }}</p>{% endif %}
 {% endif %}
-{% if portfolio %}
+{# Propriétaire : d'abord ce qu'il doit faire, puis ses chantiers en photos ; l'argent vient après #}
+{% set band_html %}{% if portfolio %}
 <section class="band" aria-label="{{ _("Résumé de vos chantiers") }}">
 <span class="band-kicker">{{ _("Argent suivi sur votre chantier") if portfolio.n == 1 else _("Argent suivi sur vos %(n)s chantiers", n=portfolio.n) }}</span>
 <span class="band-big">{{ compact(portfolio.paid) }} <small>{{ _("FCFA versés") }}</small></span>
@@ -65,32 +71,36 @@
 <div class="band-line" aria-hidden="true"><span style="width:{{ (100 * portfolio.paid / portfolio.total)|round(1) if portfolio.total else 0 }}%"></span></div>
 {% endif %}
 <div class="band-stats">
-<a href="{{ url_for('project', project_id=cards[0][0].id, onglet='etapes') if portfolio.to_validate else '#chantiers' }}"><span>{{ _("À valider") }}</span><b>{{ portfolio.to_validate }} {{ pl(portfolio.to_validate, "étape(s)") }}</b></a>
-<div><span>{{ _("Confiance moyenne") }}</span><b>{{ portfolio.trust if portfolio.trust is not none else '–' }}{% if portfolio.trust is not none %}<small>/100</small>{% endif %}</b></div>
+{% if portfolio.decisions is defined %}<a href="{{ url_for('project', project_id=portfolio.decide_at, onglet='valider') if portfolio.decide_at else '#chantiers' }}"><span>{{ _("À décider") }}</span><b>{{ portfolio.decisions }} {{ pl(portfolio.decisions, "décision(s)") }}</b></a>
+{% else %}<a href="{{ url_for('project', project_id=cards[0][0].id, onglet='etapes') if portfolio.to_validate else '#chantiers' }}"><span>{{ _("À valider") }}</span><b>{{ portfolio.to_validate }} {{ pl(portfolio.to_validate, "étape(s)") }}</b></a>{% endif %}
+<div><span>{{ _("Note des chantiers") if ui_frame() == 'standard' else _("Confiance moyenne") }}</span><b>{{ portfolio.trust if portfolio.trust is not none else '–' }}{% if portfolio.trust is not none %}<small>/100</small>{% endif %}</b></div>
 </div>
 </section>
 {% endif %}
+{% endset %}
+{% if me.role != 'proprio' %}{{ band_html }}{% endif %}
 {% if me.role == 'chef' %}
 <div class="decide-list">
 {% for p, s, pred in cards %}{% set cur = (s.steps|selectattr('status', 'in', ['en_cours', 'declare'])|list)[:1] %}{% if cur %}{% set c = cur[0] %}
 {% if c.status == 'en_cours' %}
 <a class="decide-card todo-chef" href="{{ url_for('project', project_id=p.id) }}#proof-form">
 <span class="decide-ico chef-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-<span class="decide-txt"><span class="decide-kicker chef-kicker">{{ _("À faire") }}</span><b>{{ _("Photographier : %(name)s", name=c.name) }}</b><span class="muted">{{ p.name }}</span></span>
+<span class="decide-txt"><span class="decide-kicker chef-kicker">{{ _("À photographier") }}</span><b>{{ c.name|nb }}</b><span class="muted">{{ p.name|nb }}</span></span>
 <span class="decide-amt">{{ compact(c.amount) }}<small>FCFA</small></span>
 </a>
 {% else %}
 <a class="decide-card" href="{{ url_for('project', project_id=p.id) }}">
 <span class="decide-ico wait-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-<span class="decide-txt"><span class="decide-kicker wait-kicker">{{ _("En attente") }}</span><b>{{ _("%(name)s : validation du propriétaire", name=c.name) }}</b><span class="muted">{{ p.name }}</span></span>
+<span class="decide-txt"><span class="decide-kicker wait-kicker">{{ _("Attend le propriétaire") }}</span><b>{{ c.name|nb }}</b><span class="muted">{{ p.name|nb }}</span></span>
 <span class="decide-amt">{{ compact(c.amount) }}<small>FCFA</small></span>
 </a>
 {% endif %}{% endif %}{% endfor %}
 </div>
 {% endif %}
-{% if cards and me.role in ('proprio', 'chef') %}{% set qin = quality_inbox(cards) %}{% if qin %}
+{% if my_org %}<a class="card cardlink org-home" href="{{ url_for('org_page') }}"><span><small class="muted">{{ _("Votre entreprise") }}</small><b>{{ my_org.name }}</b><span class="muted">{{ _("Tous les chantiers, ce qui est à contrôler, l'équipe") }}</span></span><em aria-hidden="true">→</em></a>{% endif %}
+{% if cards and me.role in ('chef', 'pro') %}{% set qin = quality_inbox(cards) %}{% if qin %}
 {% from "_beton_macros.html" import todo_list with context %}
-<h2 class="section-title q-home-h">{{ _("Béton et fin de chantier : à faire") }}</h2>
+<h2 class="section-title q-home-h">{{ _("À faire sur vos chantiers") }}</h2>
 {{ todo_list(qin, show_project=True) }}
 {% endif %}{% endif %}
 {% if not (pro and not cards) %}<h1 class="section-title" id="chantiers">{{ _("Vos chantiers") if me.role == 'proprio' else _("Mes chantiers") }}</h1>
@@ -119,11 +129,12 @@
 <b class="pcard-name">{{ p.name }}</b>
 <span class="pcard-prog"><span class="pcard-bar"><span style="width:{{ s.verified_pct }}%"></span></span><b>{{ s.verified_pct }} %</b></span>
 <span class="pcard-tags">
-{% if s.to_validate %}<span class="pcard-tag hot">{{ _("Étape à valider") }}</span>
+{% if s.to_validate and p.id in deciders %}<span class="pcard-tag hot">{{ _("Étape à valider") }}</span>
+{% elif s.to_validate %}<span class="pcard-tag">{{ _("Étape en attente de validation") }}</span>
 {% elif pred and pred.delay > 7 and not pred.done %}<span class="pcard-tag hot">{{ _("Retard prévu") }} {{ pred.delay }} {{ _("j") }}</span>
 {% elif pred and pred.done %}<span class="pcard-tag">{{ _("Terminé") }}</span>
 {% else %}<span class="pcard-tag">{{ _("Dans les temps") }}</span>{% endif %}
-{% if tt and tt.score is not none %}<span class="pcard-tag ghost">{{ _("Confiance") }} {{ tt.score }}/100</span>{% endif %}
+{% if tt and tt.score is not none %}<span class="pcard-tag ghost">{{ _("Note") if ui_frame() == 'standard' else _("Confiance") }} {{ tt.score }}/100</span>{% endif %}
 </span>
 </span>
 </a>
@@ -133,13 +144,16 @@
 {% if me.role == 'proprio' %}<a class="pcard pcard-new" href="{{ url_for('new_project') }}"><span class="pn-plus" aria-hidden="true">+</span><b>{{ _("Créer un chantier") }}</b><span class="muted">{{ _("Étapes, montants, terrain : 3 minutes") }}</span></a>{% endif %}
 </div>{% endif %}
 
-{% if me.role in ('proprio', 'pro') and not pro %}
+{# Pour qui achète ou fait construire : pas pour l'entreprise venue seulement réaliser un lot #}
+{% set owns_one = cards|selectattr('0.owner_id', 'equalto', me.id)|list %}
+{% if (me.role == 'proprio' or (me.role == 'pro' and (not cards or owns_one))) and not pro %}
 <a class="card land-cta" href="{{ url_for('plots_page') }}">
 <span class="land-cta-ic" aria-hidden="true">{{ icon('land') }}</span>
 <span><b>{{ _("Vous achetez un terrain ?") }}</b><span class="muted">{{ _("Vérifiez-le sur la carte satellite avant de payer.") }}</span></span>
 <span class="land-cta-go" aria-hidden="true">→</span>
 </a>
 {% endif %}
+{% if me.role == 'proprio' %}{{ band_html }}{% endif %}
 
 {% if activity %}
 <section class="card feed" aria-labelledby="feed-h">
@@ -157,12 +171,17 @@
 {% if me.role == 'proprio' %}
 
 {% else %}
+{% if my_org and my_org_role in ('admin', 'direction', 'conducteur') %}<a class="btn" href="{{ url_for('new_project') }}">+ {{ _("Nouveau chantier de l'entreprise") }}</a>{% endif %}
+{# Le code d'invitation sert surtout au premier chantier : ensuite (ou dans une entreprise) il se range dans une ligne discrète #}
+{% set join_small = cards or my_org %}
+{% if join_small %}<details class="join-mini"><summary>{{ _("J'ai un code d'invitation pour un autre chantier") }}</summary>{% endif %}
 <form method="post" action="{{ url_for('join_project') }}" class="card">
 {{ csrf() }}
 <b>{{ _("Rejoindre un chantier") }}</b>
 <label>{{ _("Code d'invitation donné par le propriétaire") }}<input name="code" required autocapitalize="characters" maxlength="12"></label>
 <button class="btn" type="submit">{{ _("Rejoindre") }}</button>
 </form>
+{% if join_small %}</details>{% endif %}
 {% if not me.phone %}<div class="card alert"><b>{{ _("Ajoutez votre numéro Mobile Money") }}</b><span class="muted">{{ _("Il sert à recevoir les paiements automatiques.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>{% endif %}
 {% endif %}
 {% if desk or desk_fld %}</div>{% endif %}

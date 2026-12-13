@@ -12,8 +12,8 @@
 <div class="q-todo">
 {% for t in items %}<a class="q-todo-item{% if t.urgent %} urgent{% endif %}" href="{{ t.url }}">
 <span class="q-todo-ic" aria-hidden="true">{{ '!' if t.urgent else '•' }}</span>
-<span class="q-todo-tx"><b>{{ t.title }}</b><small>{% if show_project %}{{ t.project }}{% if t.sub %} · {% endif %}{% endif %}{{ t.sub }}</small></span>
-<span class="q-todo-go">{{ t.cta }} →</span></a>{% endfor %}
+<span class="q-todo-tx"><b>{{ t.title|nb }}</b><small>{% if show_project %}{{ t.project|nb }}{% if t.sub %} · {% endif %}{% endif %}{{ t.sub|nb }}</small></span>
+<span class="q-todo-go"><span class="q-todo-cta">{{ t.cta }}</span> <span aria-hidden="true">→</span></span></a>{% endfor %}
 </div>{% endif %}{% endmacro %}
 
 {% macro pour_plain(po) %}

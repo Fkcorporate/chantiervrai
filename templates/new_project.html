@@ -116,7 +116,20 @@
 
 {# ------------------------------------------------------------ 4. Les règles #}
 <section class="np-step" data-step="4">
-<div class="card stack">
+{# Réglages conseillés d'abord, en une carte : la plupart des propriétaires n'ont rien à changer #}
+<div class="card np-reco">
+<b>{{ _("Nos réglages conseillés") }}</b>
+<ul class="np-reco-list">
+<li><span aria-hidden="true">✓</span>{{ _("Vous payez vous-même chaque étape (Mobile Money, virement) ; le chef confirme qu'il a reçu.") }}</li>
+<li><span aria-hidden="true">✓</span>{{ _("Avance de 30 % au plus pour démarrer une étape, à justifier, retirée du paiement.") }}</li>
+<li><span aria-hidden="true">✓</span>{{ _("Photos prises uniquement dans l'application : pas de vieille photo, pas d'autre chantier.") }}</li>
+<li><span aria-hidden="true">✓</span>{{ _("Rien n'est payé sans votre accord.") }}</li>
+</ul>
+<p class="muted np-reco-p">{{ _("Vous pourrez tout changer plus tard dans le chantier.") }}</p>
+</div>
+<details class="card np-more"><summary>{{ _("Changer ces réglages") }}</summary>
+<div class="stack">
+<div class="stack">
 <b>{{ _("Comment vous payez les étapes") }}</b>
 <div class="freq-grid">
 <label class="freq"><input type="radio" name="pay_mode" value="suivi" checked><span class="freq-name">{{ _("Paiement suivi") }}</span><span class="muted">{{ _("Vous payez vous-même (Mobile Money, virement) ; celui qui reçoit confirme dans l'application.") }}</span><span class="freq-badge">{{ _("Conseillé") }}</span></label>
@@ -125,13 +138,15 @@
 </div>
 </div>
 
-<div class="card stack">
+<div class="stack">
 <b>{{ _("Protections") }}</b>
 <label class="check"><input type="checkbox" name="require_inspection" id="require-inspection" value="1"{% if default_inspection %} checked{% endif %}> <span><b>{{ _("Inspection indépendante des étapes critiques") }}</b><br><span class="muted"><b>{{ _("Recommandé.") }}</b> {{ _("Fondations, structure, dalles, toiture : un inspecteur vérifie sur place avant que vous payiez.") }} {{ fcfa(insp_price) }} {{ _("FCFA TTC par visite.") }}</span></span></label>
 <label class="check"><input type="checkbox" name="require_app_capture" value="1" checked> <span><b>{{ _("Photos prises uniquement avec l'application") }}</b><br><span class="muted">{{ _("Aucune photo de la galerie : impossible d'envoyer une vieille photo ou celle d'un autre chantier.") }}</span></span></label>
 {% if auto_validate_on %}<label class="check"><input type="checkbox" name="auto_validate" value="1"> <span><b>{{ _("Validation automatique après %(n)s jours sans réponse", n=AUTO_VALIDATE_DAYS) }}</b><br><span class="muted">{{ _("Je suis relancé avant l'échéance et je peux refuser l'étape ou ouvrir un litige jusqu'au dernier jour. Les contrôles obligatoires et l'inspection exigée restent nécessaires.") }}</span></span></label>{% endif %}
 </div>
 
+<label class="np-adv">{{ _("Avance de démarrage (% de chaque étape, 0 : aucune)") }}<input name="advance_pct" type="number" min="0" max="50" step="5" value="30" inputmode="numeric"></label>
+</div></details>
 <details class="card"><summary>{{ _("Options avancées") }}</summary>
 <div class="stack">
 <label>{{ _("Rayon accepté autour du terrain (mètres)") }}<input name="radius" id="radius" inputmode="numeric" value="100"></label>
