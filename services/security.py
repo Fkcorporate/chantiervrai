@@ -49,7 +49,7 @@ def totp_ok(secret, code, at=None, drift=1):
     return any(hmac.compare_digest(_code(secret, t + d), code) for d in range(-drift, drift + 1))
 
 
-def otpauth_uri(secret, email, issuer="ChantierVrai"):
+def otpauth_uri(secret, email, issuer="Fondarox"):
     label = urllib.parse.quote(f"{issuer}:{email}")
     return f"otpauth://totp/{label}?secret={secret}&issuer={urllib.parse.quote(issuer)}&digits=6&period=30"
 

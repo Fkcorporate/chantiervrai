@@ -210,6 +210,6 @@ def sample(levels=2, extra_columns=0, name="Villa R+1"):
             elems.append(add("IFCROOF", f"'0roof',$,'Toiture',$,$,$,$,$,$"))
         add("IFCRELCONTAINEDINSPATIALSTRUCTURE", f"'0rel{i}',$,$,$,({','.join(elems)}),{st}")
     head = ("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\n"
-            "FILE_NAME('villa.ifc','2026-11-14T00:00:00',(''),(''),'ChantierVrai','ChantierVrai','');\n"
+            "FILE_NAME('villa.ifc','2026-11-14T00:00:00',(''),(''),'Fondarox','Fondarox','');\n"
             "FILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n")
     return head + "\n".join(lines) + "\nENDSEC;\nEND-ISO-10303-21;\n"

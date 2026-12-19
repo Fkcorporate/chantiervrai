@@ -5,7 +5,7 @@
 - Avec CinetPay (agregateur Mobile Money : Wave, Orange Money, MTN, Moov) :
     CINETPAY_APIKEY, CINETPAY_SITE_ID          -> encaissement (depot du proprietaire)
     CINETPAY_TRANSFER_PASSWORD                 -> versement (API de transfert)
-    PUBLIC_URL (ex. https://chantiervrai.ci)   -> adresses de retour et de notification
+    PUBLIC_URL (ex. https://fondarox.ci)   -> adresses de retour et de notification
 
 Important : garder l'argent du proprietaire avant de le verser au chef de
 chantier est une activite de sequestre. En production, le compte marchand doit
@@ -84,7 +84,7 @@ class CinetPayProvider:
             return {"status": "echoue", "error": _("Connexion à l'API de transfert CinetPay impossible.")}
         import json
         contact = [{"prefix": prefix, "phone": local, "name": name or "Chef", "surname": "chantier",
-                    "email": "chef@chantiervrai.local"}]
+                    "email": "chef@fondarox.local"}]
         http_json(f"{TRANSFER}/transfer/contact?token={token}&lang=fr",
                   {"data": json.dumps(contact)}, form=True)
         amount = int(amount) - int(amount) % 5          # CinetPay : multiple de 5

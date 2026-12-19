@@ -1,4 +1,4 @@
-"""Services externes de ChantierVrai.
+"""Services externes de Fondarox.
 
 Chaque service fonctionne sans configuration (mode simulation ou fonction
 locale) et passe sur le vrai fournisseur des que ses variables

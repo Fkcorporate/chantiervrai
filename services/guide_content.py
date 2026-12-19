@@ -1,4 +1,4 @@
-"""Guide d'utilisation de ChantierVrai, par profil, en francais et en anglais.
+"""Guide d'utilisation de Fondarox, par profil, en francais et en anglais.
 
 Chaque guide : titre, a qui il s'adresse, introduction, puis des sections (titre, etapes numerotees, conseil).
 Les libelles entre guillemets sont ceux des boutons de l'application : a garder en phase avec les modeles.
@@ -76,8 +76,8 @@ GUIDES = [
                   "The payee confirms “I received it”. The payment becomes “Paid and confirmed”."),
                 t("La page « Paiements » du chantier tient le registre complet, exportable en CSV.",
                   "The site's “Payments” page keeps the full register, exportable as CSV."),
-            ], t("ChantierVrai ne touche jamais votre argent en paiement suivi : il garde la preuve de ce qui est dû et de ce qui a été payé.",
-                 "ChantierVrai never touches your money with tracked payment: it keeps proof of what is due and what was paid.")),
+            ], t("Fondarox ne touche jamais votre argent en paiement suivi : il garde la preuve de ce qui est dû et de ce qui a été payé.",
+                 "Fondarox never touches your money with tracked payment: it keeps proof of what is due and what was paid.")),
             sec(t("6. Ajouter la famille et les professionnels", "6. Add family and professionals"), [
                 t("Onglet « Dossier », section « Intervenants et responsabilités ».",
                   "“File” tab, “Participants and responsibilities” section."),
@@ -97,10 +97,10 @@ GUIDES = [
                   "On delivery, a photo on site is required; you pay the supplier after receipt is confirmed."),
             ]),
             sec(t("8. Inspection et litige", "8. Inspection and dispute"), [
-                t("« Commander une inspection indépendante » : ChantierVrai envoie un inspecteur vérifié sur place, qui vous remet un rapport avec photos.",
-                  "“Order an independent inspection”: ChantierVrai sends a verified inspector on site, who gives you a report with photos."),
-                t("En cas de désaccord avec le chef, « Ouvrir un litige » : 5 jours d'échanges, puis décision motivée de la médiation ChantierVrai, et un recours possible.",
-                  "If you disagree with the foreman, “Open a dispute”: 5 days of exchanges, then a reasoned mediation decision by ChantierVrai, and one appeal."),
+                t("« Commander une inspection indépendante » : Fondarox envoie un inspecteur vérifié sur place, qui vous remet un rapport avec photos.",
+                  "“Order an independent inspection”: Fondarox sends a verified inspector on site, who gives you a report with photos."),
+                t("En cas de désaccord avec le chef, « Ouvrir un litige » : 5 jours d'échanges, puis décision motivée de la médiation Fondarox, et un recours possible.",
+                  "If you disagree with the foreman, “Open a dispute”: 5 days of exchanges, then a reasoned mediation decision by Fondarox, and one appeal."),
             ]),
             sec(t("9. Contrôler la qualité d'un ouvrage", "9. Check the quality of a piece of work"), [
                 t("Onglet « Étapes », « Contrôle qualité des ouvrages » : choisissez l'ouvrage (escalier, carrelage, douche, ferraillage…) puis « Ouvrir le contrôle ». Le chef reçoit la liste des photos à prendre.",
@@ -118,13 +118,13 @@ GUIDES = [
             sec(t("Vérifier le terrain avant de construire", "Check the land before building"), [
                 t("Onglet « Dossier », « Terrain : vérifier avant de construire » : indiquez le document que vous détenez (titre foncier, ACD, lettre d'attribution, attestation villageoise…).",
                   "“File” tab, “Land: check before building”: enter the document you hold (land title, ACD, allocation letter, village certificate…)."),
-                t("ChantierVrai explique ce qu'il vaut et liste les vérifications à faire, et auprès de qui : état foncier, géomètre, notaire, voisinage, urbanisme.",
-                  "ChantierVrai explains what it is worth and lists the checks to do, and with whom: land status, surveyor, notary, neighbours, planning."),
+                t("Fondarox explique ce qu'il vaut et liste les vérifications à faire, et auprès de qui : état foncier, géomètre, notaire, voisinage, urbanisme.",
+                  "Fondarox explains what it is worth and lists the checks to do, and with whom: land status, surveyor, notary, neighbours, planning."),
                 t("Saisissez les bornes relevées par le géomètre : l'outil vérifie que le chantier est bien sur votre terrain et compare la surface.",
                   "Enter the markers recorded by the surveyor: the tool checks the site is on your land and compares the area."),
                 t("Le niveau de risque baisse à mesure que vous cochez les vérifications. « Demander une vérification » vous met en relation avec un notaire ou un géomètre partenaire.",
                   "The risk level drops as you tick the checks. “Request a check” puts you in touch with a partner notary or surveyor."),
-            ], t("Guide indicatif : ChantierVrai ne certifie aucun titre.", "Indicative guide: ChantierVrai certifies no title.")),
+            ], t("Guide indicatif : Fondarox ne certifie aucun titre.", "Indicative guide: Fondarox certifies no title.")),
             sec(t("Comparer le plan et la réalité", "Compare the drawing and reality"), [
                 t("« Plan et réalité » : ajoutez les éléments à compter (fenêtres, portes et pièces repris de la lecture du plan ; poteaux saisis par l'architecte ou l'ingénieur).",
                   "“Plan versus reality”: add the items to count (windows, doors and rooms from the drawing reading; columns entered by the architect or engineer)."),
@@ -134,8 +134,8 @@ GUIDES = [
             sec(t("Plan de financement et dossier de crédit", "Financing plan and loan file"), [
                 t("Onglet « Étapes », « Plan de financement » : ajoutez vos sources (épargne, crédit, aide de la famille, tontine, transferts mensuels) avec leur montant et leur date d'arrivée.",
                   "“Stages” tab, “Financing plan”: add your sources (savings, loan, family support, tontine, monthly transfers) with their amount and arrival date."),
-                t("ChantierVrai les confronte au planning des étapes et vous montre, mois par mois, s'il manquera de l'argent et quand.",
-                  "ChantierVrai checks them against the stage schedule and shows you, month by month, whether money will be missing and when."),
+                t("Fondarox les confronte au planning des étapes et vous montre, mois par mois, s'il manquera de l'argent et quand.",
+                  "Fondarox checks them against the stage schedule and shows you, month by month, whether money will be missing and when."),
                 t("Enregistrez chaque montant reçu ; une source en retard ou un trou de trésorerie proche vous est signalé.",
                   "Record each amount received; a late source or an upcoming cash gap is flagged to you."),
                 t("Indiquez vos revenus (en euros, dollars ou FCFA) : votre taux d'endettement est calculé comme le fera la banque.",
@@ -173,8 +173,8 @@ GUIDES = [
                   "On the home page, enter the code given by the owner and tap “Join”."),
                 t("Dans « Compte », renseignez votre numéro Mobile Money : il apparaît sur les bons à payer.",
                   "In “Account”, enter your Mobile Money number: it appears on payment orders."),
-                t("La carte « Installer l'application » de « Compte » explique comment mettre ChantierVrai sur l'écran d'accueil du téléphone.",
-                  "The “Install the app” card in “Account” explains how to put ChantierVrai on the phone's home screen."),
+                t("La carte « Installer l'application » de « Compte » explique comment mettre Fondarox sur l'écran d'accueil du téléphone.",
+                  "The “Install the app” card in “Account” explains how to put Fondarox on the phone's home screen."),
             ]),
             sec(t("2. Envoyer une preuve", "2. Send proof"), [
                 t("Sur le terrain, ouvrez le chantier et allez à « Envoyer une preuve ».",
@@ -188,8 +188,8 @@ GUIDES = [
             ], t("Sans réseau, la photo reste sur le téléphone et part toute seule au retour du réseau (72 heures maximum). Les photos de la galerie, anciennes, prises ailleurs ou déjà envoyées sont refusées.",
                  "Without network, the photo stays on the phone and is sent automatically when the network returns (72 hours maximum). Photos from the gallery, old ones, taken elsewhere or already sent are rejected."), "envoyer_preuve"),
             sec(t("Ou tout envoyer par WhatsApp", "Or send everything through WhatsApp"), [
-                t("Enregistrez le numéro WhatsApp de ChantierVrai affiché sur votre chantier. Écrivez depuis le numéro de votre compte.",
-                  "Save the ChantierVrai WhatsApp number shown on your site. Write from your account's number."),
+                t("Enregistrez le numéro WhatsApp de Fondarox affiché sur votre chantier. Écrivez depuis le numéro de votre compte.",
+                  "Save the Fondarox WhatsApp number shown on your site. Write from your account's number."),
                 t("Sur le terrain, partagez votre position (📎 > Position), puis envoyez vos photos : elles sont vérifiées comme dans l'application.",
                   "On site, share your location (📎 > Location), then send your photos: they are checked as in the app."),
                 t("Envoyez une note vocale pour expliquer l'avancement, un problème ou un besoin de matériaux : le propriétaire la reçoit transcrite.",
@@ -265,8 +265,8 @@ GUIDES = [
                   "On “Create an account”, choose “Construction professional”, then your trade, company and area."),
                 t("Donnez au propriétaire l'e-mail de ce compte : il vous ajoute depuis « Dossier », « Intervenants et responsabilités ».",
                   "Give the owner this account's email: they add you from “File”, “Participants and responsibilities”."),
-                t("Ingénieur et bureau de contrôle : vos qualifications sont vérifiées par ChantierVrai avant que vous puissiez valider des contrôles.",
-                  "Engineer and inspection body: your qualifications are checked by ChantierVrai before you can approve checks."),
+                t("Ingénieur et bureau de contrôle : vos qualifications sont vérifiées par Fondarox avant que vous puissiez valider des contrôles.",
+                  "Engineer and inspection body: your qualifications are checked by Fondarox before you can approve checks."),
             ], None, "inscription_pro"),
             sec(t("2. Ce que chaque métier fait", "2. What each trade does"), [
                 t("Architecte : ajoute plans et documents, dépose la maquette numérique (IFC).",
@@ -297,8 +297,8 @@ GUIDES = [
             sec(t("1. Ouvrir votre compte", "1. Open your account"), [
                 t("Choisissez « Fournisseur de matériaux » : entreprise, RCCM, zone de livraison.",
                   "Choose “Materials supplier”: company, registration number, delivery area."),
-                t("Acceptez les conditions fournisseur (commission ChantierVrai facturée chaque mois).",
-                  "Accept the supplier terms (ChantierVrai commission invoiced monthly)."),
+                t("Acceptez les conditions fournisseur (commission Fondarox facturée chaque mois).",
+                  "Accept the supplier terms (Fondarox commission invoiced monthly)."),
                 t("Attendez la vérification : vous n'êtes proposé aux chantiers qu'ensuite.",
                   "Wait for verification: you are only offered to sites after that."),
             ]),
@@ -323,14 +323,14 @@ GUIDES = [
         "slug": "inspecteur", "roles": ("inspecteur",),
         "title": t("Inspecteur indépendant", "Independent inspector"),
         "who": t("Vous contrôlez les chantiers pour le compte des propriétaires.", "You inspect sites on behalf of owners."),
-        "intro": t("ChantierVrai vous attribue des inspections. Vous allez sur place, vous prenez les photos dans l'application et vous rendez un rapport.",
-                   "ChantierVrai assigns inspections to you. You go on site, take the photos in the app and file a report."),
+        "intro": t("Fondarox vous attribue des inspections. Vous allez sur place, vous prenez les photos dans l'application et vous rendez un rapport.",
+                   "Fondarox assigns inspections to you. You go on site, take the photos in the app and file a report."),
         "sections": [
             sec(t("1. Être vérifié", "1. Get verified"), [
                 t("Créez un compte « Inspecteur indépendant » : zone, tarif, diplômes et expérience.",
                   "Create an “Independent inspector” account: area, rate, qualifications and experience."),
-                t("ChantierVrai vérifie votre profil avant de vous attribuer des missions.",
-                  "ChantierVrai checks your profile before assigning you missions."),
+                t("Fondarox vérifie votre profil avant de vous attribuer des missions.",
+                  "Fondarox checks your profile before assigning you missions."),
             ]),
             sec(t("2. Faire une inspection", "2. Carry out an inspection"), [
                 t("Les demandes apparaissent dans « Mes inspections » : « Accepter » ou « Refuser ».",
@@ -344,14 +344,14 @@ GUIDES = [
             ], t("Vous pouvez aussi être nommé « contrôleur habilité » sur un chantier : vous validez alors ses contrôles techniques.",
                  "You can also be named “approved inspector” on a site: you then approve its technical checks.")),
             sec(t("3. Être payé", "3. Get paid"), [
-                t("Pour une inspection vendue par ChantierVrai, la rémunération vous est versée par ChantierVrai après le rapport.",
-                  "For an inspection sold by ChantierVrai, your fee is paid by ChantierVrai after the report."),
+                t("Pour une inspection vendue par Fondarox, la rémunération vous est versée par Fondarox après le rapport.",
+                  "For an inspection sold by Fondarox, your fee is paid by Fondarox after the report."),
             ]),
         ],
     },
     {
         "slug": "equipe", "roles": (), "staff": True,
-        "title": t("Équipe ChantierVrai", "ChantierVrai team"),
+        "title": t("Équipe Fondarox", "Fondarox team"),
         "who": t("Vos salariés : vérification, support, commercial, finance, et le fondateur.",
                  "Your staff: verification, support, sales, finance, and the founder."),
         "intro": t("Chaque membre ne voit dans « Admin » que les sections de son rôle. La double authentification est obligatoire.",
@@ -404,7 +404,7 @@ FAQ = [
     (t("Je n'ai pas de réseau sur le chantier.", "I have no network on site."),
      t("Prenez la photo quand même : elle est gardée sur le téléphone et envoyée automatiquement au retour du réseau, dans les 72 heures.",
        "Take the photo anyway: it is kept on the phone and sent automatically when the network returns, within 72 hours.")),
-    (t("ChantierVrai garde-t-il mon argent ?", "Does ChantierVrai hold my money?"),
+    (t("Fondarox garde-t-il mon argent ?", "Does Fondarox hold my money?"),
      t("Non, en paiement suivi vous payez directement le bénéficiaire. L'application garde la preuve de ce qui est dû et payé.",
        "No, with tracked payment you pay the payee directly. The app keeps proof of what is due and paid.")),
     (t("J'ai oublié mon mot de passe.", "I forgot my password."),

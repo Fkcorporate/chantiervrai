@@ -1,7 +1,7 @@
-"""Abonnements ChantierVrai : offres, prix, periodes, TVA et numerotation des factures.
+"""Abonnements Fondarox : offres, prix, periodes, TVA et numerotation des factures.
 
 Logique pure, sans base ni Flask : l'application s'en sert pour facturer ses propres clients
-(proprietaires). C'est le chiffre d'affaires de ChantierVrai, pas l'argent des chantiers.
+(proprietaires). C'est le chiffre d'affaires de Fondarox, pas l'argent des chantiers.
 """
 import calendar
 from datetime import datetime, timedelta
@@ -25,10 +25,10 @@ PLANS = {
     "entreprise": {"label": "Entreprise", "sites": None, "price": None,
                    "pitch": "Chantiers illimités, équipes, API : prix sur devis."},
     "inspection": {"label": "Inspection indépendante", "sites": None, "price": None,
-                   "pitch": "Visite d'un inspecteur attribué par ChantierVrai, rapport et photos vérifiées."},
+                   "pitch": "Visite d'un inspecteur attribué par Fondarox, rapport et photos vérifiées."},
 }
-INSPECTION_PRICE = 50000   # TTC paye par le client a ChantierVrai
-INSPECTION_PAYOUT = 35000  # verse par ChantierVrai a l'inspecteur
+INSPECTION_PRICE = 50000   # TTC paye par le client a Fondarox
+INSPECTION_PAYOUT = 35000  # verse par Fondarox a l'inspecteur
 PAID_PLANS = ("essentiel", "pro", "entreprise")
 # Analyses de qualite par l'IA comprises chaque mois (None = illimite). Les controles par mesures restent illimites.
 QUALITY_AI_MONTH = {"essai": 3, "essentiel": 3, "pro": 30, "entreprise": None}
@@ -80,7 +80,7 @@ def from_ttc(amount_ttc, rate):
 
 
 def invoice_number(year, seq):
-    return f"CV-{year}-{seq:04d}"
+    return f"FX-{year}-{seq:04d}"
 
 
 def effective_status(sub, now):

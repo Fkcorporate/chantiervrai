@@ -33,7 +33,7 @@ def configured(channel):
 
 def send(channel, user, title, body, link=None):
     """Envoie un message. Retourne (statut, detail) avec statut in envoye|simule|echec."""
-    text = f"ChantierVrai – {title}\n{body}" + (f"\n{link}" if link else "")
+    text = f"Fondarox – {title}\n{body}" + (f"\n{link}" if link else "")
     if channel in ("sms", "whatsapp"):
         to = e164(user["phone"])
         if not to:
@@ -62,10 +62,10 @@ def send(channel, user, title, body, link=None):
         if reset:
             label = "Choose a new password" if lang == "en" else "Choisir un nouveau mot de passe"
         else:
-            label = "Open in ChantierVrai" if lang == "en" else "Ouvrir dans ChantierVrai"
+            label = "Open in Fondarox" if lang == "en" else "Ouvrir dans Fondarox"
         hello = (f"Hello {get('name')}," if lang == "en" else f"Bonjour {get('name')},") if get("name") else ""
         txt, html_doc = MAIL.render(title, (hello + "\n\n" if hello else "") + body, label if link else None, link, lang=lang)
-        return MAIL.send(user["email"], f"ChantierVrai – {title}", txt, html_doc)
+        return MAIL.send(user["email"], f"Fondarox – {title}", txt, html_doc)
     return "echec", "Canal inconnu"
 
 

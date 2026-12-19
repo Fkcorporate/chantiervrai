@@ -1,4 +1,4 @@
-"""E-mails de ChantierVrai : un seul moteur, un seul modèle.
+"""E-mails de Fondarox : un seul moteur, un seul modèle.
 
 Fournisseur, choisi automatiquement selon les variables présentes (dans cet ordre) :
     BREVO_API_KEY           Brevo (API HTTPS)  — fonctionne sur Render gratuit, 300 e-mails/jour offerts
@@ -7,7 +7,7 @@ Fournisseur, choisi automatiquement selon les variables présentes (dans cet ord
                             Serveur SMTP classique (465 = SSL, sinon STARTTLS). Bloqué sur Render gratuit.
 Expéditeur :
     MAIL_FROM               adresse d'envoi (défaut : SMTP_FROM, sinon contact@egalyx.com)
-    MAIL_FROM_NAME          nom affiché (défaut : ChantierVrai)
+    MAIL_FROM_NAME          nom affiché (défaut : Fondarox)
     MAIL_REPLY_TO           adresse de réponse (défaut : l'adresse d'envoi)
 Sans fournisseur, rien ne part : l'e-mail est seulement noté « simulé », l'application continue.
 """
@@ -20,8 +20,8 @@ from email.utils import formataddr, make_msgid
 
 from . import env, http_json
 
-DEFAULT_FROM = "contact@egalyx.com"      # adresse Egalyx, en attendant une adresse ChantierVrai : changer MAIL_FROM suffit
-BRAND = "ChantierVrai"
+DEFAULT_FROM = "contact@egalyx.com"      # adresse Egalyx, en attendant une adresse Fondarox : changer MAIL_FROM suffit
+BRAND = "Fondarox"
 # Couleurs de la marque (piste « la photo d'abord ») — les clients mail ne lisent que les styles en ligne
 INK, FOREST, GOLD, PAPER, MUTED, LINE = "#111A15", "#0B2219", "#C9A46A", "#F5F3EE", "#5B625E", "#E7E2D8"
 
@@ -93,9 +93,9 @@ def render(title, body, button=None, link=None, preheader=None, facts=None, foot
                f'<p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:{MUTED}">'
                + ("If the button does not work, copy this link:" if lang == "en" else "Si le bouton ne marche pas, copiez ce lien :")
                + f'<br><a href="{_esc(link)}" style="color:{MUTED};word-break:break-all">{_esc(link)}</a></p>')
-    foot = footer or ("You receive this e-mail because you use ChantierVrai. Manage your alerts in My account."
+    foot = footer or ("You receive this e-mail because you use Fondarox. Manage your alerts in My account."
                       if lang == "en" else
-                      "Vous recevez cet e-mail parce que vous utilisez ChantierVrai. Réglez vos alertes dans Mon compte.")
+                      "Vous recevez cet e-mail parce que vous utilisez Fondarox. Réglez vos alertes dans Mon compte.")
     html_doc = f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><title>{_esc(title)}</title></head>
 <body style="margin:0;padding:0;background:{PAPER};font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%">

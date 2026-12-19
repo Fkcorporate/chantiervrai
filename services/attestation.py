@@ -1,5 +1,5 @@
 """Attestation de l'appareil (applications natives) : prouve que la photo vient de la vraie
-application ChantierVrai, installee depuis le store, sur un telephone non modifie.
+application Fondarox, installee depuis le store, sur un telephone non modifie.
 
 Deroule : l'application demande un defi (nonce, usage unique) au serveur, le fait signer par le
 systeme (Play Integrity sur Android, App Attest sur iPhone) et l'envoie avec la photo.
@@ -11,7 +11,7 @@ Statuts enregistres sur la preuve :
   absente       aucun jeton (ancienne version de l'application, ou appareil sans attestation)
 
 Android (Play Integrity, requete « standard » du module @expo/app-integrity) :
-  PLAY_INTEGRITY_PACKAGE=ci.chantiervrai.app
+  PLAY_INTEGRITY_PACKAGE=ci.fondarox.app
   PLAY_INTEGRITY_SERVICE_ACCOUNT=/chemin/compte-de-service.json   (Google Cloud, API Play Integrity activee)
   L'application signe le defi comme « requestHash » ; l'ancien mode « nonce » reste accepte.
 
@@ -20,7 +20,7 @@ iPhone (App Attest) : deux temps, selon la procedure d'Apple.
      Le serveur verifie l'attestation (verify_ios_key) et garde la cle publique.
   2. A chaque photo : l'application signe le defi avec cette cle (assertion). Le serveur verifie la
      signature et que le compteur augmente (verify_ios_assertion).
-  APP_ATTEST_APP_ID=ABCDE12345.ci.chantiervrai.app      (identifiant d'equipe Apple + identifiant de l'application)
+  APP_ATTEST_APP_ID=ABCDE12345.ci.fondarox.app      (identifiant d'equipe Apple + identifiant de l'application)
   APP_ATTEST_ROOT_CA=/chemin/Apple_App_Attestation_Root_CA.pem
       (par defaut services/certs/Apple_App_Attestation_Root_CA.pem ; a telecharger une fois sur
        https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem)

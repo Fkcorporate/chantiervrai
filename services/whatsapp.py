@@ -77,9 +77,9 @@ def command(text):
 
 TEXTS = {
     "fr": {
-        "inconnu": "Bonjour. Ce numéro n'est lié à aucun compte ChantierVrai. Créez un compte « Chef de chantier » avec ce numéro de téléphone, rejoignez votre chantier avec le code du propriétaire, puis écrivez-nous à nouveau.",
-        "pas_chef": "Votre compte ChantierVrai n'est chef d'aucun chantier en cours. Rejoignez d'abord le chantier avec le code donné par le propriétaire.",
-        "aide": "ChantierVrai – {chantier}\n• Envoyez vos photos du chantier.\n• Partagez votre position (📎 > Position) quand vous êtes sur le terrain : elle valide les photos.\n• Envoyez une note vocale pour expliquer l'avancement ou un problème.\nCommandes : ETAPE (où en est le chantier), TERMINE (déclarer l'étape finie), PAIEMENTS, CHANTIER (changer de chantier), AIDE.",
+        "inconnu": "Bonjour. Ce numéro n'est lié à aucun compte Fondarox. Créez un compte « Chef de chantier » avec ce numéro de téléphone, rejoignez votre chantier avec le code du propriétaire, puis écrivez-nous à nouveau.",
+        "pas_chef": "Votre compte Fondarox n'est chef d'aucun chantier en cours. Rejoignez d'abord le chantier avec le code donné par le propriétaire.",
+        "aide": "Fondarox – {chantier}\n• Envoyez vos photos du chantier.\n• Partagez votre position (📎 > Position) quand vous êtes sur le terrain : elle valide les photos.\n• Envoyez une note vocale pour expliquer l'avancement ou un problème.\nCommandes : ETAPE (où en est le chantier), TERMINE (déclarer l'étape finie), PAIEMENTS, CHANTIER (changer de chantier), AIDE.",
         "choisir": "Vous suivez plusieurs chantiers. Répondez par le numéro :\n{liste}",
         "choisi": "Chantier choisi : {chantier}. Envoyez vos photos et partagez votre position.",
         "position_ok": "Position reçue ({d} m du terrain).",
@@ -89,7 +89,7 @@ TEXTS = {
         "photo_suspect": "⚠️ Photo envoyée, mais elle ressemble beaucoup à une photo déjà envoyée : le propriétaire va la comparer.",
         "photo_refusee": "❌ Photo refusée : {raisons}.",
         "photo_expiree": "❌ {n} photo(s) sans position partagée à temps : renvoyez-les depuis le chantier avec votre position.",
-        "video": "Les vidéos ne sont pas acceptées par WhatsApp. Filmez depuis l'application ChantierVrai.",
+        "video": "Les vidéos ne sont pas acceptées par WhatsApp. Filmez depuis l'application Fondarox.",
         "pas_etape": "Aucune étape en cours n'accepte de photo sur ce chantier.",
         "etape": "{chantier}\nÉtape en cours : {etape} ({statut})\nPhotos vérifiées pour cette étape : {n}\nMontant à la validation : {montant} FCFA",
         "termine_confirmer": "Déclarer « {etape} » terminée ? Le propriétaire sera prévenu pour vérifier et payer. Répondez OUI pour confirmer, NON pour annuler.",
@@ -104,9 +104,9 @@ TEXTS = {
         "media_erreur": "Le fichier n'a pas pu être récupéré. Renvoyez-le.",
     },
     "en": {
-        "inconnu": "Hello. This number is not linked to any ChantierVrai account. Create a “Site foreman” account with this phone number, join your site with the owner's code, then write to us again.",
-        "pas_chef": "Your ChantierVrai account is not foreman of any ongoing site. First join the site with the code given by the owner.",
-        "aide": "ChantierVrai – {chantier}\n• Send your site photos.\n• Share your location (📎 > Location) when you are on site: it validates the photos.\n• Send a voice note to explain progress or a problem.\nCommands: STAGE (site status), DONE (declare the stage finished), PAYMENTS, SITE (switch site), HELP.",
+        "inconnu": "Hello. This number is not linked to any Fondarox account. Create a “Site foreman” account with this phone number, join your site with the owner's code, then write to us again.",
+        "pas_chef": "Your Fondarox account is not foreman of any ongoing site. First join the site with the code given by the owner.",
+        "aide": "Fondarox – {chantier}\n• Send your site photos.\n• Share your location (📎 > Location) when you are on site: it validates the photos.\n• Send a voice note to explain progress or a problem.\nCommands: STAGE (site status), DONE (declare the stage finished), PAYMENTS, SITE (switch site), HELP.",
         "choisir": "You follow several sites. Reply with the number:\n{liste}",
         "choisi": "Site selected: {chantier}. Send your photos and share your location.",
         "position_ok": "Location received ({d} m from the plot).",
@@ -116,7 +116,7 @@ TEXTS = {
         "photo_suspect": "⚠️ Photo sent, but it looks very similar to a photo already sent: the owner will compare them.",
         "photo_refusee": "❌ Photo rejected: {raisons}.",
         "photo_expiree": "❌ {n} photo(s) without a location shared in time: send them again from the site with your location.",
-        "video": "Videos are not accepted through WhatsApp. Film from the ChantierVrai app.",
+        "video": "Videos are not accepted through WhatsApp. Film from the Fondarox app.",
         "pas_etape": "No ongoing stage accepts photos on this site.",
         "etape": "{chantier}\nCurrent stage: {etape} ({statut})\nVerified photos for this stage: {n}\nAmount on approval: {montant} FCFA",
         "termine_confirmer": "Declare “{etape}” finished? The owner will be notified to check and pay. Reply YES to confirm, NO to cancel.",

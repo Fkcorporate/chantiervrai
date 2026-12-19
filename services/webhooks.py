@@ -1,7 +1,7 @@
 """Envoi des webhooks : POST JSON signe HMAC-SHA256, avec horodatage contre le rejeu.
 
-En-tetes : X-ChantierVrai-Event, X-ChantierVrai-Delivery, X-ChantierVrai-Timestamp,
-X-ChantierVrai-Signature: sha256=<hex de HMAC(secret, timestamp + "." + corps)>.
+En-tetes : X-Fondarox-Event, X-Fondarox-Delivery, X-Fondarox-Timestamp,
+X-Fondarox-Signature: sha256=<hex de HMAC(secret, timestamp + "." + corps)>.
 """
 import hashlib
 import hmac
@@ -24,6 +24,7 @@ EVENTS = {
     "anomalie": "Anomalie : capteur hors seuil, non-conformité, écart d'inventaire",
     "commande.receptionnee": "Commande de matériaux reçue",
     "quantite.validee": "Quantité installée validée",
+    "attachement.valide": "Attachement validé par le propriétaire : décompte à payer",
 }
 BACKOFF_MIN = [1, 5, 30, 120, 360, 720]
 
@@ -63,7 +64,7 @@ def send(url, body, headers, timeout=8):
     if not resolves_public(url):
         return 0
     req = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json",
-                                                                         "User-Agent": "ChantierVrai-Webhook/1", **headers})
+                                                                         "User-Agent": "Fondarox-Webhook/1", **headers})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status

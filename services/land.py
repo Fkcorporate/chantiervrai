@@ -1,8 +1,8 @@
 """Accompagnement foncier : verifier le terrain avant de construire.
 
-ChantierVrai ne certifie aucun titre. Il guide le proprietaire : ce que vaut son document, les verifications a faire
+Fondarox ne certifie aucun titre. Il guide le proprietaire : ce que vaut son document, les verifications a faire
 et aupres de qui, les pieces a garder, et un niveau de risque explique. Une verification par un professionnel
-(notaire, geometre) peut etre demandee a l'equipe ChantierVrai, qui la confie a un partenaire.
+(notaire, geometre) peut etre demandee a l'equipe Fondarox, qui la confie a un partenaire.
 Contenu indicatif, a faire relire par un professionnel du foncier ivoirien avant publication.
 """
 import json

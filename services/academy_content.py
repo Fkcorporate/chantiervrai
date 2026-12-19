@@ -62,8 +62,8 @@ COURSES = [
              {"fr": "Ferraillage et coffrage des poteaux, contrôle, coulage ; coffrage et étaiement de la dalle, ferraillage, contrôle avant bétonnage, coulage ; cure et décoffrage. Les étais restent en place le temps indiqué par l'ingénieur, souvent 21 à 28 jours.",
               "en": "Column reinforcement and formwork, inspection, pour; slab formwork and propping, reinforcement, pre-pour inspection, pour; curing and stripping. Props stay in place as long as the engineer specifies, often 21 to 28 days."}),
             ({"fr": "Le bureau de contrôle", "en": "The inspection firm"},
-             {"fr": "Au-delà de R+2, faites intervenir un bureau de contrôle ou un ingénieur indépendant à chaque dalle. Sur ChantierVrai, ses contrôles bloquent le paiement tant qu'ils ne sont pas conformes.",
-              "en": "Above three storeys, bring in an inspection firm or independent engineer for every slab. On ChantierVrai, their checks block payment until they pass."}),
+             {"fr": "Au-delà de R+2, faites intervenir un bureau de contrôle ou un ingénieur indépendant à chaque dalle. Sur Fondarox, ses contrôles bloquent le paiement tant qu'ils ne sont pas conformes.",
+              "en": "Above three storeys, bring in an inspection firm or independent engineer for every slab. On Fondarox, their checks block payment until they pass."}),
         ],
         "checklist": [
             {"fr": "Étude de sol réalisée", "en": "Soil study done"},
@@ -372,8 +372,8 @@ COURSES = [
              {"fr": "Mesurez le diamètre au pied à coulisse : certaines barres vendues « 10 » font moins. Vérifiez le marquage et l'absence de rouille feuilletée. Une fine rouille de surface n'est pas grave.",
               "en": "Measure the diameter with a caliper: some bars sold as “10” are thinner. Check the markings and that there is no flaking rust. A light surface rust is fine."}),
             ({"fr": "La livraison", "en": "Delivery"},
-             {"fr": "Comptez les sacs et les barres, mesurez les voyages de sable, comparez au bon de livraison et à la facture avant de signer. Sur ChantierVrai, les quantités reçues alimentent le stock et le contrôle des factures.",
-              "en": "Count bags and bars, measure sand loads, compare with the delivery note and invoice before signing. On ChantierVrai, received quantities feed the stock and invoice checks."}),
+             {"fr": "Comptez les sacs et les barres, mesurez les voyages de sable, comparez au bon de livraison et à la facture avant de signer. Sur Fondarox, les quantités reçues alimentent le stock et le contrôle des factures.",
+              "en": "Count bags and bars, measure sand loads, compare with the delivery note and invoice before signing. On Fondarox, received quantities feed the stock and invoice checks."}),
         ],
         "checklist": [
             {"fr": "Classe du ciment conforme à la commande", "en": "Cement grade as ordered"},

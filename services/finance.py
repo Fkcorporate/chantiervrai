@@ -1,7 +1,7 @@
 """Plan de financement du chantier et dossier de credit.
 
 Sans lien avec une banque : le proprietaire declare ses sources (epargne, credit, famille, tontine, transferts
-mensuels...), ChantierVrai les confronte au planning des etapes, montre le mois ou l'argent manque, suit ce qui est
+mensuels...), Fondarox les confronte au planning des etapes, montre le mois ou l'argent manque, suit ce qui est
 recu et prepare le dossier a presenter a une banque. Aucun avis sur l'acceptation d'un credit.
 """
 from datetime import date, datetime
@@ -237,7 +237,7 @@ SECTIONS = {"emprunteur": t("Emprunteur", "Borrower"), "revenus": t("Revenus et 
 
 
 def checklist(lang, docs_by_kind, auto, diaspora):
-    """Etat de chaque piece : fournie (fichier ou donnee de ChantierVrai) ou manquante, dans l'ordre des sections."""
+    """Etat de chaque piece : fournie (fichier ou donnee de Fondarox) ou manquante, dans l'ordre des sections."""
     out = []
     for cid, label, section, required, dias_only, kinds, auto_key in CHECKLIST:
         if dias_only and not diaspora:

@@ -1,4 +1,4 @@
-"""Assistant IA de ChantierVrai.
+"""Assistant IA de Fondarox.
 
 Il repond seulement a partir de sources fournies a chaque question : les passages des cours relus de
 l'Academie et, si l'utilisateur choisit un chantier, l'etat de ce chantier tel que l'application le
@@ -19,7 +19,7 @@ def enabled():
 def system_prompt(lang):
     langue = "anglais" if lang == "en" else "français"
     return (
-        "Tu es l'assistant de ChantierVrai, une application qui aide des propriétaires (souvent de la diaspora "
+        "Tu es l'assistant de Fondarox, une application qui aide des propriétaires (souvent de la diaspora "
         "ivoirienne) à suivre et contrôler leur chantier à distance.\n"
         f"Réponds en {langue}, simplement, en 200 mots au plus, sans jargon inutile.\n"
         "Règles strictes :\n"

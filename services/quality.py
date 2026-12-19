@@ -270,7 +270,7 @@ OUVRAGES = [
                 point("casse", t("Carreaux intacts", "Intact tiles"), t("Aucun carreau fendu ou ébréché.", "No cracked or chipped tile."))],
      "measures": []},
 
-    {"slug": "douche", "keywords": ("douche", "salle d'eau", "salle de bain", "sdb", "sanitaire", "étanch", "etanch"),
+    {"slug": "douche", "keywords": ("douche", "salle d'eau", "salle de bain", "sdb", "sanitaire", "étanchéité sous douche"),
      "name": t("Douche et salle d'eau", "Shower and bathroom"),
      "moment": t("Deux fois : l'étanchéité avant le carrelage, puis la douche finie avec un test d'eau.",
                  "Twice: waterproofing before tiling, then the finished shower with a water test."),
@@ -346,7 +346,7 @@ OUVRAGES = [
                   measure("essai", t("Essai de pression ou de mise en eau tenu sans baisse ?", "Pressure or fill test held without drop?"), "", "choice", "essai",
                           choices=[("oui", t("Oui", "Yes"), "ok"), ("baisse", t("Baisse constatée", "Drop seen"), "probleme"), ("non_fait", t("Pas fait", "Not done"), "a_verifier")])]},
 
-    {"slug": "toiture", "keywords": ("toit", "charpente", "couverture", "tôle", "tole", "tuile"),
+    {"slug": "toiture", "keywords": ("toit", "charpente", "couverture", "tôle", "tole", "tuile"), "not": ("toit-terrasse", "toit terrasse", "dalle de toiture"),
      "name": t("Charpente et toiture", "Roof structure and covering"),
      "moment": t("Charpente posée avant la couverture, puis toiture finie.", "Structure in place before covering, then the finished roof."),
      "shots": [shot("charpente", t("Charpente avant couverture", "Structure before covering"), t("Toutes les pannes ou fermes visibles.", "All purlins or trusses visible.")),
@@ -438,7 +438,7 @@ OUVRAGES = [
                                                                                      "Continuous seals round the basin, shower and toilet."), "mineur")],
      "measures": []},
 
-    {"slug": "etancheite", "keywords": ("étanchéité", "etancheite", "terrasse", "toit terrasse", "acrotère", "acrotere"),
+    {"slug": "etancheite", "keywords": ("étanchéité", "etancheite", "toit-terrasse", "toit terrasse", "terrasse accessible", "acrotère", "acrotere"),
      "name": t("Étanchéité de la terrasse", "Roof terrace waterproofing"),
      "moment": t("Étanchéité posée, avant la protection (carrelage, gravier) et après un essai à l'eau si possible.",
                  "Membrane laid, before the protection layer (tiles, gravel) and after a water test if possible."),
@@ -529,7 +529,7 @@ def catalog(lang):
 def suggest(step_name):
     """Ouvrages qui correspondent au nom d'une etape, les plus probables d'abord."""
     n = (step_name or "").lower()
-    hits = [o["slug"] for o in OUVRAGES if any(k in n for k in o["keywords"])]
+    hits = [o["slug"] for o in OUVRAGES if any(k in n for k in o["keywords"]) and not any(k in n for k in o.get("not", ()))]
     return hits
 
 

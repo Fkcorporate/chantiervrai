@@ -14,10 +14,10 @@ ENTRIES = [
      "Account held by a licensed partner: the money is deposited before the work and paid to the site "
      "manager only once the stage is approved."),
     (["paiement suivi"],
-     "Vous payez vous-même (Mobile Money ou banque) ; ChantierVrai garde la trace et le bénéficiaire "
+     "Vous payez vous-même (Mobile Money ou banque) ; Fondarox garde la trace et le bénéficiaire "
      "confirme qu'il a bien reçu.",
      ["tracked payment"],
-     "You pay yourself (Mobile Money or bank); ChantierVrai keeps the record and the payee confirms receipt."),
+     "You pay yourself (Mobile Money or bank); Fondarox keeps the record and the payee confirms receipt."),
     (["bon à payer"],
      "Document émis quand vous validez une étape : montant, bénéficiaire et numéro où payer.",
      ["payment voucher"],
@@ -34,10 +34,10 @@ ENTRIES = [
      ["trust index"],
      "Score out of 100 summing up how well the site is run: regular proofs, checks done, payments traced, quality."),
     (["contrôleur habilité"],
-     "Professionnel dont les qualifications ont été vérifiées par ChantierVrai : lui seul peut valider "
+     "Professionnel dont les qualifications ont été vérifiées par Fondarox : lui seul peut valider "
      "un contrôle technique obligatoire.",
      ["certified inspector"],
-     "Professional whose qualifications ChantierVrai has checked: only they can sign off a mandatory technical check."),
+     "Professional whose qualifications Fondarox has checked: only they can sign off a mandatory technical check."),
     (["contrôle obligatoire", "contrôles obligatoires"],
      "Vérification à faire sur place avant de payer l'étape, par exemple le ferraillage avant de couler le béton.",
      ["mandatory check", "mandatory checks"],
@@ -79,9 +79,9 @@ ENTRIES = [
      "Amount deducted from payments when the works finish after the contract date, capped."),
     (["situation de travaux", "situations de travaux"],
      "Demande de paiement d'un sous-traitant : ce qu'il a fait depuis la dernière fois et ce qu'il demande. "
-     "ChantierVrai recalcule le montant avant que vous payiez.",
+     "Fondarox recalcule le montant avant que vous payiez.",
      ["progress statement", "progress statements"],
-     "A subcontractor's payment request: what was done since last time and what is claimed. ChantierVrai recalculates it before you pay."),
+     "A subcontractor's payment request: what was done since last time and what is claimed. Fondarox recalculates it before you pay."),
     (["point d'arrêt"],
      "Moment où le chantier s'arrête pour un contrôle : par exemple, pas de béton coulé tant que le ferraillage n'est pas vérifié.",
      ["hold point"],
