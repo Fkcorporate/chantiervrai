@@ -22,7 +22,7 @@
 
 {% elif me.role == 'fournisseur' %}
 {% if desk_sup %}{% include "_desk_supplier.html" %}<div class="mb-only">{% endif %}
-{% if not me.supplier_terms_at %}<a class="card alert" href="{{ url_for('supplier_terms') }}" style="text-decoration:none;color:inherit"><b>{{ _("Acceptez les conditions fournisseur") }}</b><span class="muted">{{ _("Votre catalogue n'est proposé aux chantiers qu'après acceptation de la commission ChantierVrai.") }}</span></a>{% endif %}
+{% if not me.supplier_terms_at %}<a class="card alert" href="{{ url_for('supplier_terms') }}" style="text-decoration:none;color:inherit"><b>{{ _("Acceptez les conditions fournisseur") }}</b><span class="muted">{{ _("Votre catalogue n'est proposé aux chantiers qu'après acceptation de la commission Fondarox.") }}</span></a>{% endif %}
 {% if not me.verified %}<div class="card alert"><b>{{ _("Entreprise en attente de vérification") }}</b><span class="muted">{{ _("Préparez votre catalogue : il sera proposé aux chantiers dès que l'équipe aura vérifié votre entreprise.") }}</span></div>{% endif %}
 {% include "_pro_home.html" %}
 {% if not pro.hero and not pro.todo and not pro.done %}<div class="card muted">{{ _("Aucune commande pour l'instant. Les chantiers vous trouvent par votre catalogue :") }} <a href="{{ url_for('supplier_catalog') }}">{{ _("ajoutez vos produits et vos prix") }}</a>.</div>{% endif %}

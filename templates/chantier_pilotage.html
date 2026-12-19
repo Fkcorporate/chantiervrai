@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Pilotage") }} · {{ p.name }}{% endblock %}
+{% block content %}
+{% set b = ov.budget %}
+<section class="pg-hero">
+<div class="pg-hero-top">
+<a class="pg-back" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<span class="pg-date">{{ _("Au %(d)s", d=today.strftime('%d/%m/%Y')) }}</span>
+</div>
+<h1>{{ _("Avancement du chantier") }}</h1>
+{% if ov.figs %}
+<div class="pg-big">
+<div class="pg-m main"><span>{{ _("Réel validé") }}</span><b>{{ (ov.real or 0)|round|int }}<small>%</small></b><em>{{ _("attachements validés") }}</em></div>
+<div class="pg-m"><span>{{ _("Prévu à ce jour") }}</span><b>{{ (ov.planned or 0)|round|int }}<small>%</small></b><em>{{ _("selon le planning") }}</em></div>
+{% set gp = ov.gap or 0 %}
+<div class="pg-m gap {{ 'late' if gp < -8 else ('watch' if gp < -3 else 'ok') }}"><span>{{ _("Écart") }}</span><b>{{ '+' if gp > 0 }}{{ gp|round|int }}<small>{{ _("pts") }}</small></b><em>{{ _("en retard") if gp < -3 else (_("en avance") if gp > 3 else _("dans les temps")) }}</em></div>
+<div class="pg-m est"><span>{{ _("Estimation photo") }}</span><b>{% if ov.est is not none %}{{ ov.est|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{% if ov.est_day %}{{ _("photos du %(d)s", d=ov.est_day.strftime('%d/%m')) }}{% elif ov.est is not none %}{{ _("d'après le % de chaque étape") }}{% else %}{{ _("pas encore") }}{% endif %}</em></div>
+</div>
+<div class="pg-hero-bar" aria-hidden="true"><i style="width:{{ (ov.real or 0)|round(1) }}%"></i><u style="left:{{ (ov.planned or 0)|round(1) }}%"></u>{% if ov.est is not none %}<s style="left:{{ ov.est|round(1) }}%"></s>{% endif %}</div>
+{% endif %}
+</section>
+
+{% if not ov.figs %}
+<section class="card pg-empty">
+<h2>{{ _("Découpez le chantier en corps d'état") }}</h2>
+<p class="muted">{{ _("Gros œuvre, second œuvre, finitions et réception : chaque corps d'état avec son marché, ses dates et son entreprise. L'avancement réel et prévu se calcule ensuite tout seul.") }}</p>
+{% if steps %}<p>{{ pl(steps|length, "Vos %(k)s étape(s) seront rangées par corps d'état (terrassement, fondations, structure, toiture, électricité, plomberie, finitions…), avec leurs montants et leurs dates.", k=steps|length) }}</p>{% endif %}
+{% if acc == 'owner' %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="init_trades"><button class="btn">{{ _("Ranger mes étapes par corps d'état") if steps else _("Créer les corps d'état") }}</button></form>{% endif %}
+</section>
+{% else %}
+
+<section class="card pg-chart-card">
+<div class="pg-h"><h2>{{ _("Courbe d'avancement") }}</h2>
+<div class="pg-legend"><span class="l-planned">{{ _("Prévu") }}</span><span class="l-real">{{ _("Réel validé") }}</span><span class="l-est">{{ _("Estimation photo") }}</span></div></div>
+<div class="pg-chart-wrap">{{ chart|safe }}</div>
+</section>
+
+<section class="pg-sec" id="corps">
+<div class="pg-h"><h2>{{ _("Par corps d'état") }}</h2>
+{% if acc in ('owner', 'execution', 'controle') %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="estimate_ia"><button class="btn ghost small" type="submit">{{ _("Estimer avec les photos du jour") }}</button></form>{% endif %}</div>
+{% for fam in ov.families %}
+<div class="pg-fam">
+<div class="pg-fam-h"><span><b>{{ fam.name }}</b><small class="muted">{{ fam.desc }}</small></span>
+<span class="pg-fam-n">{{ (fam.real or 0)|round|int }} %{% if fam.planned is not none %} <small>/ {{ fam.planned|round|int }} % {{ _("prévu") }}</small>{% endif %}</span></div>
+<div class="pg-trades">{% for f in fam.figs %}
+<a class="pg-trade {{ f.tone }}" href="{{ url_for('pilot_lot', project_id=p.id, lot_id=f.lot.id) }}" style="--tc:{{ f.color }}">
+<div class="pg-t-top"><span class="pg-t-name"><i></i>{{ f.short }}</span>
+{% if f.tone == 'late' %}<em class="pg-flag late">{{ _("Retard %(g)s pts", g=(-f.gap)|round|int) }}</em>{% elif f.tone == 'watch' %}<em class="pg-flag watch">{{ _("À surveiller") }}</em>{% elif f.tone == 'ok' %}<em class="pg-flag ok">{{ _("Dans les temps") }}</em>{% else %}<em class="pg-flag">{{ _("Dates à fixer") }}</em>{% endif %}</div>
+<span class="pg-t-co">{{ f.payee or _("Entreprise à désigner") }}</span>
+<div class="pg-t-nums"><b>{{ f.real|round|int }}<small>%</small></b><span>{% if f.planned is not none %}{{ _("prévu %(p)s %%", p=f.planned|round|int) }}{% endif %}{% if f.estimate %} · {{ _("photo %(e)s %%", e=f.est|round|int) }}{% elif f.step_est is not none and f.step_est > f.real + 0.5 %} · {{ _("en cours %(e)s %%", e=f.step_est|round|int) }}{% endif %}</span></div>
+<div class="pg-bar"><i style="width:{{ f.real|round(1) }}%"></i>{% if f.planned is not none %}<u style="left:{{ f.planned|round(1) }}%"></u>{% endif %}</div>
+<div class="pg-t-foot"><span>{{ compact(f.market) }} <small>FCFA</small></span>{% if f.pending %}<span class="tag amber">{{ _("Attachement n° %(n)s en cours", n=f.pending.number) }}</span>{% elif f.steps %}<span class="muted">{{ pl(f.steps|length, "%(k)s étape(s)", k=f.steps|length) }}</span>{% elif not f.has_bq %}<span class="tag">{{ _("Marché à détailler") }}</span>{% else %}<span class="muted">{{ _("payé %(m)s", m=compact(f.paid)) }}</span>{% endif %}</div>
+</a>
+{% endfor %}</div>
+</div>
+{% endfor %}
+</section>
+
+{% if steps %}
+<section class="card pg-steps" id="etapes">
+<div class="pg-h"><h2>{{ _("Par étape") }}</h2><a class="btn ghost small" href="{{ url_for('daily_goals', project_id=p.id) }}">{{ _("Objectifs du jour") }}</a></div>
+<ul class="pg-st-list">{% for r in steps %}
+<li class="{{ r.tone }}" style="--tc:{{ TRADE[r.trade][2] if r.trade in TRADE else '#5B625E' }}">
+<a href="{{ url_for('step_page', project_id=p.id, step_id=r.st.id) }}">
+<span class="pg-st-name"><b>{{ r.st.name }}</b><small class="muted"><i></i>{{ TRADE[r.trade][1] if r.trade in TRADE else '' }} · {{ r.start.strftime('%d/%m') }} → {{ r.end.strftime('%d/%m') }}</small></span>
+<span class="pg-st-bar"><span class="pg-bar sm"><i style="width:{{ r.real|round(1) }}%"></i>{% if r.st.status not in ('versement', 'paye') %}<u style="left:{{ r.planned|round(1) }}%"></u>{% endif %}</span></span>
+<span class="pg-st-pct"><b>{{ r.real|round|int }} %</b>{% if r.tone == 'done' %}<small class="ok">{{ _("validée") }}</small>{% elif r.st.status == 'declare' %}<small>{{ _("à valider") }}</small>{% elif r.planned > 0 %}<small class="{{ r.tone }}">{{ _("prévu %(p)s %%", p=r.planned|round|int) }}</small>{% else %}<small>{{ _("pas commencée") }}</small>{% endif %}</span>
+</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<div class="pg-two">
+<section class="card pg-per">
+<div class="pg-h"><h2>{{ _("Prévu et réalisé par période") }}</h2>
+<nav class="seg" aria-label="{{ _('Période') }}">{% for k, lbl in (('jour', _('Jour')), ('semaine', _('Semaine')), ('mois', _('Mois'))) %}<a href="{{ url_for('site_pilot', project_id=p.id, periode=k) }}#periodes"{% if periode == k %} class="on" aria-current="true"{% endif %}>{{ lbl }}</a>{% endfor %}</nav></div>
+<div class="pg-table-wrap" id="periodes"><table class="pg-table pg-per-t no-cards">
+<thead><tr><th>{{ _("Période") }}</th><th>{{ _("Prévu") }}</th><th>{{ _("Réalisé") }}</th><th>{{ _("Photo") }}</th><th>{{ _("Cumul réel / prévu") }}</th></tr></thead>
+<tbody>{% for r in per %}<tr>
+<td>{% if periode == 'jour' %}{{ r.end.strftime('%d/%m') }}{% elif periode == 'mois' %}{{ r.end.strftime('%m/%Y') }}{% else %}{{ r.start.strftime('%d/%m') }} – {{ r.end.strftime('%d/%m') }}{% endif %}</td>
+<td>+{{ r.planned|round(1) }}</td>
+<td class="{{ 'neg' if r.real < r.planned - 0.5 else 'pos' }}">+{{ r.real|round(1) }}</td>
+<td>{% if r.est is not none %}+{{ r.est|round(1) }}{% else %}–{% endif %}</td>
+<td><b>{{ r.cum_real|round|int }} %</b> <span class="muted">/ {{ r.cum_planned|round|int }} %</span> <span class="pg-gap {{ 'late' if r.gap < -8 else ('watch' if r.gap < -3 else 'ok') }}">{{ '+' if r.gap > 0 }}{{ r.gap|round|int }}</span></td>
+</tr>{% endfor %}</tbody></table></div>
+<p class="muted small">{{ _("En points d'avancement du chantier. Le réalisé ne compte que les attachements validés ; l'estimation photo montre ce qui est fait mais pas encore attaché.") }}</p>
+</section>
+
+<section class="card pg-budget" id="budget">
+<div class="pg-h"><h2>{{ _("Budget et exécution") }}</h2></div>
+<div class="pg-bud-bar" aria-hidden="true"><i class="paid" style="width:{{ (100 * b.paid / b.current)|round(1) if b.current else 0 }}%"></i><i class="exec" style="width:{{ (100 * (b.executed - b.paid) / b.current)|round(1) if b.current and b.executed > b.paid else 0 }}%"></i></div>
+<div class="pg-bud-legend"><span class="paid">{{ _("Payé") }}</span><span class="exec">{{ _("Exécuté, pas encore payé") }}</span><span class="rest">{{ _("Reste à exécuter") }}</span></div>
+<dl class="pg-dl">
+<div><dt>{{ _("Marché initial") }}</dt><dd>{{ fcfa(b.market) }} <small>FCFA</small></dd></div>
+<div><dt>{{ _("Avenants acceptés") }}</dt><dd>{{ fcfa(b.changes.accepted) }} <small>FCFA</small><em class="{{ 'warn' if b.changes.used_pct > b.changes.pct * 0.8 }}">{{ _("%(u)s %% sur %(c)s %% permis", u=b.changes.used_pct|round(1), c=b.changes.pct|int) }}</em></dd></div>
+{% if b.changes.proposed %}<div><dt>{{ _("Avenants proposés") }}</dt><dd>{{ fcfa(b.changes.proposed) }} <small>FCFA</small><em><a href="{{ url_for('change_orders_page', project_id=p.id) }}">{{ _("à décider") }}</a></em></dd></div>{% endif %}
+<div><dt>{{ _("Provisions (sommes à valoir)") }}</dt><dd>{{ fcfa(b.provision) }} <small>FCFA</small><em>{{ _("%(u)s utilisés · reste %(r)s", u=compact(b.prov_used), r=compact(b.prov_left)) }}</em></dd></div>
+<div class="tot"><dt>{{ _("Budget actuel") }}</dt><dd>{{ fcfa(b.current) }} <small>FCFA</small></dd></div>
+<div><dt>{{ _("Exécuté (validé)") }}</dt><dd>{{ fcfa(b.executed) }} <small>FCFA</small><em>{{ b.exec_pct|round|int }} %</em></dd></div>
+<div><dt>{{ _("Payé") }}</dt><dd>{{ fcfa(b.paid) }} <small>FCFA</small></dd></div>
+{% if b.to_pay %}<div><dt>{{ _("Validé, à payer") }}</dt><dd>{{ fcfa(b.to_pay) }} <small>FCFA</small></dd></div>{% endif %}
+<div class="tot"><dt>{{ _("Reste à payer") }}</dt><dd>{{ fcfa(b.left) }} <small>FCFA</small></dd></div>
+</dl>
+</section>
+</div>
+
+{% if atts %}
+<section class="card pg-atts" id="decomptes">
+<div class="pg-h"><h2>{{ _("Attachements et décomptes en cours") }}</h2></div>
+<ul class="pg-list">{% for a in atts %}
+<li><a href="{{ url_for('attachment_page', project_id=p.id, att_id=a.id) }}"><b>{{ a.lot_name }} · {{ _("n° %(n)s", n=a.number) }}</b><span class="muted">{{ _("%(m)s FCFA nets", m=fcfa(a.net)) }}</span><span class="tag {{ ATT_TONE[a.status] }}">{{ ATT_STATUS[a.status] }}</span></a></li>
+{% endfor %}</ul>
+{% if not has_ctrl %}<p class="muted small">{{ _("Aucun bureau de contrôle sur ce chantier : le propriétaire valide les attachements directement. Invitez-le dans le dossier pour qu'il certifie avant vous.") }}</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="card pg-meet">
+<div class="pg-meet-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+<div><b>{{ _("Réunion de chantier") }}</b>
+<span class="muted">{% if next_meeting %}{{ _("Prochaine : %(d)s", d=next_meeting.strftime('%d/%m/%Y')) }}{% else %}{{ _("Aucune prévue") }}{% endif %}{% if last_meeting %} · {{ _("dernière le %(d)s", d=last_meeting.held_on[8:10] ~ '/' ~ last_meeting.held_on[5:7]) }}{% endif %}</span></div>
+<a class="btn ghost small" href="{{ url_for('meetings_page', project_id=p.id) }}">{{ _("Ouvrir") }}</a>
+</section>
+{% endif %}
+
+{% if acc == 'owner' and ov.figs %}
+<details class="card pg-set" id="reglages"><summary>{{ _("Réglages du pilotage") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="settings">
+<label>{{ _("Plafond du total des avenants, en % du marché initial") }}<input name="co_cap_pct" type="number" min="0" max="{{ cap_max }}" step="1" value="{{ b.changes.pct|int }}" inputmode="numeric"></label>
+<p class="muted small">{{ _("Au-delà, aucun avenant ne peut être proposé ni accepté. 100 % au plus : un avenant ne double jamais le marché.") }}</p>
+<label>{{ _("Réunion de chantier tous les … jours (0 : pas de réunion régulière)") }}<input name="meeting_days" type="number" min="0" max="60" value="{{ p.meeting_days }}" inputmode="numeric"></label>
+<button class="btn" type="submit">{{ _("Enregistrer") }}</button>
+</form></details>
+{% endif %}
+{% endblock %}

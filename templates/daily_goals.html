@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Objectifs du jour") }} · {{ p.name }}{% endblock %}
+{% block content %}
+{% set is_today = day == today %}
+<section class="pg-hero pg-hero-soft og-hero">
+<div class="pg-hero-top"><a class="pg-back" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<nav class="og-days" aria-label="{{ _('Jour') }}">
+<a href="{{ url_for('daily_goals', project_id=p.id, jour=(day - timedelta(days=1)).isoformat()) }}" aria-label="{{ _('Jour précédent') }}">‹</a>
+<span>{% if is_today %}{{ _("Aujourd'hui") }}{% elif day == today - timedelta(days=1) %}{{ _("Hier") }}{% elif day == today + timedelta(days=1) %}{{ _("Demain") }}{% else %}{{ day.strftime('%d/%m/%Y') }}{% endif %}</span>
+{% if day < today + timedelta(days=7) %}<a href="{{ url_for('daily_goals', project_id=p.id, jour=(day + timedelta(days=1)).isoformat()) }}" aria-label="{{ _('Jour suivant') }}">›</a>{% endif %}
+</nav></div>
+<h1>{{ _("Objectifs du jour") }}</h1>
+<div class="og-kpis">
+<div class="pg-m main"><span>{% if closed %}{{ _("Tenus ce jour") }}{% else %}{{ _("Prévus ce jour") }}{% endif %}</span><b>{% if closed %}{{ rate|round|int }}<small>%</small>{% else %}{{ goals|length }}{% endif %}</b><em>{% if closed %}{{ _("%(n)s sur %(t)s faits", n=goals|selectattr('result', 'equalto', 'fait')|list|length, t=goals|length) }}{% else %}{{ _("à clore le soir") }}{% endif %}</em></div>
+<div class="pg-m"><span>{{ _("Sur 7 jours") }}</span><b>{% if sm.avg7 is not none %}{{ sm.avg7|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{{ _("objectifs tenus") }}</em></div>
+<div class="pg-m{% if sm.low_streak >= 3 %} gap late{% endif %}"><span>{{ _("Sur 14 jours") }}</span><b>{% if sm.avg14 is not none %}{{ sm.avg14|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{% if sm.low_streak >= 3 %}{{ _("en baisse") }}{% else %}{{ _("moyenne") }}{% endif %}</em></div>
+</div>
+<div class="og-hist" aria-label="{{ _('14 derniers jours') }}">{% for h in sm.hist %}
+<a href="{{ url_for('daily_goals', project_id=p.id, jour=h.day) }}" class="{{ 'on' if h.day == day.isoformat() }}{{ ' low' if h.rate is not none and h.rate < 70 }}{{ ' none' if not h.n }}" title="{{ h.day[8:10] }}/{{ h.day[5:7] }}{% if h.rate is not none %} · {{ h.rate|round|int }} %{% endif %}">
+<i style="height:{{ (h.rate if h.rate is not none else (12 if h.n else 4))|round|int }}%"></i><small>{{ h.day[8:10] }}</small></a>{% endfor %}</div>
+</section>
+
+{% if closed %}
+<section class="card">
+<div class="pg-h"><h2>{{ _("Bilan de la journée") }}</h2><span class="tag {{ 'green' if rate >= 85 else ('amber' if rate >= 70 else 'bad') }}">{{ _("%(r)s %% tenus", r=rate|round|int) }}</span></div>
+<ul class="og-list">{% for gl in goals %}
+<li class="{{ gl.result }}"><span class="og-res">{{ RESULTS[gl.result] }}{% if gl.result == 'partiel' %} · {{ gl.pct|round|int }} %{% endif %}</span>
+<div><b>{{ gl.label }}{% if gl.qty %} <small class="muted">· {{ fmt_qty(gl.qty) }} {{ gl.unit or '' }}{% if gl.done_qty is not none and gl.result != 'fait' %} ({{ _("fait : %(q)s", q=fmt_qty(gl.done_qty)) }}){% endif %}</small>{% endif %}</b>
+<small class="muted">{% if gl.step_id and names.get(gl.step_id) %}{{ names[gl.step_id] }}{% if gl.substep_id and subnames.get(gl.substep_id) %} › {{ subnames[gl.substep_id] }}{% endif %}{% endif %}{% if gl.reason %} · {{ gl.reason }}{% endif %}</small></div>
+{% if gl.proof_id %}<a class="og-ph" href="{{ url_for('proof_thumb', proof_id=gl.proof_id) }}" target="_blank" style="background-image:url('{{ url_for('proof_thumb', proof_id=gl.proof_id) }}')" aria-label="{{ _('Photo') }}"></a>{% endif %}
+</li>{% endfor %}</ul>
+</section>
+{% else %}
+
+<section class="card" id="prevus">
+<div class="pg-h"><h2>{% if day > today %}{{ _("Objectifs prévus") }}{% else %}{{ _("Ce que l'équipe doit finir") }}{% endif %}</h2>
+{% if can_plan and prev_open and day >= today - timedelta(days=1) %}<form method="post">{{ csrf() }}<input type="hidden" name="jour" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="carry"><button class="btn ghost small" type="submit">{{ pl(prev_open, "Reprendre %(k)s objectif(s) non tenu(s) de la veille", k=prev_open) }}</button></form>{% endif %}</div>
+{% if goals %}<ul class="og-list">{% for gl in goals %}
+<li><span class="og-num">{{ loop.index }}</span>
+<div><b>{{ gl.label }}{% if gl.qty %} <small class="muted">· {{ fmt_qty(gl.qty) }} {{ gl.unit or '' }}</small>{% endif %}</b>{% if gl.step_id and names.get(gl.step_id) %}<small class="muted">{{ names[gl.step_id] }}{% if gl.substep_id and subnames.get(gl.substep_id) %} › {{ subnames[gl.substep_id] }}{% endif %}</small>{% endif %}</div>
+{% if can_plan %}<form method="post">{{ csrf() }}<input type="hidden" name="jour" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="goal_id" value="{{ gl.id }}"><button class="linkbtn" type="submit" aria-label="{{ _('Retirer') }}">×</button></form>{% endif %}
+</li>{% endfor %}</ul>
+{% else %}<p class="muted">{% if can_plan %}{{ _("Aucun objectif pour ce jour. Trois ou quatre objectifs précis suffisent : ce qui doit être fini ce soir.") }}{% else %}{{ _("Le chef n'a pas encore fixé d'objectifs pour ce jour.") }}{% endif %}</p>{% endif %}
+{% if can_plan and day >= today - timedelta(days=1) %}
+<form method="post" class="pg-form og-add">{{ csrf() }}<input type="hidden" name="jour" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="add">
+<label class="w4">{{ _("Objectif") }}<input name="label" required maxlength="200" placeholder="{{ _('Ex. Monter les agglos de la chambre 3') }}"></label>
+<label class="w2">{{ _("Quantité (facultatif)") }}<span class="og-q"><input name="qty" inputmode="decimal" placeholder="30"><input name="unit" maxlength="12" placeholder="m²" list="og-units"></span></label>
+<label class="w4">{{ _("Étape ou sous-étape") }}<select name="step_id"><option value="">–</option>{% for st in steps %}{% if st.status not in ('versement', 'paye') %}<option value="{{ st.id }}"{% if st.status == 'en_cours' and not subs.get(st.id) %} selected{% endif %}>{{ st.name }}</option>{% for s in subs.get(st.id, []) %}<option value="{{ st.id }}:{{ s.id }}"{% if st.status == 'en_cours' and loop.first %} selected{% endif %}>&nbsp;&nbsp;↳ {{ s.name }}{% if s.unit and s.qty_planned %} ({{ fmt_qty(s.qty_done) }}/{{ fmt_qty(s.qty_planned) }} {{ s.unit }}){% endif %}</option>{% endfor %}{% endif %}{% endfor %}</select></label>
+<button class="btn" type="submit">{{ _("Ajouter") }}</button>
+<datalist id="og-units">{% for u in ('m²', 'm³', 'ml', 'u', 'sacs', 'kg', 't') %}<option value="{{ u }}">{% endfor %}</datalist>
+</form>{% endif %}
+</section>
+
+{% if can_close and goals and day <= today %}
+<form method="post" class="card og-close" id="clore">{{ csrf() }}<input type="hidden" name="jour" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="close">
+<h2>{{ _("Clore la journée") }}</h2>
+<p class="muted">{{ _("Pour chaque objectif : fait, fait en partie ou pas fait. Une photo vérifiée du jour le prouve.") }}</p>
+{% for gl in goals %}
+<fieldset class="og-g">
+<legend><b>{{ gl.label }}</b>{% if gl.qty %} <small class="muted">· {{ fmt_qty(gl.qty) }} {{ gl.unit or '' }}</small>{% endif %}</legend>
+<div class="og-seg" role="radiogroup">{% for k, v in RESULTS.items() %}<label class="og-r og-{{ k }}"><input type="radio" name="r{{ gl.id }}" value="{{ k }}" required><span>{{ v }}</span></label>{% endfor %}</div>
+<div class="og-more">
+<label class="og-pct">{{ _("Fait à (%)") }}<input name="p{{ gl.id }}" type="number" min="1" max="99" inputmode="numeric" placeholder="50"></label>
+<label class="og-why">{{ _("Pourquoi pas fini") }}<input name="w{{ gl.id }}" maxlength="300" placeholder="{{ _('Pluie, matériaux pas livrés, ouvriers absents…') }}"></label>
+{% if proofs %}<label class="og-photo">{{ _("Photo du jour") }}<select name="ph{{ gl.id }}"><option value="">–</option>{% for pr in proofs %}<option value="{{ pr.id }}">{{ pr.created_at[11:16] }}{% if pr.note %} · {{ pr.note[:40] }}{% endif %}</option>{% endfor %}</select></label>{% endif %}
+</div>
+</fieldset>
+{% endfor %}
+{% if open_steps %}<div class="og-steps"><b>{{ _("Avancement des étapes") }}</b>
+{% for st in open_steps %}{% set ss = all_subs.get(st.id) %}
+{% if ss %}<div class="og-sub"><div class="og-sub-h"><span>{{ st.name }}</span><em>{{ step_pct(st)|round|int }} %</em></div>
+{% for s in ss %}<div class="og-sub-r{% if s.done %} done{% endif %}"><label class="og-sub-c"><input type="checkbox" name="d{{ s.id }}" value="1"{% if s.done %} checked{% endif %}><input type="hidden" name="d0{{ s.id }}" value="{{ s.done }}"><span>{{ s.name }}</span></label>
+{% if s.unit and s.qty_planned %}<span class="og-sub-q"><input name="q{{ s.id }}" inputmode="decimal" value="{{ fmt_qty(s.qty_done) }}" aria-label="{{ _('Quantité faite') }}"><input type="hidden" name="q0{{ s.id }}" value="{{ fmt_qty(s.qty_done) }}"><em>/ {{ fmt_qty(s.qty_planned) }} {{ s.unit }}</em></span>{% endif %}</div>{% endfor %}
+</div>{% else %}<label class="og-step"><span>{{ st.name }}</span><span class="og-step-in"><input name="sp{{ st.id }}" type="number" min="0" max="100" step="1" inputmode="numeric" value="{{ step_pct(st)|round|int }}"><em>%</em></span></label>{% endif %}{% endfor %}
+<p class="muted small">{{ _("Cochez les sous-étapes finies. Les quantités des objectifs liés s'ajoutent toutes seules ; corrigez le total si besoin.") }}</p></div>{% endif %}
+<button class="btn" type="submit">{{ _("Clore la journée et prévenir le propriétaire") }}</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

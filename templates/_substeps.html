@@ -1,0 +1,26 @@
+{# Sous-étapes d'une étape : cases, quantités, % calculé. sub = substeps_block(p, st) #}
+<details class="sst" id="sous-etapes"{% if sub.editable %} open{% endif %}>
+<summary><b>{{ _("Sous-étapes") }}</b><span class="muted">{{ _("%(d)s sur %(n)s finies", d=sub.done, n=sub.n) }} · {{ sub.pct|round|int }} %</span></summary>
+{% if sub.editable %}<form method="post" action="{{ url_for('substeps_update', project_id=p.id, step_id=st.id) }}">{{ csrf() }}<input type="hidden" name="action" value="update">{% endif %}
+<ul class="sst-list">{% for it in sub.rows %}{% set s = it.s %}
+<li class="{% if s.done %}done{% elif it.pct %}going{% endif %}{% if it.locked %} locked{% endif %}">
+<label class="sst-c">{% if sub.editable %}<input type="checkbox" name="d{{ s.id }}" value="1"{% if s.done %} checked{% endif %}{% if it.locked %} disabled{% endif %}><input type="hidden" name="d0{{ s.id }}" value="{{ s.done }}">{% else %}<i class="sst-dot" aria-hidden="true"></i>{% endif %}
+<span class="sst-n"><b>{{ s.name }}</b><small class="muted">{{ _("poids %(w)s %%", w=(s.weight / sub.tw * 100)|round|int) }}{% if it.locked %} · {{ _("après contrôle du ferraillage") }}{% endif %}</small></span></label>
+{% if s.unit and s.qty_planned %}<span class="sst-q">{% if sub.editable and not it.locked %}<input name="q{{ s.id }}" inputmode="decimal" value="{{ fmt_qty(s.qty_done) }}" aria-label="{{ _('Quantité faite') }}"><input type="hidden" name="q0{{ s.id }}" value="{{ fmt_qty(s.qty_done) }}">{% else %}<b>{{ fmt_qty(s.qty_done) }}</b>{% endif %}<em>/ {{ fmt_qty(s.qty_planned) }} {{ s.unit }}</em></span>{% endif %}
+<span class="sst-p"><span class="pg-bar sm"><i style="width:{{ it.pct }}%"></i></span><em>{{ it.pct }} %</em></span>
+</li>{% endfor %}</ul>
+{% if sub.editable %}<div class="sst-act"><button class="btn small" type="submit">{{ _("Enregistrer") }}</button><span class="muted small">{{ _("Le % de l'étape se calcule tout seul à partir des sous-étapes et de leur poids.") }}</span></div></form>
+<details class="sst-edit"><summary>{{ _("Modifier les sous-étapes") }}</summary>
+<form method="post" action="{{ url_for('substeps_update', project_id=p.id, step_id=st.id) }}" class="sst-plan">{{ csrf() }}<input type="hidden" name="action" value="plan">
+{% for it in sub.rows %}{% set s = it.s %}<div class="sst-pr"><span>{{ s.name }}</span><label>{{ _("Poids") }}<input name="w{{ s.id }}" inputmode="decimal" value="{{ fmt_qty(s.weight) }}"></label>{% if s.unit %}<label>{{ _("Prévu") }} ({{ s.unit }})<input name="qp{{ s.id }}" inputmode="decimal" value="{{ fmt_qty(s.qty_planned) if s.qty_planned else '' }}"></label>{% else %}<span></span>{% endif %}
+<button class="linkbtn" type="submit" form="sst-del-{{ s.id }}">{{ _("Retirer") }}</button></div>{% endfor %}
+<button class="btn ghost small" type="submit">{{ _("Enregistrer les quantités prévues") }}</button></form>
+{% for it in sub.rows %}<form method="post" id="sst-del-{{ it.s.id }}" action="{{ url_for('substeps_update', project_id=p.id, step_id=st.id) }}" hidden>{{ csrf() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="sub_id" value="{{ it.s.id }}"></form>{% endfor %}
+<form method="post" action="{{ url_for('substeps_update', project_id=p.id, step_id=st.id) }}" class="sst-add">{{ csrf() }}<input type="hidden" name="action" value="add">
+<input name="name" maxlength="120" required placeholder="{{ _('Nouvelle sous-étape') }}" aria-label="{{ _('Nouvelle sous-étape') }}">
+<input name="weight" inputmode="decimal" placeholder="{{ _('Poids') }}" aria-label="{{ _('Poids') }}">
+<select name="unit" aria-label="{{ _('Unité') }}"><option value="">{{ _("sans quantité") }}</option>{% for u in sub.UNITS %}<option>{{ u }}</option>{% endfor %}</select>
+<input name="qty" inputmode="decimal" placeholder="{{ _('Prévu') }}" aria-label="{{ _('Prévu') }}">
+<button class="btn ghost small" type="submit">{{ _("Ajouter") }}</button></form>
+</details>{% endif %}
+</details>

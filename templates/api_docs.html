@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Documentation de l'API") }} · ChantierVrai{% endblock %}
+{% block title %}{{ _("Documentation de l'API") }} · Fondarox{% endblock %}
 {% block content %}
 <h1>{{ _("Documentation de l'API") }}</h1>
 <p class="muted">{{ _("L'API donne accès en lecture aux chantiers, étapes, preuves, paiements, stock, avancement par zone et anomalies, et permet d'importer des quantités prévues. Les réponses sont en JSON.") }}</p>
@@ -31,15 +31,15 @@
 <span class="muted">{{ _("Unités acceptées :") }} {{ units|join(', ') }}. {{ _("La zone se désigne par son nom, l'étape par son identifiant (etape_id).") }}</span>
 </div>
 <div class="card"><b>{{ _("Webhooks") }}</b>
-<span>{{ _("ChantierVrai envoie un POST JSON à votre adresse à chaque événement choisi :") }}</span>
+<span>{{ _("Fondarox envoie un POST JSON à votre adresse à chaque événement choisi :") }}</span>
 {% for k, v in EVENTS.items() %}<span><code>{{ k }}</code> {{ v }}</span>{% endfor %}
 <pre style="white-space:pre-wrap"><code>{"event": "etape.payee", "chantier_id": 12, "date": "2026-11-14T10:00:00+00:00",
  "data": {"etape_id": 57, "etape": "Dalle basse", "montant": 2500000, "mode": "sequestre"}}</code></pre>
 <span>{{ _("Vérifiez la signature avant de traiter l'événement :") }}</span>
 <pre style="white-space:pre-wrap"><code>import hmac, hashlib
-signe = request.headers["X-ChantierVrai-Timestamp"] + "." + corps_brut
+signe = request.headers["X-Fondarox-Timestamp"] + "." + corps_brut
 attendu = "sha256=" + hmac.new(secret.encode(), signe.encode(), hashlib.sha256).hexdigest()
-assert hmac.compare_digest(attendu, request.headers["X-ChantierVrai-Signature"])</code></pre>
+assert hmac.compare_digest(attendu, request.headers["X-Fondarox-Signature"])</code></pre>
 <span class="muted">{{ _("Répondez par un code 2xx. Sinon l'envoi est retenté 6 fois (1 min, 5 min, 30 min, 2 h, 6 h, 12 h). Après 30 échecs de suite, le webhook est mis en pause.") }}</span>
 </div>
 {% endblock %}

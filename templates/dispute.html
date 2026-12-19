@@ -9,11 +9,11 @@
 
 <ol class="checklist dispute-steps">
 <li class="{{ 'done' if d.stage != 'echanges' else '' }}"><span class="tick" aria-hidden="true">1</span><div><b>{{ _("Échanges entre les parties") }}</b><span class="muted">{{ _("%(n)s jours pour trouver un accord.", n=RULES.respond) }}{% if d.stage == 'echanges' and d.respond_by %} {{ _("Jusqu'au") }} {{ dt(d.respond_by) }}.{% endif %}</span></div></li>
-<li class="{{ 'done' if d.stage in ('resolu', 'en_appel', 'clos') else '' }}"><span class="tick" aria-hidden="true">2</span><div><b>{{ _("Médiation ChantierVrai") }}</b><span class="muted">{{ _("Sans accord, le support examine le dossier et rend une décision écrite sous %(n)s jours.", n=RULES.decide) }}{% if d.stage == 'mediation' and d.decide_by %} {{ _("Avant le") }} {{ dt(d.decide_by) }}.{% endif %}</span></div></li>
+<li class="{{ 'done' if d.stage in ('resolu', 'en_appel', 'clos') else '' }}"><span class="tick" aria-hidden="true">2</span><div><b>{{ _("Médiation Fondarox") }}</b><span class="muted">{{ _("Sans accord, le support examine le dossier et rend une décision écrite sous %(n)s jours.", n=RULES.decide) }}{% if d.stage == 'mediation' and d.decide_by %} {{ _("Avant le") }} {{ dt(d.decide_by) }}.{% endif %}</span></div></li>
 <li class="{{ 'done' if d.stage in ('en_appel', 'clos') else '' }}"><span class="tick" aria-hidden="true">3</span><div><b>{{ _("Recours") }}</b><span class="muted">{{ _("Chaque partie peut contester la décision une fois, sous %(n)s jours. Le fondateur rend alors la décision finale.", n=RULES.appeal) }}</span></div></li>
 </ol>
 
-<div class="card"><b>{{ _("Pièces recevables") }}</b><span class="muted">{{ _("Les photos et vidéos vérifiées par ChantierVrai, les PV de réception, les rapports d'inspection, les bons à payer et paiements déclarés ou confirmés, l'historique du chantier et les messages ci-dessous. Une photo refusée par les contrôles n'est pas recevable.") }}</span></div>
+<div class="card"><b>{{ _("Pièces recevables") }}</b><span class="muted">{{ _("Les photos et vidéos vérifiées par Fondarox, les PV de réception, les rapports d'inspection, les bons à payer et paiements déclarés ou confirmés, l'historique du chantier et les messages ci-dessous. Une photo refusée par les contrôles n'est pas recevable.") }}</span></div>
 
 {% if d.resolution %}<div class="card green"><b>{{ _("Décision de la médiation") if d.outcome != 'amiable' else _("Accord amiable") }}{% if d.outcome and d.outcome != 'amiable' %} · {{ OUTCOMES[d.outcome] }}{% endif %}</b><span>{{ d.resolution }}</span>{% if d.amount %}<span>{{ _("Montant retenu :") }} {{ fcfa(d.amount) }} FCFA</span>{% endif %}<span class="muted">{{ dt(d.resolved_at) }}{% if appeal_open %} · {{ _("recours possible jusqu'au") }} {{ dt(d.appeal_until) }}{% endif %}</span></div>{% endif %}
 {% if d.appeal_text %}<div class="card alert"><b>{{ _("Recours") }}</b><span>{{ d.appeal_text }}</span><span class="muted">{{ dt(d.appealed_at) }}</span></div>{% endif %}
@@ -30,7 +30,7 @@
 </form>
 {% if is_party and d.stage == 'echanges' %}
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="action" value="mediation">
-<span class="muted">{{ _("Pas d'accord possible ? La médiation ChantierVrai peut décider sans attendre la fin du délai.") }}</span>
+<span class="muted">{{ _("Pas d'accord possible ? La médiation Fondarox peut décider sans attendre la fin du délai.") }}</span>
 <button class="btn ghost">{{ _("Demander la médiation maintenant") }}</button></form>
 {% endif %}
 {% if role == 'admin' %}

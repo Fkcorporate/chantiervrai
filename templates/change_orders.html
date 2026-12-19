@@ -1,40 +1,32 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
-{% block title %}{{ _("Travaux supplémentaires") }} · {{ p.name }}{% if role == 'owner' %}
-{% if role == 'owner' %}<details class="card fold-upload"><summary>{{ _("Ajouter des travaux décidés avec le chef") }}</summary>{% endif %}<form method="post" class="{{ 'stack' if role == 'owner' else 'card stack' }}">{{ csrf() }}<input type="hidden" name="action" value="create">
-<b>{{ _("Proposer des travaux") if role == 'chef' else _("Ajouter des travaux décidés avec le chef") }}</b>
-<label>{{ _("Travaux") }}<input name="title" required maxlength="120" placeholder="{{ _("Ex. Pièce en plus au rez-de-chaussée") }}"></label>
-<div class="grid2">
-<label>{{ _("Montant (FCFA)") }}<span class="money"><input name="amount" inputmode="numeric" required data-money placeholder="2 000 000"><em>FCFA</em></span></label>
-<label>{{ _("Délai en plus (jours)") }}<input name="extra_days" inputmode="numeric" value="0"></label>
-</div>
-<label>{{ _("Pourquoi") }}<textarea name="reason" maxlength="1500" placeholder="{{ _("Ex. le sol est argileux : il faut 30 cm de fondation en plus") }}"></textarea></label>
-<button class="btn">{{ _("Envoyer au propriétaire") if role == 'chef' else _("Ajouter au chantier") }}</button>
-</form>{% if role == 'owner' %}</details>{% endif %}
-{% endif %}
-{% endblock %}
+{% block title %}{{ _("Travaux supplémentaires") }} · {{ p.name }}{% endblock %}
 {% block content %}
+{% set cc = change_cap(p) %}
 <div class="plots-hero">
 <span class="eyebrow">{{ p.name }}</span>
-<h1>{{ _("Travaux supplémentaires") }}</h1>
+<h1>{{ _("Travaux supplémentaires (avenants)") }}</h1>
 <p class="muted">{{ _("Tout travail en plus du contrat est proposé ici avec son prix et son délai, et accepté avant d'être fait. Une fois accepté, il devient une étape payée comme les autres.") }}</p>
 </div>
-<div class="buy-kpis">
+<div class="buy-kpis co-kpis">
 <div class="card"><span class="muted">{{ _("Contrat de départ") }}</span><b>{{ fcfa(base) }} <small>FCFA</small></b></div>
-<div class="card"><span class="muted">{{ _("Travaux acceptés en plus") }}</span><b>{{ '+' if extra else '' }}{{ fcfa(extra) }} <small>FCFA</small></b></div>
+<div class="card"><span class="muted">{{ _("Acceptés en plus") }}</span><b>{{ '+' if extra else '' }}{{ fcfa(extra) }} <small>FCFA</small></b><small>{{ _("%(u)s %% du marché", u=cc.used_pct|round(1)) }}</small></div>
+<div class="card co-cap{% if cc.left <= 0 %} full{% endif %}"><span class="muted">{{ _("Plafond des avenants") }}</span><b>{{ cc.pct|int }} %</b><small>{{ _("Reste %(r)s FCFA", r=fcfa(cc.left)) }}</small>
+<div class="bar"><div style="width:{{ [100, (100 * (cc.accepted + cc.proposed) / cc.cap) if cc.cap else 100]|min|round(1) }}%"></div></div></div>
 </div>
-{% if role == 'chef' %}{% if true %}
-<form method="post" class="card stack">{{ csrf() }}<input type="hidden" name="action" value="create">
-<b>{{ _("Proposer des travaux") if role == 'chef' else _("Ajouter des travaux décidés avec le chef") }}</b>
+{% if role in ('chef', 'owner') %}
+{% if cc.left <= 0 and cc.base %}<p class="card alert">{{ _("Plafond atteint : aucun avenant de plus ne peut être proposé.") }}{% if role == 'owner' %} <a href="{{ url_for('site_pilot', project_id=p.id) }}#reglages">{{ _("Relever le plafond") }}</a>{% endif %}</p>{% endif %}
+<details class="card fold-upload"{% if role == 'chef' and not rows %} open{% endif %}><summary>{{ _("Proposer des travaux") if role == 'chef' else _("Ajouter des travaux décidés avec le chef") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="create">
 <label>{{ _("Travaux") }}<input name="title" required maxlength="120" placeholder="{{ _("Ex. Pièce en plus au rez-de-chaussée") }}"></label>
 <div class="grid2">
 <label>{{ _("Montant (FCFA)") }}<span class="money"><input name="amount" inputmode="numeric" required data-money placeholder="2 000 000"><em>FCFA</em></span></label>
 <label>{{ _("Délai en plus (jours)") }}<input name="extra_days" inputmode="numeric" value="0"></label>
 </div>
 <label>{{ _("Pourquoi") }}<textarea name="reason" maxlength="1500" placeholder="{{ _("Ex. le sol est argileux : il faut 30 cm de fondation en plus") }}"></textarea></label>
+<p class="muted small">{{ _("Au plus %(r)s FCFA d'avenants encore possibles sur ce chantier.", r=fcfa(cc.left)) }}</p>
 <button class="btn">{{ _("Envoyer au propriétaire") if role == 'chef' else _("Ajouter au chantier") }}</button>
-</form>
-{% endif %}
+</form></details>
 {% endif %}
 {% for c in rows %}
 <article class="card stack" id="c{{ c.id }}">

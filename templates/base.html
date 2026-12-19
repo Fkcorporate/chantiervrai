@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{% block title %}ChantierVrai{% endblock %}</title>
+<title>{% block title %}Fondarox{% endblock %}</title>
 <meta name="theme-color" content="{{ {'ivoire': '#F6F4EF', 'blanc': '#FFFFFF', 'nuit': '#070F0B'}[THEME] }}">
 <link rel="manifest" href="{{ url_for('manifest') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ChantierVrai">
+<meta name="apple-mobile-web-app-title" content="Fondarox">
 <link rel="preload" href="{{ url_for('static', filename='fonts/InterDisplay-ExtraBold.woff') }}" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 <link rel="stylesheet" href="{{ asset('theme-tokens.css') }}">
@@ -45,16 +45,16 @@
 <div class="appbar">
 {% if ep == 'project' %}
 <a class="ab-btn ab-back" href="{{ url_for('home') }}" aria-label="{{ _("Retour aux chantiers") }}">{{ _ico('back') }}</a>
-{% elif p is defined and p and p.id is defined and ep not in root_eps %}
+{% elif p is defined and p and p.id is defined and ep not in root_eps and sees_project(p.id) %}
 <a class="ab-btn ab-back" href="{{ url_for('project', project_id=p.id) }}" aria-label="{{ _("Retour au chantier") }}">{{ _ico('back') }}</a>
 {% elif ep not in root_eps %}
 <a class="ab-btn ab-back" href="{{ url_for('home') }}" onclick="if (history.length > 1 && document.referrer.indexOf(location.host) > -1) { history.back(); return false; }" aria-label="{{ _("Retour") }}">{{ _ico('back') }}</a>
 {% else %}
-<a class="ab-logo" href="{{ url_for('home') }}" aria-label="ChantierVrai"><img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="" width="30" height="30"></a>
+<a class="ab-logo" href="{{ url_for('home') }}" aria-label="Fondarox"><img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="" width="30" height="30"></a>
 {% endif %}
 <div class="ab-title" id="ab-title">
 {% if ep == 'project' and p is defined %}<span class="ab-kicker">{{ _("Chantier") }}</span>{% elif p is defined and p and p.name is defined and ep not in root_eps %}<span class="ab-kicker">{{ p.name }}</span>{% endif %}
-<b>{{ page_title if page_title != 'ChantierVrai' else NAV.primary[0].label }}</b>
+<b>{{ page_title if page_title != 'Fondarox' else NAV.primary[0].label }}</b>
 </div>
 {% if fn_groups and 'onglet=plus' not in ptabs %}<button type="button" class="ab-btn ab-fn" data-sheet="fn-drawer" aria-haspopup="dialog" aria-label="{{ _("Toutes les fonctions") }}">{{ _ico('grid') }}</button>
 {% elif ptabs and 'onglet=plus' not in ptabs %}<button type="button" class="ab-btn" data-sheet="nav-sheet" aria-haspopup="dialog" aria-label="{{ _("Menu") }}">{{ _ico('more') }}</button>{% endif %}
@@ -62,7 +62,7 @@
 </div>
 {% endif %}
 <header>
-<a class="brand" href="{{ url_for('home') }}">ChantierVrai</a>
+<a class="brand" href="{{ url_for('home') }}">Fondarox</a>
 {% if me %}
 <nav class="top" aria-label="{{ _("Menu principal") }}">
 {% for it in NAV.side %}
@@ -90,8 +90,8 @@
 <nav class="dk-crumb" aria-label="{{ _("Vous êtes ici") }}">
 {% if p is defined and p and p.name is defined %}
 <a href="{{ url_for('home') }}">{{ _("Chantiers") }}</a><i>/</i>
-{% if ep == 'project' %}<b>{{ p.name }}</b>{% else %}<a href="{{ url_for('project', project_id=p.id) }}">{{ p.name }}</a><i>/</i><b>{{ dk_title if dk_title != p.name else _("Page") }}</b>{% endif %}
-{% else %}<b>{{ dk_title if dk_title != 'ChantierVrai' else NAV.primary[0].label }}</b>{% endif %}
+{% if ep == 'project' %}<b>{{ p.name }}</b>{% else %}{% if sees_project(p.id) %}<a href="{{ url_for('project', project_id=p.id) }}">{{ p.name }}</a>{% else %}<span>{{ p.name }}</span>{% endif %}<i>/</i><b>{{ dk_title if dk_title != p.name else _("Page") }}</b>{% endif %}
+{% else %}<b>{{ dk_title if dk_title != 'Fondarox' else NAV.primary[0].label }}</b>{% endif %}
 </nav>
 <button type="button" class="dk-search" data-cmdk aria-haspopup="dialog">{{ _ico('search') }}<span>{{ _("Rechercher un chantier, une fonction…") }}</span><kbd>⌘K</kbd></button>
 {% if p is defined and p and p.id is defined and fn_groups %}

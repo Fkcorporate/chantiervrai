@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Confidentialité · ChantierVrai{% endblock %}
+{% block title %}Confidentialité · Fondarox{% endblock %}
 {% block content %}
 <h1>Politique de confidentialité</h1>
 <div class="card legal">
-<p class="muted">Modèle à faire relire par un juriste avant la mise en service. En Côte d'Ivoire, le traitement de données personnelles relève de la loi n° 2013-450 du 19 juin 2013 et de l'ARTCI ; une déclaration ou une autorisation préalable peut être nécessaire. Si des utilisateurs résident dans l'Union européenne, le RGPD s'applique aussi.</p>
+{% if my_staff_role %}<p class="muted">Modèle à faire relire par un juriste avant la mise en service. En Côte d'Ivoire, le traitement de données personnelles relève de la loi n° 2013-450 du 19 juin 2013 et de l'ARTCI ; une déclaration ou une autorisation préalable peut être nécessaire. Si des utilisateurs résident dans l'Union européenne, le RGPD s'applique aussi.</p>{% endif %}
 <h2>Responsable du traitement</h2>
 <p>{{ company }} · {{ contact }}</p>
 <h2>Données collectées</h2>
@@ -11,7 +11,7 @@
 <li>Compte : nom, e-mail, téléphone, rôle, préférences de notification.</li>
 <li>Preuves : photos, vidéos, date de prise de vue, position GPS de la prise de vue et du téléphone au moment de l'envoi, empreinte du fichier.</li>
 <li>Chantier : adresse et position du terrain, étapes, montants, factures, documents, rapports d'inspection.</li>
-<li>Paiements : montants, références de transaction. Les données de carte ou de Mobile Money sont traitées par le partenaire de paiement, pas par ChantierVrai.</li>
+<li>Paiements : montants, références de transaction. Les données de carte ou de Mobile Money sont traitées par le partenaire de paiement, pas par Fondarox.</li>
 <li>Sécurité : adresse IP des tentatives de connexion (conservée 24 heures).</li>
 </ul>
 <h2>Utilisation de la position</h2>

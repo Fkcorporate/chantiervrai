@@ -4,7 +4,7 @@
 {% block content %}
 <a class="backlink" href="{{ url_for('project', project_id=p.id, onglet='etapes') }}">← {{ p.name }}</a>
 <div class="row"><h1>{{ _("Plan de financement") }}</h1><a class="btn ghost small" href="{{ url_for('financing_file', project_id=p.id) }}">{{ _("Dossier de crédit") }}</a></div>
-<p class="muted">{{ _("D'où vient l'argent du chantier, quand il arrive, et s'il suffira pour payer chaque étape à temps. Vous saisissez vos sources ; ChantierVrai les confronte au planning. Aucun lien avec votre banque.") }}</p>
+<p class="muted">{{ _("D'où vient l'argent du chantier, quand il arrive, et s'il suffira pour payer chaque étape à temps. Vous saisissez vos sources ; Fondarox les confronte au planning. Aucun lien avec votre banque.") }}</p>
 <nav class="chips anchors" aria-label="{{ _("Sur cette page") }}">{% if pl.months|length > 1 %}<a class="chip" href="#mois">{{ _("Mois par mois") }}</a>{% endif %}<a class="chip" href="#sources">{{ _("Sources") }} ({{ pl.sources|length }})</a><a class="chip" href="#couts">{{ _("Autres coûts") }} ({{ costs|length }})</a><a class="chip" href="#revenus">{{ _("Revenus") }}</a></nav>
 
 <div class="grid3">
@@ -113,5 +113,5 @@
 <button class="btn ghost small">{{ _("Enregistrer") }}</button></form></details>
 {% endif %}
 </div>
-<p class="muted">{{ _("Outil de suivi et de préparation : ChantierVrai ne donne pas d'avis sur l'obtention d'un crédit et ne remplace pas votre conseiller bancaire.") }}</p>
+<p class="muted">{{ _("Outil de suivi et de préparation : Fondarox ne donne pas d'avis sur l'obtention d'un crédit et ne remplace pas votre conseiller bancaire.") }}</p>
 {% endblock %}

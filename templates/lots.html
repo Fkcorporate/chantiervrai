@@ -16,6 +16,8 @@
 <div class="card"><span class="muted">{{ _("Avancement pondéré") }}</span><b>{{ weighted }} %</b><div class="bar"><div style="width:{{ weighted }}%"></div></div></div>
 </div>
 
+<a class="card pg-link" href="{{ url_for('site_pilot', project_id=p.id) }}"><span class="pg-link-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span><b>{{ _("Avancement réel et prévu par corps d'état") }}</b><small class="muted">{{ _("Courbe, attachements et décomptes, budget, réunions de chantier") }}</small></span><span aria-hidden="true">→</span></a>
+
 <div class="lots-list">
 {% for l in lots %}
 <article class="card lot{% if edit == l.id %} lot-editing{% endif %}" id="lot-{{ l.id }}">
@@ -24,13 +26,14 @@
 <span class="tag {{ {'prevu': 'grey', 'en_cours': 'blue', 'termine': 'green', 'reserves': 'amber'}[l.status] }}">{{ LOT_STATUS[l.status] }}</span>
 </div>
 <div class="lot-prog"><div class="bar"><div style="width:{{ l.progress }}%"></div></div><b>{{ l.progress }} %</b></div>
+<a class="lot-pilot" href="{{ url_for('pilot_lot', project_id=p.id, lot_id=l.id) }}">{{ _("Marché, attachements, avancement du jour") }} →</a>
 <div class="lot-facts">
 <span><small class="muted">{{ _("Montant") }}</small><b>{{ fcfa(l.amount) }}</b></span>
 <span><small class="muted">{{ _("Réglé") }}</small><b>{{ fcfa(l.paid) }}</b></span>
 {% if l.start_date or l.end_date %}<span><small class="muted">{{ _("Période") }}</small><b>{% if l.start_date %}{{ d(l.start_date) }}{% else %}…{% endif %} → {% if l.end_date %}{{ d(l.end_date) }}{% else %}…{% endif %}</b></span>{% endif %}
 </div>
 <div class="lot-who">
-{% if l.user_id %}<span class="tag green">{{ _("Sur ChantierVrai : %(n)s", n=l.user_name) }}</span>
+{% if l.user_id %}<span class="tag green">{{ _("Sur Fondarox : %(n)s", n=l.user_name) }}</span>
 {% elif l.id in pending %}<span class="tag amber">{{ _("Invitation envoyée à %(e)s", e=pending[l.id].email) }}</span>
 {% elif l.contact_email %}<span class="muted">{{ l.contact_email }}</span>
 {% else %}<span class="muted">{{ _("Pas encore d'e-mail pour ce sous-traitant") }}</span>{% endif %}
@@ -71,7 +74,7 @@
 {% if sx.can_submit and not sx.open %}
 <form method="post" action="{{ url_for('lot_situation', project_id=p.id) }}" enctype="multipart/form-data" class="stack sit-new">{{ csrf() }}<input type="hidden" name="lot_id" value="{{ l.id }}"><input type="hidden" name="action" value="soumettre">
 <b>{{ _("Déposer une situation") }}</b>
-<span class="muted">{{ _("Indiquez l'avancement cumulé du lot. ChantierVrai calcule lui-même le montant dû : avancement × montant du lot, moins ce qui est déjà validé et la retenue.") }}</span>
+<span class="muted">{{ _("Indiquez l'avancement cumulé du lot. Fondarox calcule lui-même le montant dû : avancement × montant du lot, moins ce qui est déjà validé et la retenue.") }}</span>
 <div class="grid2">
 <label>{{ _("Avancement cumulé (%)") }}<input name="progress" inputmode="numeric" required placeholder="{{ [sx.prev_pct + 10, 100]|min }}"></label>
 <label>{{ _("Mois") }}<input type="month" name="period"></label>
@@ -86,7 +89,7 @@
 {% if can_edit %}
 <div class="row lot-actions">
 <a class="btn ghost small" href="?modifier={{ l.id }}#lot-{{ l.id }}">{{ _("Modifier") }}</a>
-{% if l.contact_email and not l.user_id %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="invite"><input type="hidden" name="lot_id" value="{{ l.id }}"><button class="btn ghost small">{{ _("Renvoyer l'invitation") if l.id in pending else _("Inviter sur ChantierVrai") }}</button></form>{% endif %}
+{% if l.contact_email and not l.user_id %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="invite"><input type="hidden" name="lot_id" value="{{ l.id }}"><button class="btn ghost small">{{ _("Renvoyer l'invitation") if l.id in pending else _("Inviter sur Fondarox") }}</button></form>{% endif %}
 </div>
 {% if edit == l.id %}
 <form method="post" class="stack lot-form">{{ csrf() }}<input type="hidden" name="action" value="save"><input type="hidden" name="lot_id" value="{{ l.id }}">

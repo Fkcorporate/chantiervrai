@@ -15,7 +15,7 @@
 
 <div class="card">
 <b>{{ _("Liste de contrôle") }}</b>
-{% for item in c.checklist %}<label><input type="checkbox"> {{ item }}</label>{% endfor %}
+<div class="ac-check">{% for item in c.checklist %}<label><input type="checkbox"><span>{{ item }}</span></label>{% endfor %}</div>
 <span class="muted">{{ _("À imprimer ou à cocher sur le chantier.") }}</span>
 </div>
 

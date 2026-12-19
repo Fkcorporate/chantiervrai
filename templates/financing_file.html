@@ -4,7 +4,7 @@
 {% block content %}
 <a class="noprint backlink" href="{{ url_for('financing', project_id=p.id) }}">← {{ _("Plan de financement") }}</a>
 <div class="row"><h1>{{ _("Dossier de financement") }}</h1><button class="btn ghost small noprint" type="button" onclick="window.print()">{{ _("Imprimer ou enregistrer en PDF") }}</button></div>
-<div class="muted">{{ p.name }} · {{ p.address }} · {{ _("préparé le") }} {{ d(today) }} {{ _("avec ChantierVrai") }}</div>
+<div class="muted">{{ p.name }} · {{ p.address }} · {{ _("préparé le") }} {{ d(today) }} {{ _("avec Fondarox") }}</div>
 
 <div class="card noprint{% if missing %} alert{% endif %}">
 {% if missing %}<b>{{ _("%(n)s pièce(s) obligatoire(s) manquante(s)", n=missing|length) }}</b><span class="muted">{{ missing|map(attribute='label')|join(' · ') }}</span>
@@ -18,7 +18,7 @@
 {% for it in section_items %}
 <div class="row"><span>{{ it.label }}{% if not it.required %} <span class="tag grey">{{ _("si concerné") }}</span>{% endif %}
 {% for f in it.files %}<br><a class="muted" href="{{ url_for('financing_doc', doc_id=f.id) }}" target="_blank">{{ f.title or f.original_name }}</a>{% if can_edit %} <form method="post" class="noprint" style="display:inline">{{ csrf() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="doc_id" value="{{ f.id }}"><button class="linkish">{{ _("retirer") }}</button></form>{% endif %}{% endfor %}
-{% if it.auto and not it.files %}<br><span class="muted">{{ _("Fourni par ChantierVrai (ci-dessous)") }}</span>{% endif %}</span>
+{% if it.auto and not it.files %}<br><span class="muted">{{ _("Fourni par Fondarox (ci-dessous)") }}</span>{% endif %}</span>
 <span class="tag {{ 'green' if it.ok else ('bad' if it.required else 'grey') }}">{{ _("Fourni") if it.ok else _("Manquant") }}</span></div>
 {% endfor %}
 </div>
@@ -85,11 +85,11 @@
 <div class="row"><span>{{ _("Avancement validé") }}</span><b>{{ s.verified_pct }} %</b></div>
 <div class="row"><span>{{ _("Étapes payées") }}</span><span>{{ s.steps|selectattr('status', 'equalto', 'paye')|list|length }} / {{ s.steps|length }}</span></div>
 <div class="row"><span>{{ _("Montant déjà payé") }}</span><span>{{ fcfa(pl.spent) }} FCFA</span></div>
-<span class="muted">{{ _("Avancement établi à partir de photos géolocalisées et horodatées, vérifiées par ChantierVrai, et des validations du propriétaire. Le détail est consultable sur demande.") }}</span>
+<span class="muted">{{ _("Avancement établi à partir de photos géolocalisées et horodatées, vérifiées par Fondarox, et des validations du propriétaire. Le détail est consultable sur demande.") }}</span>
 </div>
 {% if docs_project %}
 <h2>{{ _("Documents techniques du chantier") }}</h2>
 <div class="card">{% for dc in docs_project %}<div class="row"><span>{{ _(dc.category) }} · {{ dc.title }}</span><span class="muted">{{ d(dc.created_at) }}</span></div>{% endfor %}</div>
 {% endif %}
-<p class="muted">{{ _("Dossier préparé par l'emprunteur avec ChantierVrai, à partir de ses déclarations et des données du chantier. ChantierVrai ne donne pas d'avis sur l'obtention d'un crédit et n'est pas intermédiaire bancaire.") }}</p>
+<p class="muted">{{ _("Dossier préparé par l'emprunteur avec Fondarox, à partir de ses déclarations et des données du chantier. Fondarox ne donne pas d'avis sur l'obtention d'un crédit et n'est pas intermédiaire bancaire.") }}</p>
 {% endblock %}

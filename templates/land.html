@@ -49,7 +49,7 @@
 
 <h2 id="pro">{{ _("Faire vérifier par un professionnel") }}</h2>
 <div class="card">
-<span class="muted">{{ _("L'équipe ChantierVrai vous met en relation avec un notaire ou un géomètre partenaire pour vérifier le titre, l'état foncier et le bornage. Le devis vous est envoyé avant tout engagement.") }}</span>
+<span class="muted">{{ _("L'équipe Fondarox vous met en relation avec un notaire ou un géomètre partenaire pour vérifier le titre, l'état foncier et le bornage. Le devis vous est envoyé avant tout engagement.") }}</span>
 {% for r in requests %}<div class="row"><span>{{ _("Demande du") }} {{ d(r.created_at) }}{% if r.result %} — {{ r.result }}{% endif %}</span><span class="tag {{ 'green' if r.status == 'faite' else 'blue' }}">{{ _("Terminée") if r.status == 'faite' else _("Prise en charge") if r.status == 'en_cours' else _("Envoyée") }}</span></div>{% endfor %}
 {% if not requests or requests[0].status == 'faite' %}
 <form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="request"><input type="hidden" name="anchor" value="pro">
@@ -57,5 +57,5 @@
 <button class="btn small">{{ _("Demander une vérification") }}</button></form>
 {% endif %}
 </div>
-<p class="muted">{{ _("Guide indicatif : ChantierVrai ne certifie aucun titre et ne remplace ni le notaire, ni le géomètre, ni la conservation foncière.") }}</p>
+<p class="muted">{{ _("Guide indicatif : Fondarox ne certifie aucun titre et ne remplace ni le notaire, ni le géomètre, ni la conservation foncière.") }}</p>
 {% endblock %}

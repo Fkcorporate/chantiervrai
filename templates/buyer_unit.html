@@ -27,7 +27,7 @@
 
 {% if photos %}
 <h2 class="section-title">{{ _("Les dernières photos du chantier") }}</h2>
-<p class="muted by-note">{{ _("Prises sur place par l'équipe, vérifiées par ChantierVrai : lieu, date, jamais deux fois.") }}</p>
+<p class="muted by-note">{{ _("Prises sur place par l'équipe, vérifiées par Fondarox : lieu, date, jamais deux fois.") }}</p>
 <div class="by-photos">{% for ph in photos %}<a href="{{ url_for('buyer_photo', unit_id=u.id, proof_id=ph.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('buyer_photo', unit_id=u.id, proof_id=ph.id, v=1) }}" alt="{{ ph.step_name or _('Photo du chantier') }}" loading="lazy"><small>{{ d(ph.created_at) }}</small></a>{% endfor %}</div>
 {% endif %}
 

@@ -3,6 +3,7 @@
 {% block title %}{{ _("Conversation") }} · {{ p.name }}{% endblock %}
 {% block bodyclass %}chat-page{% endblock %}
 {% block content %}
+<h1 class="sr-only">{{ _("Conversation du chantier") }} · {{ p.name }}</h1>
 <aside class="dk-threads" aria-label="{{ _("Conversations") }}"><h2>{{ _("Conversations") }}</h2>
 {% for th in threads %}<a class="dk-thread{{ ' on' if th.id == p.id }}" href="{{ url_for('chat_page', project_id=th.id) }}"{% if th.id == p.id %} aria-current="page"{% endif %}>
 <span class="dk-th"{% if th.cover %} style="background-image:url('{{ url_for('proof_thumb', proof_id=th.cover) }}')"{% endif %}>{% if not th.cover %}{{ th.name[:1] }}{% endif %}</span>

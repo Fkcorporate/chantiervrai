@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
-{% block title %}{{ org.name if org else _("Espace entreprise") }} · ChantierVrai{% endblock %}
+{% block title %}{{ org.name if org else _("Espace entreprise") }} · Fondarox{% endblock %}
 {% block content %}
 {% if not org %}
 <div class="plots-hero">
@@ -38,9 +38,9 @@
 <div class="card"><span class="muted">{{ _("Chantiers") }}</span><b>{{ kpi.projects }}</b></div>
 <div class="card"><span class="muted">{{ _("Budget suivi") }}</span><b title="{{ fcfa(kpi.budget) }} FCFA">{{ compact(kpi.budget) if kpi.budget >= 10000000 else fcfa(kpi.budget) }}</b><small>FCFA</small></div>
 <div class="card"><span class="muted">{{ _("Payé sur preuves") }}</span><b title="{{ fcfa(kpi.paid) }} FCFA">{{ compact(kpi.paid) if kpi.paid >= 10000000 else fcfa(kpi.paid) }}</b><small>{% if kpi.budget %}{{ (100 * kpi.paid / kpi.budget)|round|int }} %{% else %}FCFA{% endif %}</small></div>
-<div class="card"><span class="muted">{{ _("À valider") }}</span><b>{{ kpi.to_validate }}</b><small>{{ _("étape(s)") }}</small></div>
-<div class="card"><span class="muted">{{ _("Sur les chantiers aujourd'hui") }}</span><b>{{ kpi.workers }}</b><small>{{ _("personne(s) pointée(s)") }}</small></div>
-<div class="card{% if kpi.open_safety %} org-alert{% endif %}"><span class="muted">{{ _("Sécurité") }}</span><b>{{ kpi.open_safety }}</b><small>{{ _("point(s) ouvert(s)") }}</small></div>
+<div class="card"><span class="muted">{{ _("À valider") }}</span><b>{{ kpi.to_validate }}</b><small>{{ pl(kpi.to_validate, "étape(s)") }}</small></div>
+<div class="card"><span class="muted">{{ _("Sur les chantiers aujourd'hui") }}</span><b>{{ kpi.workers }}</b><small>{{ pl(kpi.workers, "personne(s) pointée(s)") }}</small></div>
+<div class="card{% if kpi.open_safety %} org-alert{% endif %}"><span class="muted">{{ _("Sécurité") }}</span><b>{{ kpi.open_safety }}</b><small>{{ pl(kpi.open_safety, "point(s) ouvert(s)") }}</small></div>
 </div>
 
 {# Promotion immobilière : ventes de tous les programmes, et l'interrupteur du module #}
@@ -169,7 +169,7 @@
 </details>
 <div class="card org-sso">
 <b>{{ _("Connexion avec le compte de l'entreprise") }}</b>
-{% if sso %}<span class="muted">{{ _("Votre équipe peut se connecter avec : %(p)s. La double authentification de ChantierVrai reste exigée pour ceux qui l'ont activée.", p=sso.values()|map(attribute='label')|join(', ')) }}</span>
+{% if sso %}<span class="muted">{{ _("Votre équipe peut se connecter avec : %(p)s. La double authentification de Fondarox reste exigée pour ceux qui l'ont activée.", p=sso.values()|map(attribute='label')|join(', ')) }}</span>
 {% else %}<span class="muted">{{ _("La connexion avec Microsoft 365 ou Google Workspace s'active sur demande : écrivez-nous, nous la branchons pour votre entreprise.") }}</span>{% endif %}
 </div>
 </section>

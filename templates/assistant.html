@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
-{% block title %}{{ _("Assistant") }} · ChantierVrai{% endblock %}
+{% block title %}{{ _("Assistant") }} · Fondarox{% endblock %}
 {% block content %}
 <h1>{{ _("Assistant") }}</h1>
 <p class="muted">{{ _("Posez vos questions sur la construction ou sur votre chantier. L'assistant répond à partir des cours relus de l'Académie et des données de votre chantier, et cite ses sources. Pour tout calcul de structure, il vous renvoie vers l'ingénieur.") }}</p>
-{% if not ai %}<div class="card alert"><b>{{ _("Assistant IA non activé sur ce serveur") }}</b><span class="muted">{{ _("En attendant, vos questions trouvent les passages des cours qui y répondent.") }}</span></div>{% endif %}
+{% if not ai %}<div class="card"><b>{{ _("Réponses tirées des cours de l'Académie") }}</b><span class="muted">{{ _("Vos questions trouvent les passages des cours qui y répondent.") }}</span></div>{% endif %}
 
 <form method="post" class="card">{{ csrf() }}
 <label>{{ _("À propos de") }}<select name="chantier"><option value="">{{ _("Question générale") }}</option>{% for pr in projects %}<option value="{{ pr.id }}"{% if project and project.id == pr.id %} selected{% endif %}>{{ pr.name }}</option>{% endfor %}</select></label>

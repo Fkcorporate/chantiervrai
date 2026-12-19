@@ -6,7 +6,7 @@
 <div class="dk-acts"><a class="dk-btn" href="{{ url_for('payments_received') }}">{{ _("Paiements") }}</a><a class="dk-btn p" href="{{ url_for('supplier_catalog') }}">{{ _("Mon catalogue") }}</a></div>
 </div>
 <div class="dk-kpis">
-<div class="dk-kpi"><span>{{ _("Encaissé ce mois") }}</span><b>{{ fcfa(k.earned) }}<small>FCFA</small></b><p>{{ _("Après commission ChantierVrai") }}</p></div>
+<div class="dk-kpi"><span>{{ _("Encaissé ce mois") }}</span><b>{{ fcfa(k.earned) }}<small>FCFA</small></b><p>{{ _("Après commission Fondarox") }}</p></div>
 <div class="dk-kpi"><span>{{ _("À encaisser") }}</span><b>{{ fcfa(k.waiting_pay) }}<small>FCFA</small></b><p>{{ _("Livré, en attente de réception") }}</p></div>
 <div class="dk-kpi"><span>{{ _("À accepter") }}</span><b>{{ k.to_accept }}</b><p>{% if k.to_accept %}<span class="dk-warn">{{ _("Répondez vite : le chantier attend") }}</span>{% else %}{{ _("Aucune commande en attente") }}{% endif %}</p></div>
 <div class="dk-kpi"><span>{{ _("À livrer") }}</span><b>{{ k.to_deliver }}</b><p>{{ _("%(n)s cette semaine", n=ds.deliveries|length) }}</p></div>

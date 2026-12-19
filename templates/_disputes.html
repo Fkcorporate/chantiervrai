@@ -6,7 +6,7 @@
 {% endfor %}
 <details class="card">
 <summary><b>{{ _("Ouvrir un litige") }}</b></summary>
-<span class="muted">{{ _("Désaccord sur une étape, un refus ou un paiement ? Expliquez la situation : l'autre partie et l'équipe de médiation ChantierVrai sont prévenues et voient les preuves.") }}</span>
+<span class="muted">{{ _("Désaccord sur une étape, un refus ou un paiement ? Expliquez la situation : l'autre partie et l'équipe de médiation Fondarox sont prévenues et voient les preuves.") }}</span>
 <form method="post" action="{{ url_for('open_dispute', project_id=p.id) }}" class="stack">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <label>{{ _("Étape concernée") }}<select name="step_id"><option value="">{{ _("Aucune en particulier") }}</option>{% for st in s.steps %}<option value="{{ st.id }}"{% if s.current and st.id == s.current.id %} selected{% endif %}>{{ st.name }}</option>{% endfor %}</select></label>

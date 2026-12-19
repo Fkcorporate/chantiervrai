@@ -22,7 +22,7 @@
 </div>
 {% elif plan %}
 <div class="card"><div class="row"><b>{{ FREQ[plan.frequency][0]|tr }}</b><span class="tag amber">{{ _("Demande envoyée") }}</span></div>
-<span class="muted">{{ _("L'équipe ChantierVrai confirme le prix et choisit un télépilote agréé près de votre chantier. Vous êtes prévenu dès que le premier passage est fixé.") }}</span></div>
+<span class="muted">{{ _("L'équipe Fondarox confirme le prix et choisit un télépilote agréé près de votre chantier. Vous êtes prévenu dès que le premier passage est fixé.") }}</span></div>
 {% elif owner %}
 <form method="post" class="card stack">{{ csrf() }}<input type="hidden" name="action" value="request"><input type="hidden" name="anchor" value="drone">
 <b>{{ _("Choisir une formule") }}</b>
@@ -60,7 +60,7 @@
 {% for m in missions %}
 {% set ms = media.get(m.id, []) %}
 <div class="mission-row">
-<div class="row"><span><b>{{ d(m.due_on) }}</b>{% if m.status == 'faite' %} · {{ ms|length }} {{ _("vue(s)") }}{% endif %}</span>
+<div class="row"><span><b>{{ d(m.due_on) }}</b>{% if m.status == 'faite' %} · {{ ms|length }} {{ pl(ms|length, "vue(s)") }}{% endif %}</span>
 <span class="tag {{ 'green' if m.status == 'faite' else 'blue' }}">{{ _("Fait") if m.status == 'faite' else _("Prévu") }}</span></div>
 {% if ms %}<div class="mission-strip">{% for x in ms if x.kind != 'modele3d' %}<a href="{{ url_for('media3d_file', media_id=x.id) }}" target="_blank"><img src="{{ url_for('media3d_file', media_id=x.id) }}" alt="{{ _("Vue de drone") }}" loading="lazy">{% if x.kind == 'orthophoto' %}<em>{{ _("Ortho") }}</em>{% endif %}</a>{% endfor %}</div>{% endif %}
 {% if m.note %}<span class="muted">{{ m.note }}</span>{% endif %}
@@ -90,7 +90,7 @@
 </div>
 {% endif %}
 <div class="activity">
-{% for dd in c.days %}<span class="act {{ dd.state }}" title="{{ dd.shots }} {{ _("photo(s)") }}"><i></i><small>{{ d(dd.day)[:5] }}</small></span>{% endfor %}
+{% for dd in c.days %}<span class="act {{ dd.state }}" title="{{ dd.shots }} {{ pl(dd.shots, "photo(s)") }}"><i></i><small>{{ d(dd.day)[:5] }}</small></span>{% endfor %}
 </div>
 <span class="muted"><span class="act-key active"></span> {{ _("activité visible") }} · <span class="act-key calm"></span> {{ _("aucun mouvement") }} · <span class="act-key none"></span> {{ _("pas de photo") }}</span>
 {% if owner %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="remove_camera"><input type="hidden" name="camera_id" value="{{ c.cam.id }}"><input type="hidden" name="anchor" value="camera"><button class="linkish">{{ _("Retirer cette caméra") }}</button></form>{% endif %}
@@ -99,7 +99,7 @@
 {% if owner %}
 <form method="post" class="card stack">{{ csrf() }}<input type="hidden" name="action" value="add_camera"><input type="hidden" name="anchor" value="cle">
 <b>{{ _("Ajouter une caméra") }}</b>
-<span class="muted">{{ _("Une caméra 4G sur panneau solaire, fixée sur un poteau, cadrée sur le chantier seulement (pas chez les voisins). ChantierVrai garde ses photos, monte un timelapse et vous alerte si personne ne travaille ou si elle se tait.") }}</span>
+<span class="muted">{{ _("Une caméra 4G sur panneau solaire, fixée sur un poteau, cadrée sur le chantier seulement (pas chez les voisins). Fondarox garde ses photos, monte un timelapse et vous alerte si personne ne travaille ou si elle se tait.") }}</span>
 <div class="row"><label style="flex:1">{{ _("Nom") }}<input name="name" maxlength="80" placeholder="{{ _("Poteau côté rue") }}"></label></div>
 <span class="muted">{{ _("Abonnement indicatif :") }} {{ fcfa(camera_price) }} FCFA {{ _("par mois et par caméra, hors matériel.") }}</span>
 <button class="btn ghost">{{ _("Créer la clé de la caméra") }}</button>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
-{% block title %}{{ _("API et webhooks") }} · ChantierVrai{% endblock %}
+{% block title %}{{ _("API et webhooks") }} · Fondarox{% endblock %}
 {% block content %}
 <a class="backlink" href="{{ url_for('account') }}">← {{ _("Mon compte") }}</a>
 <h1>{{ _("API et webhooks") }}</h1>
@@ -37,11 +37,11 @@
 {% else %}<span class="muted">{{ _("Aucun webhook.") }}</span>{% endfor %}
 <form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="hook">
 <div class="grid2">
-<label>{{ _("Adresse (https)") }}<input name="url" type="url" required placeholder="https://exemple.com/chantiervrai"></label>
+<label>{{ _("Adresse (https)") }}<input name="url" type="url" required placeholder="https://exemple.com/fondarox"></label>
 <label>{{ _("Chantier") }}<select name="project_id"><option value="">{{ _("Tous mes chantiers") }}</option>{% for pr in projects %}<option value="{{ pr.id }}">{{ pr.name }}</option>{% endfor %}</select></label>
 </div>
 <b>{{ _("Événements") }}</b>
-{% for k, v in EVENTS.items() %}<label class="check"><input type="checkbox" name="events" value="{{ k }}" checked> <code>{{ k }}</code> {{ v }}</label>{% endfor %}
+<div class="wh-events">{% for k, v in EVENTS.items() %}<label><input type="checkbox" name="events" value="{{ k }}" checked><span><b>{{ v }}</b><code>{{ k }}</code></span></label>{% endfor %}</div>
 <button class="btn ghost">{{ _("Ajouter le webhook") }}</button>
 </form>
 </div>

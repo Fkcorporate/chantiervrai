@@ -12,7 +12,7 @@
 {% for c in clusters %}
 <div class="card stack zone-card">
 <div class="zone-stats">
-<div><span class="big">{{ c.orders|length }}</span><small>{{ _("chantier(s)") }}</small></div>
+<div><span class="big">{{ c.orders|length }}</span><small>{{ pl(c.orders|length, "chantier(s)") }}</small></div>
 <div><span class="big">{{ compact(c.cost) }}</span><small>{{ _("coût de l'image, FCFA") }}</small></div>
 <div><span class="big">{{ compact(c.share) }}</span><small>{{ _("par chantier, FCFA") }}</small></div>
 </div>
@@ -39,6 +39,6 @@
 
 {% if images %}
 <h2>{{ _("Images livrées") }}</h2>
-{% for i in images %}<div class="card row"><span>{{ PROVIDERS.get(i.provider, i.provider) }} · {{ d(i.acquired_on) }} · {{ i.n_projects }} {{ _("chantier(s)") }}</span><span class="muted">{% if i.cost %}{{ fcfa(i.cost) }} FCFA{% endif %}</span></div>{% endfor %}
+{% for i in images %}<div class="card row"><span>{{ PROVIDERS.get(i.provider, i.provider) }} · {{ d(i.acquired_on) }} · {{ i.n_projects }} {{ pl(i.n_projects, "chantier(s)") }}</span><span class="muted">{% if i.cost %}{{ fcfa(i.cost) }} FCFA{% endif %}</span></div>{% endfor %}
 {% endif %}
 {% endblock %}

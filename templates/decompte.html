@@ -5,9 +5,9 @@
 <h1>{{ _("Situation des travaux et décompte") }}</h1>
 <div class="row"><span class="muted">{{ p.name }}{% if p.marche_ref %} · {{ _("marché") }} {{ p.marche_ref }}{% endif %} · {{ _("arrêtée le") }} {{ d(today) }}</span><button class="btn ghost small" onclick="window.print()">{{ _("Imprimer") }}</button></div>
 <div class="grid3">
-<div class="card"><span class="muted">{{ _("Montant du contrat") }}</span><span class="big">{{ fcfa(contract) }}</span></div>
-<div class="card green"><span class="muted">{{ _("Payé à ce jour") }}</span><span class="big">{{ fcfa(paid) }}</span><span class="muted">{{ (paid * 100 / contract)|round|int if contract else 0 }} %</span></div>
-<div class="card"><span class="muted">{{ _("Reste à payer") }}</span><span class="big">{{ fcfa(contract - paid) }}</span>{% if to_pay %}<span class="muted">{{ _("dont") }} {{ fcfa(to_pay) }} {{ _("à valider") }}</span>{% endif %}</div>
+<div class="card"><span class="muted">{{ _("Montant du contrat") }}</span><span class="big">{{ fcfa(contract) }} <small>FCFA</small></span></div>
+<div class="card green"><span class="muted">{{ _("Payé à ce jour") }}</span><span class="big">{{ fcfa(paid) }} <small>FCFA</small></span><span class="muted">{{ (paid * 100 / contract)|round|int if contract else 0 }} %</span></div>
+<div class="card"><span class="muted">{{ _("Reste à payer") }}</span><span class="big">{{ fcfa(contract - paid) }} <small>FCFA</small></span>{% if to_pay %}<span class="muted">{{ _("dont") }} {{ fcfa(to_pay) }} {{ _("à valider") }}</span>{% endif %}</div>
 </div>
 <div class="card table-wrap"><table><thead><tr><th>{{ _("Étape") }}</th><th>{{ _("Montant") }}</th><th>{{ _("État") }}</th><th>{{ _("Contrôles") }}</th><th>{{ _("Payé le") }}</th></tr></thead><tbody>
 {% for r in rows %}<tr{% if r.missing and r.st.status in ('declare', 'paye', 'versement') %} class="bad"{% endif %}>
@@ -21,8 +21,8 @@
 {% if gs.retained or gs.pen.on %}
 <div class="card"><b>{{ _("Retenue de garantie et pénalités") }}</b>
 <div class="row"><span>{{ _("Retenue de garantie (%(r)s %%)", r=p.retention_pct|qte) }}</span><span>{{ fcfa(gs.retained) }} FCFA{% if gs.released %} · {{ _("rendue le") }} {{ d(p.retention_released_at) }}{% endif %}</span></div>
-{% if gs.pen.on %}<div class="row"><span>{{ _("Pénalités de retard") }} ({{ gs.pen.days }} {{ _("jour(s)") }})</span><span>{{ fcfa(gs.pen.due) }} FCFA · {{ _("déduites :") }} {{ fcfa(gs.penalties_deducted) }}</span></div>{% endif %}
+{% if gs.pen.on %}<div class="row"><span>{{ _("Pénalités de retard") }} ({{ gs.pen.days }} {{ pl(gs.pen.days, "jour(s)") }})</span><span>{{ fcfa(gs.pen.due) }} FCFA · {{ _("déduites :") }} {{ fcfa(gs.penalties_deducted) }}</span></div>{% endif %}
 </div>
 {% endif %}
-<p class="muted">{{ _("Document généré par ChantierVrai à partir des preuves, contrôles et paiements enregistrés. Il ne remplace pas le décompte contractuel signé par les parties.") }}</p>
+<p class="muted">{{ _("Document généré par Fondarox à partir des preuves, contrôles et paiements enregistrés. Il ne remplace pas le décompte contractuel signé par les parties.") }}</p>
 {% endblock %}

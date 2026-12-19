@@ -1,6 +1,6 @@
 {# Premier lancement : trois écrans selon le profil (guide.py). Une seule fois ; « Passer » à tout moment. #}
 {% from "_macros.html" import icon as _tico, csrf as _tcsrf with context %}
-<dialog class="tour" id="tour" aria-label="{{ _("Bienvenue dans ChantierVrai") }}" data-tour>
+<dialog class="tour" id="tour" aria-label="{{ _("Bienvenue dans Fondarox") }}" data-tour>
 <form method="post" action="{{ url_for('tour_done') }}" data-tour-form>{{ _tcsrf() }}
 <div class="tour-track" data-tour-track>
 {% for sl in slides %}<section class="tour-slide{% if loop.first %} on{% endif %}" data-tour-slide aria-hidden="{{ 'false' if loop.first else 'true' }}">
