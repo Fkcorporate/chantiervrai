@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
-{% block title %}{{ _("Sécurité · ChantierVrai") }}{% endblock %}
+{% block title %}{{ _("Sécurité · Fondarox") }}{% endblock %}
 {% block content %}
 <a href="{{ url_for('account') }}">{{ _("← Mon compte") }}</a>
 <h1>{{ _("Sécurité et données") }}</h1>
-{% if my_staff_role and not me.totp_on %}<div class="card alert"><b>{{ _("Équipe ChantierVrai : 2FA obligatoire") }}</b><span class="muted">{{ _("Activez la double authentification ci-dessous pour ouvrir l'administration.") }}</span></div>{% endif %}
+{% if my_staff_role and not me.totp_on %}<div class="card alert"><b>{{ _("Équipe Fondarox : 2FA obligatoire") }}</b><span class="muted">{{ _("Activez la double authentification ci-dessous pour ouvrir l'administration.") }}</span></div>{% endif %}
 
 {% if new_codes %}
 <div class="card alert">
@@ -26,12 +26,12 @@
 <span>{{ _("2. Dans l'application, touchez « + » puis « Scanner un code QR », et visez ce code :") }}</span>
 <div class="totp-qr">{{ qr }}</div>
 <details class="totp-key"><summary>{{ _("Impossible de scanner ? Saisir la clé à la main") }}</summary>
-<span class="muted">{{ _("Sur ce téléphone :") }} <a href="{{ uri }}">{{ _("ouvrir directement dans l'application") }}</a>. {{ _("Sinon, ajoutez un compte « ChantierVrai », saisissez cette clé et choisissez le type « Basé sur l'heure » :") }}</span>
+<span class="muted">{{ _("Sur ce téléphone :") }} <a href="{{ uri }}">{{ _("ouvrir directement dans l'application") }}</a>. {{ _("Sinon, ajoutez un compte « Fondarox », saisissez cette clé et choisissez le type « Basé sur l'heure » :") }}</span>
 <span class="code totp-code">{{ setup_group }}</span></details>
 <form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="totp_confirm">
-<label>{{ _("3. Saisissez le code à 6 chiffres affiché pour ChantierVrai") }}<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
+<label>{{ _("3. Saisissez le code à 6 chiffres affiché pour Fondarox") }}<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
 <button class="btn">{{ _("Activer") }}</button></form>
-<form method="post" class="totp-restart">{{ csrf() }}<input type="hidden" name="action" value="totp_start"><span class="muted">{{ _("Le code est toujours refusé ? Supprimez l'entrée ChantierVrai de l'application et recommencez avec une nouvelle clé.") }}</span><button type="submit" class="linkbtn">{{ _("Nouvelle clé") }}</button></form>
+<form method="post" class="totp-restart">{{ csrf() }}<input type="hidden" name="action" value="totp_start"><span class="muted">{{ _("Le code est toujours refusé ? Supprimez l'entrée Fondarox de l'application et recommencez avec une nouvelle clé.") }}</span><button type="submit" class="linkbtn">{{ _("Nouvelle clé") }}</button></form>
 {% else %}
 <span class="muted">{{ _("Fortement conseillé si vous gérez de l'argent : même avec votre mot de passe, personne ne peut se connecter sans votre téléphone.") }}</span>
 <form method="post">{{ csrf() }}<input type="hidden" name="action" value="totp_start"><button class="btn">{{ _("Activer la double authentification") }}</button></form>

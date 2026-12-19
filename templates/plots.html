@@ -7,7 +7,7 @@
 <div class="plots-hero">
 <span class="eyebrow">{{ _("Cartographie foncière") }}</span>
 <h1>{{ _("Vérifier un terrain avant d'acheter") }}</h1>
-<p class="muted">{{ _("Placez les bornes sur la carte satellite, indiquez le numéro de l'ACD ou du titre : ChantierVrai vous prévient si un autre utilisateur a déclaré le même terrain, et vous guide vers les pièces officielles qui prouvent qu'il est libre.") }}</p>
+<p class="muted">{{ _("Placez les bornes sur la carte satellite, indiquez le numéro de l'ACD ou du titre : Fondarox vous prévient si un autre utilisateur a déclaré le même terrain, et vous guide vers les pièces officielles qui prouvent qu'il est libre.") }}</p>
 </div>
 
 <form method="post" class="card plot-new">{{ csrf() }}
@@ -39,9 +39,9 @@
 <ol>
 <li>{{ _("Dessinez le terrain sur la carte, ou collez les coordonnées des bornes du plan du géomètre (UTM ou latitude, longitude).") }}</li>
 <li>{{ _("Indiquez le document (ACD, titre foncier, lettre d'attribution…) et son numéro.") }}</li>
-<li>{{ _("ChantierVrai compare, de façon anonyme, avec les terrains déclarés par les autres utilisateurs : même numéro ou bornes qui se chevauchent = alerte.") }}</li>
+<li>{{ _("Fondarox compare, de façon anonyme, avec les terrains déclarés par les autres utilisateurs : même numéro ou bornes qui se chevauchent = alerte.") }}</li>
 <li>{{ _("Demandez l'état foncier ou scannez le QR code de l'ADU, puis notez le résultat : c'est la seule preuve qui vient de l'administration.") }}</li>
 </ol>
-<span class="muted">{{ _("ChantierVrai ne certifie aucun titre. Aucune base publique ne permet de savoir en ligne si un ACD est libre : seules la conservation foncière et le ministère de la Construction le confirment.") }}</span>
+<span class="muted">{{ _("Fondarox ne certifie aucun titre. Aucune base publique ne permet de savoir en ligne si un ACD est libre : seules la conservation foncière et le ministère de la Construction le confirment.") }}</span>
 </div>
 {% endblock %}

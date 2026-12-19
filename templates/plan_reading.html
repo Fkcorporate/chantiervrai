@@ -11,7 +11,7 @@
 {% if plans %}<label>{{ _("Plan du dossier") }}<select name="doc_id"><option value="">–</option>{% for d_ in plans %}<option value="{{ d_.id }}">{{ d_.title }}</option>{% endfor %}</select></label>{% endif %}
 <label>{{ _("Ou un fichier (PDF, JPEG, PNG)") }}<input type="file" name="file" accept=".pdf,image/*"></label>
 <button class="btn"{% if not ai %} disabled{% endif %}>{{ _("Lire le plan avec l'IA") }}</button>
-{% if not ai %}<span class="muted">{{ _("Lecture automatique non activée sur ce serveur : saisissez les mesures ci-dessous.") }}</span>{% endif %}
+{% if not ai %}<span class="muted">{{ _("Saisissez les mesures du plan ci-dessous.") }}</span>{% endif %}
 </form>
 
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="action" value="save">

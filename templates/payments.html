@@ -4,7 +4,7 @@
 {% block content %}
 <a href="{{ url_for('project', project_id=p.id, onglet='etapes') if role != 'admin' else url_for('admin') }}" class="muted noprint">{{ _("← Chantier") }}</a>
 <div class="row"><h1>{{ _("Registre des paiements") }}</h1><span class="row" style="gap:8px"><a class="btn ghost small" href="{{ url_for('payments_ledger', project_id=p.id, format='csv') }}">{{ _("Exporter en CSV") }}</a><button class="btn ghost small" onclick="window.print()">{{ _("Imprimer") }}</button></span></div>
-<p class="muted">{{ p.name }} · {{ _("chaque paiement est fait hors de ChantierVrai, déclaré par le payeur avec sa preuve, puis confirmé par le bénéficiaire.") }}</p>
+<p class="muted">{{ p.name }} · {{ _("chaque paiement est fait hors de Fondarox, déclaré par le payeur avec sa preuve, puis confirmé par le bénéficiaire.") }}</p>
 <div class="grid3">
 <div class="card"><span class="muted">{{ _("Dû au total") }}</span><span class="big">{{ fcfa(tot.amount) }}</span><span class="muted">FCFA</span></div>
 <div class="card green"><span class="muted">{{ _("Reçu et confirmé") }}</span><span class="big">{{ fcfa(tot.confirmed) }}</span><span class="muted">FCFA</span></div>

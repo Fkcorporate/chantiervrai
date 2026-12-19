@@ -36,8 +36,8 @@ td:first-child{width:38%;color:#3C433F;background:#F5F3EE}
 {% for pr in proofs[:10] %}<br>• {{ dt(pr.created_at) }} · empreinte {{ pr.sha256[:16] }}{% if pr.distance is not none %} · à {{ pr.distance }} m{% endif %}{% endfor %}</td></tr>
 {% if insp %}<tr><td>Inspection indépendante</td><td>{{ insp.inspector_name }}, le {{ dt(insp.done_at) }} : <b>{{ VERDICTS[insp.verdict] }}</b><br>{{ insp.report }}</td></tr>{% endif %}
 </table>
-<p>Les parties constatent l'achèvement de l'étape ci-dessus, sur la base des preuves vérifiées enregistrées dans ChantierVrai{% if insp %} et du rapport d'inspection indépendante{% endif %}.</p>
+<p>Les parties constatent l'achèvement de l'étape ci-dessus, sur la base des preuves vérifiées enregistrées dans Fondarox{% if insp %} et du rapport d'inspection indépendante{% endif %}.</p>
 <div class="sign"><div>Le maître d'ouvrage<br>{{ people[p.owner_id].name }}</div><div>Le chef de chantier / l'entreprise<br>{{ people[p.chef_id].name if p.chef_id in people else '' }}</div></div>
-<p class="foot">Document généré automatiquement par ChantierVrai le {{ dt(generated) }}. Les empreintes SHA-256 permettent de vérifier que les photos n'ont pas été modifiées.</p>
+<p class="foot">Document généré automatiquement par Fondarox le {{ dt(generated) }}. Les empreintes SHA-256 permettent de vérifier que les photos n'ont pas été modifiées.</p>
 </body>
 </html>

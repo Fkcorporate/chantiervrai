@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block bodyclass %}{% if tab not in ('preuves', 'factures') %}top-dark{% endif %}{% endblock %}
 {% from "_macros.html" import proof_card, tabs, csrf, capture_form, tool, icon with context %}
-{% block title %}{{ p.name }} {{ _("· ChantierVrai") }}{% endblock %}
+{% block title %}{{ p.name }} {{ _("· Fondarox") }}{% endblock %}
 {% block content %}
 {% if tab == 'preuves' %}
 <h1>{{ _("Preuves envoyées") }}</h1>
@@ -63,6 +63,12 @@
 {% elif av.can_justify %}<a class="card adv-cta warn" href="{{ url_for('step_page', project_id=p.id, step_id=c.id) }}#avance"><span class="adv-cta-ic" aria-hidden="true">{{ icon('wallet') }}</span><span><b>{{ _("Justifier l'avance") }}</b><small>{{ _("Reste %(a)s FCFA à justifier : factures, livraisons, ouvriers payés", a=compact(av.left))|nb }}</small></span><em aria-hidden="true">→</em></a>
 {% elif av.a and av.a.status == 'demandee' %}<a class="card adv-cta wait" href="{{ url_for('step_page', project_id=p.id, step_id=c.id) }}#avance"><span class="adv-cta-ic" aria-hidden="true">{{ icon('wallet') }}</span><span><b>{{ _("Avance demandée") }}</b><small>{{ _("%(a)s FCFA · en attente du propriétaire", a=compact(av.a.amount))|nb }}</small></span><em aria-hidden="true">→</em></a>{% endif %}
 {% endif %}
+{% set gsum = goals_summary(p) %}{% set gt = gsum.today %}
+<a class="card og-card{{ ' todo' if not gt.n or not gt.closed }}" href="{{ url_for('daily_goals', project_id=p.id) }}">
+<span class="og-card-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span>
+<span><b>{{ _("Objectifs du jour") }}</b><small class="muted">{% if not gt.n %}{{ _("Fixez ce que l'équipe doit finir aujourd'hui") }}{% elif not gt.closed %}{{ pl(gt.n, "%(k)s objectif(s) prévu(s) · à clore ce soir", k=gt.n) }}{% else %}{{ _("Journée close : %(r)s %% tenus", r=gt.rate|round|int) }}{% endif %}{% if gsum.avg7 is not none %} · {{ _("%(r)s %% sur 7 jours", r=gsum.avg7|round|int) }}{% endif %}</small></span>
+<span class="og-card-go">{% if not gt.n %}{{ _("Fixer") }}{% elif not gt.closed %}{{ _("Clore") }}{% else %}{{ _("Voir") }}{% endif %} →</span></a>
+{% set pc = pilot_card(p) %}{% if pc %}{% include "_pilot_card.html" %}{% endif %}
 {% if chef_quick %}
 <nav class="chef-quick" aria-label="{{ _("Actions du jour") }}">
 {% set cu = chat_unread(p.id) %}<a href="{{ url_for('chat_page', project_id=p.id) }}"><span class="ic">{{ icon('chat') }}</span><b>{{ _("Conversation") }}</b><small>{{ _("Parler au propriétaire") }}</small>{% if cu %}<span class="badge">{{ _("%(n)s non lu(s)", n=cu) }}</span>{% endif %}</a>
@@ -100,7 +106,7 @@
 {% set open_disputes = disputes|selectattr("status", "equalto", "ouvert")|list %}
 {% if open_disputes %}<h2>{{ _("Litiges") }}</h2>{% include "_disputes.html" %}{% endif %}
 <details class="card more-actions"><summary><b>{{ _("Autres actions") }}</b><span class="muted">{{ _("WhatsApp, contrôle qualité, drone, litige, règles du chantier") }}</span></summary>
-{% if c %}<div class="stack"><b>{{ _("Envoyer par WhatsApp") }}</b><span class="muted">{{ _("Pas envie d'ouvrir l'application ? Envoyez vos photos, votre position et vos notes vocales au WhatsApp de ChantierVrai, depuis le numéro de votre compte.") }}</span>{% if wa_number %}<a class="btn small" href="{{ wa_link }}" target="_blank" rel="noopener">{{ _("Ouvrir WhatsApp") }} · {{ wa_number }}</a>{% else %}<a class="btn ghost small" href="{{ url_for('whatsapp_simulator') }}">{{ _("Essayer avec le simulateur") }}</a>{% endif %}</div>
+{% if c %}<div class="stack"><b>{{ _("Envoyer par WhatsApp") }}</b><span class="muted">{{ _("Pas envie d'ouvrir l'application ? Envoyez vos photos, votre position et vos notes vocales au WhatsApp de Fondarox, depuis le numéro de votre compte.") }}</span>{% if wa_number %}<a class="btn small" href="{{ wa_link }}" target="_blank" rel="noopener">{{ _("Ouvrir WhatsApp") }} · {{ wa_number }}</a>{% else %}<a class="btn ghost small" href="{{ url_for('whatsapp_simulator') }}">{{ _("Essayer avec le simulateur") }}</a>{% endif %}</div>
 <details class="sub"><summary><b>{{ _("Règles de ce chantier") }}</b> <span class="muted">· {{ _("validation, inspection") }}</span></summary>
 <span class="muted">{% if p.auto_validate and auto_validate_on %}{{ _("Validation automatique : une étape déclarée terminée est validée si le propriétaire ne répond pas sous %(n)s jours (contrôles faits).", n=AUTO_VALIDATE_DAYS) }}{% else %}{{ _("Pas de validation automatique : sans réponse du propriétaire, vous pouvez ouvrir un litige.") }}{% endif %}</span>
 <span class="muted">{% if p.require_inspection %}{{ _("Inspection indépendante obligatoire avant la validation des étapes critiques (fondations, structure, dalle, toiture).") }}{% else %}{{ _("Inspection indépendante au choix du propriétaire.") }}{% endif %}</span></details>

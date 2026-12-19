@@ -6,6 +6,7 @@
 <span class="eyebrow">{{ p.name }}</span>
 <h1>{{ _("Logements") }}</h1>
 <p class="muted">{{ _("Chaque logement du programme, son acquéreur et ce qu'il a payé. Le stade des travaux est celui du programme, prouvé par photos vérifiées.") }}</p>
+<div class="cm-hero-act"><a class="btn small" href="{{ url_for('sales_plan', project_id=p.id) }}">{{ _("Plan de vente et grille des prix") }}</a></div>
 </div>
 
 <div class="buy-kpis pr-kpis">

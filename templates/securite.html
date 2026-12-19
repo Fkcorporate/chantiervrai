@@ -10,7 +10,7 @@
 
 <div class="buy-kpis sf-kpis">
 <div class="card sf-safe"><span class="muted">{{ _("Jours sans accident") }}</span><b>{{ stats.days_safe if stats.days_safe is not none else '–' }}</b></div>
-<div class="card"><span class="muted">{{ _("Sur le chantier aujourd'hui") }}</span><b>{{ stats.today }}</b><small>{{ _("personne(s)") }}</small></div>
+<div class="card"><span class="muted">{{ _("Sur le chantier aujourd'hui") }}</span><b>{{ stats.today }}</b><small>{{ pl(stats.today, "personne(s)") }}</small></div>
 <div class="card{% if stats.open %} org-alert{% endif %}"><span class="muted">{{ _("Points ouverts") }}</span><b>{{ stats.open }}</b><small>{{ _("à traiter") }}</small></div>
 <div class="card"><span class="muted">{{ _("Causeries (30 j)") }}</span><b>{{ stats.talks }}</b><small>{{ _("%(n)s presque-accident(s)", n=stats.near) }}</small></div>
 </div>

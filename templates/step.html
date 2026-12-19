@@ -52,7 +52,7 @@
 <div class="card"><b>{{ _("Matériaux utilisés sur cette étape") }}</b>{% for c in consumption %}<div class="row"><span>{{ _(c.material) }}</span><span>{{ c.q|qte }} {{ unit_pl(c.unit or '', c.q) }}</span></div>{% endfor %}</div>
 {% endif %}
 
-{% if p.pay_mode == 'suivi' and st.status in ('versement', 'paye') %}
+{% if p.pay_mode == 'suivi' and st.status in ('versement', 'paye') and pay_visible('etape', st.id) %}
 <a class="card row" href="{{ url_for('pay_order', kind='etape', ref_id=st.id) }}" style="text-decoration:none;color:inherit"><b>{{ _("Bon à payer") }} {{ st.pay_ref if st.pay_ref and st.pay_ref.startswith('BAP') else '' }}</b><span class="tag{% if st.status == 'versement' %} amber{% endif %}">{{ _("Payé et confirmé") if st.status == 'paye' else _("Paiement à faire ou à confirmer") }}</span></a>
 {% endif %}
 {% endset %}
@@ -62,6 +62,9 @@
 {% if st.status == 'declare' and st.declared_at and p.pay_mode != 'sequestre' and p.auto_validate and auto_validate_on %}<div class="card alert"><b>{{ _("Réponse attendue du propriétaire") }}</b><span class="muted">{{ _("Sans validation ni refus sous %(n)s jours après la déclaration, l'étape est validée automatiquement et le bon à payer est émis, si tous les contrôles obligatoires sont faits. Le propriétaire peut ouvrir un litige à tout moment.", n=AUTO_VALIDATE_DAYS) }}</span></div>{% endif %}
 {% if p.require_inspection and is_critical(st.name) and st.status in ('en_cours', 'declare') %}<div class="card alert"><b>{{ _("Inspection indépendante exigée") }}</b><span class="muted">{{ _("Étape critique : elle ne peut être validée qu'après un rapport d'inspection conforme.") }}</span>{% if role == 'owner' %}<a class="btn small" href="{{ url_for('project', project_id=p.id, onglet='dossier', _anchor='inspections') }}">{{ _("Commander l'inspection") }}</a>{% endif %}</div>{% endif %}
 {% if st.auto_validated %}<div class="card"><span class="tag amber">{{ _("Validée automatiquement faute de réponse du propriétaire") }}</span></div>{% endif %}
+{% set sb = step_block(p, st) %}{% if sb %}{% include "_step_progress.html" %}{% endif %}
+{% if st.status in ('versement', 'paye') %}<div class="card st-lock"><span class="st-lock-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span><b>{{ _("Étape validée : définitive") }}</b><span class="muted">{{ _("Personne ne peut plus la modifier, sauf le propriétaire tant que rien n'est payé.") if role == 'owner' else _("Seul le propriétaire peut encore la rouvrir.") }}</span></span>
+{% if role == 'owner' and step_reopenable(st) %}<form method="post" action="{{ url_for('step_reopen', project_id=p.id, step_id=st.id) }}">{{ csrf() }}<button class="btn ghost small" type="submit">{{ _("Rouvrir") }}</button></form>{% endif %}</div>{% endif %}
 
 {% if decide_first %}{{ verif_block }}{% endif %}
 {% include "_avance.html" %}

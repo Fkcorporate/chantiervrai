@@ -22,8 +22,8 @@
 {% set n_ok = pours|selectattr('status', 'in', ['ok', 'ko_traite'])|list|length %}
 {% set n_ko = pours|selectattr('status', 'equalto', 'ko')|list|length %}
 <div class="q-stats">
-<a href="#beton" class="q-stat{% if n_ko %} bad{% endif %}"><span class="big">{{ pours|length }}</span><small>{% if std %}{{ _("béton(s) coulé(s) suivi(s)") }}{% else %}{{ _("coulage(s)") }}{% endif %}{% if n_ko %} · <b>{{ n_ko }} {{ _("trop faible(s)") if std else _("non conforme(s)") }}</b>{% elif n_ok %} · {{ n_ok }} {{ _("solide(s)") if std else _("conforme(s)") }}{% endif %}</small></a>
-<a href="#reception" class="q-stat{% if gs.open_reserves %} warn{% endif %}"><span class="big">{{ gs.open_reserves }}</span><small>{{ _("défaut(s) à réparer") if std else _("réserve(s) à lever") }}</small></a>
+<a href="#beton" class="q-stat{% if n_ko %} bad{% endif %}"><span class="big">{{ pours|length }}</span><small>{% if std %}{{ pl(pours|length, "béton(s) coulé(s) suivi(s)") }}{% else %}{{ pl(pours|length, "coulage(s)") }}{% endif %}{% if n_ko %} · <b>{{ n_ko }} {{ pl(n_ko, "trop faible(s)") if std else pl(n_ko, "non conforme(s)") }}</b>{% elif n_ok %} · {{ n_ok }} {{ pl(n_ok, "solide(s)") if std else pl(n_ok, "conforme(s)") }}{% endif %}</small></a>
+<a href="#reception" class="q-stat{% if gs.open_reserves %} warn{% endif %}"><span class="big">{{ gs.open_reserves }}</span><small>{{ pl(gs.open_reserves, "défaut(s) à réparer") if std else pl(gs.open_reserves, "réserve(s) à lever") }}</small></a>
 <a href="#garanties" class="q-stat"><span class="big">{{ compact(gs.retained) }}</span><small>{{ _("FCFA gardés jusqu'à la fin") if std else _("FCFA retenus en garantie") }}</small></a>
 </div>
 
@@ -187,7 +187,7 @@
 <div class="row"><span>{{ _("Fin du contrat") }}{% if not p.contract_end and gs.pen.end %} <small class="muted">({{ _("d'après le planning") }})</small>{% endif %}</span><b>{{ d(gs.pen.end.isoformat()) if gs.pen.end else '—' }}</b></div>
 {% if gs.pen.on %}
 <div class="row"><span>{{ _("Pénalité par jour de retard") }}</span><b>{{ p.penalty_permille|qte }} ‰ · {{ _("plafond") }} {{ p.penalty_cap_pct|qte }} %</b></div>
-<div class="row{% if gs.pen.days %} q-late{% endif %}"><span>{{ _("Retard") }}</span><b>{{ gs.pen.days }} {{ _("jour(s)") }} · {{ fcfa(gs.pen.due) }} FCFA</b></div>
+<div class="row{% if gs.pen.days %} q-late{% endif %}"><span>{{ _("Retard") }}</span><b>{{ gs.pen.days }} {{ pl(gs.pen.days, "jour(s)") }} · {{ fcfa(gs.pen.due) }} FCFA</b></div>
 {% if gs.penalties_deducted %}<div class="row"><span>{{ _("Déjà déduit des paiements") }}</span><b>{{ fcfa(gs.penalties_deducted) }} FCFA</b></div>{% endif %}
 {% else %}
 <div class="row"><span>{{ _("Pénalités de retard") }}</span><span class="muted">{{ _("non prévues") }}</span></div>

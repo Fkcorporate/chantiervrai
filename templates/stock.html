@@ -31,7 +31,7 @@
 <label>{{ _("Pour l'étape") }}<select name="step_id"><option value="">–</option>{% for st in steps %}<option value="{{ st.id }}"{% if current and st.id == current.id %} selected{% endif %}>{{ st.name }}</option>{% endfor %}</select></label>
 <label>{{ _("Note") }}<input name="note" maxlength="200" placeholder="{{ _("Bon de livraison n°, poteaux du 1er étage…") }}"></label>
 <button class="btn">{{ _("Enregistrer") }}</button>
-<span class="muted">{{ _("Les livraisons des commandes ChantierVrai entrent toutes seules dans le stock.") }}</span>
+<span class="muted">{{ _("Les livraisons des commandes Fondarox entrent toutes seules dans le stock.") }}</span>
 </form>
 <div class="stack">
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="action" value="inventaire">
@@ -55,7 +55,7 @@
 <div class="card">
 {% for m in moves %}
 <div class="row"><span><b>{{ KINDS[m.kind] }}</b> · {{ _(m.material) }} {{ ('+' if m.kind in ('entree',) or (m.kind == 'inventaire' and m.qty > 0) else '−' if m.kind != 'inventaire' else '') }}{{ (m.qty if m.qty > 0 else -m.qty)|qte }} {{ m.unit or '' }}{% if m.step_name %} <span class="muted">· {{ m.step_name }}</span>{% endif %}<br><span class="muted">{{ m.author }} · {{ dts(m.created_at) }}{% if m.note %} · {{ m.note }}{% endif %}</span></span>
-{% if m.order_id %}<a class="tag blue" href="{{ url_for('order', oid=m.order_id) }}">{{ _("Commande") }}</a>{% endif %}</div>
+{% if m.order_id and sees_order(m.order_id) %}<a class="tag blue" href="{{ url_for('order', oid=m.order_id) }}">{{ _("Commande") }}</a>{% endif %}</div>
 {% else %}<span class="muted">{{ _("Aucun mouvement.") }}</span>{% endfor %}
 </div>
 {% endblock %}

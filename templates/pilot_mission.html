@@ -33,7 +33,7 @@
 </form>
 {% endif %}
 {% if files %}
-<div class="card"><b>{{ files|length }} {{ _("fichier(s) envoyé(s)") }}</b>
+<div class="card"><b>{{ files|length }} {{ pl(files|length, "fichier(s) envoyé(s)") }}</b>
 <div class="mission-strip">{% for x in files if x.kind != 'modele3d' %}<a href="{{ url_for('media3d_file', media_id=x.id) }}" target="_blank"><img src="{{ url_for('media3d_file', media_id=x.id) }}" alt="" loading="lazy">{% if x.distance is not none %}<em>{{ x.distance }} m</em>{% endif %}</a>{% endfor %}</div>
 </div>
 {% endif %}

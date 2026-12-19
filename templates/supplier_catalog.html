@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
-{% block title %}{{ _("Mon catalogue · ChantierVrai") }}{% endblock %}
+{% block title %}{{ _("Mon catalogue · Fondarox") }}{% endblock %}
 {% block content %}
 <h1>{{ _("Mon catalogue") }}</h1>
-<p class="muted">{{ _("Les chefs de chantier et les propriétaires commandent ici, au prix affiché. Vous êtes payé sur votre Mobile Money dès que la livraison est photographiée sur le terrain et comptée. Commission ChantierVrai :") }} {{ commission|qte }} %.</p>
+<p class="muted">{{ _("Les chefs de chantier et les propriétaires commandent ici, au prix affiché. Vous êtes payé sur votre Mobile Money dès que la livraison est photographiée sur le terrain et comptée. Commission Fondarox :") }} {{ commission|qte }} %.</p>
 {% if not me.verified %}<div class="card alert"><b>{{ _("Entreprise en attente de vérification") }}</b><span class="muted">{{ _("Vos produits seront visibles par les chantiers une fois votre entreprise vérifiée.") }}</span></div>{% endif %}
 
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="action" value="add">

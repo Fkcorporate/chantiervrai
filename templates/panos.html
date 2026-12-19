@@ -10,14 +10,21 @@
 <form method="get" class="row" style="gap:8px"><select name="zone" aria-label="{{ _("Zone") }}" onchange="this.form.submit()"><option value="">{{ _("Toutes les zones") }}</option>{% for z, depth in zones %}<option value="{{ z.id }}"{% if zfilter == z.id %} selected{% endif %}>{{ '— ' * depth }}{{ z.name }}</option>{% endfor %}</select></form>
 
 {% if b %}
-<div class="cols2">
+<div class="cols2 pn-ab">
 <div class="card"><b>{{ _("Avant") }}{% if a %} · {{ d(a.created_at) }}{% endif %}</b>{% if a %}<div id="pano-a" class="pano-view" style="height:340px;border-radius:10px;display:none"></div><img src="{{ url_for('pano_file', vid=a.id, kind='vignette') }}" alt="" class="pano-fallback" style="width:100%;border-radius:10px">{% else %}<span class="muted">{{ _("Première visite de cette zone : la comparaison commencera à la suivante.") }}</span>{% endif %}</div>
 <div class="card"><b>{{ _("Après") }} · {{ d(b.created_at) }}</b><div id="pano-b" class="pano-view" style="height:340px;border-radius:10px;display:none"></div><img src="{{ url_for('pano_file', vid=b.id, kind='vignette') }}" alt="" class="pano-fallback" style="width:100%;border-radius:10px">
 <span class="muted">{{ zone_label(by_id[b.zone_id], by_id) if b.zone_id in by_id else _("Tout le chantier") }} · {{ b.author }}{% if b.distance is not none %} · {{ b.distance }} m{% endif %}</span></div>
 </div>
-{% if b.change_pct is not none %}<div class="card"><b>{{ b.change_pct|qte }} % {{ _("de l'image a changé depuis la visite précédente") }}</b>
-{% if ai_b %}<span>{{ ai_b.progress }}</span>{% for c in ai_b.changes %}<span class="muted">• {{ c }}</span>{% endfor %}{% for c in ai_b.check %}<span class="tag amber">{{ _("À vérifier :") }} {{ c }}</span>{% endfor %}{% if ai_b.same_place == false %}<span class="tag bad">{{ _("L'IA pense que ce n'est pas le même endroit") }}</span>{% endif %}
-{% else %}<span class="muted">{{ _("Les deux visions tournent ensemble : regardez la même direction pour comparer.") }}</span>{% endif %}</div>{% endif %}
+{% if b.change_pct is not none %}<section class="card pn-ai">
+<div class="pn-ai-h"><span class="pn-ai-tag">{{ _("Analyse IA") if ai_b else _("Comparaison") }}</span><span class="muted">{{ d(a.created_at) if a else '' }} → {{ d(b.created_at) }}</span></div>
+<div class="pn-ai-top"><div class="pn-ai-stat"><b>{{ b.change_pct|qte }}<small>%</small></b><span>{{ _("de l'image a changé depuis la visite précédente") }}</span></div>
+{% if ai_b %}<p class="pn-ai-sum">{{ ai_b.progress }}</p>{% else %}<p class="pn-ai-sum muted">{{ _("Les deux visions tournent ensemble : regardez la même direction pour comparer.") }}</p>{% endif %}</div>
+{% if ai_b %}<div class="pn-ai-cols">
+{% if ai_b.changes %}<div><h3>{{ _("Ce qui a changé") }}</h3><ul class="pn-ai-list ok">{% for c in ai_b.changes %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
+{% if ai_b.check %}<div><h3>{{ _("À vérifier sur place") }}</h3><ul class="pn-ai-list warn">{% for c in ai_b.check %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
+</div>{% if ai_b.same_place == false %}<p class="tag bad">{{ _("L'IA pense que ce n'est pas le même endroit") }}</p>{% endif %}
+<p class="pn-ai-note">{{ _("L'IA décrit ce qu'elle voit ; elle ne juge pas la solidité. Le bureau de contrôle reste seul juge.") }}</p>{% endif %}
+</section>{% endif %}
 {% endif %}
 
 {% if can_upload %}

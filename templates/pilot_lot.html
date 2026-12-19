@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ f.short }} · {{ p.name }}{% endblock %}
+{% block content %}
+<section class="pg-hero pg-hero-lot" style="--tc:{{ f.color }}">
+<div class="pg-hero-top"><a class="pg-back" href="{{ url_for('site_pilot', project_id=p.id) }}">← {{ _("Avancement du chantier") }}</a>
+<span class="pg-date">{{ f.trade_name }}</span></div>
+<h1>{{ lot.name }}</h1>
+<p class="pg-sub">{{ f.payee or _("Entreprise à désigner") }}{% if lot.start_date and lot.end_date %} · {{ _("du %(a)s au %(b)s", a=lot.start_date[8:10] ~ '/' ~ lot.start_date[5:7], b=lot.end_date[8:10] ~ '/' ~ lot.end_date[5:7] ~ '/' ~ lot.end_date[:4]) }}{% endif %}</p>
+<div class="pg-big">
+<div class="pg-m main"><span>{{ _("Réel validé") }}</span><b>{{ f.real|round|int }}<small>%</small></b><em>{{ compact(f.done) }} FCFA</em></div>
+<div class="pg-m"><span>{{ _("Prévu à ce jour") }}</span><b>{% if f.planned is not none %}{{ f.planned|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{{ _("courbe en S") }}</em></div>
+<div class="pg-m gap {{ f.tone }}"><span>{{ _("Écart") }}</span><b>{% if f.gap is not none %}{{ '+' if f.gap > 0 }}{{ f.gap|round|int }}<small>{{ _("pts") }}</small>{% else %}–{% endif %}</b><em>{{ _("en retard") if f.tone == 'late' else (_("à surveiller") if f.tone == 'watch' else _("dans les temps")) }}</em></div>
+<div class="pg-m est"><span>{{ _("Estimation photo") }}</span><b>{% if f.estimate %}{{ f.estimate.pct|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{% if f.estimate %}{{ f.estimate.day[8:10] }}/{{ f.estimate.day[5:7] }} · {{ _("IA") if f.estimate.source == 'ia' else _("chef") }}{% else %}{{ _("pas encore") }}{% endif %}</em></div>
+</div>
+<div class="pg-hero-bar" aria-hidden="true"><i style="width:{{ f.real|round(1) }}%"></i>{% if f.planned is not none %}<u style="left:{{ f.planned|round(1) }}%"></u>{% endif %}{% if f.estimate %}<s style="left:{{ f.estimate.pct|round(1) }}%"></s>{% endif %}</div>
+</section>
+
+{% if f.estimate and f.estimate.note %}<p class="card pg-ia"><b>{{ _("Ce que montrent les photos") }}</b>{{ f.estimate.note }}</p>{% endif %}
+
+<div class="pg-kpis">
+<div class="card"><span class="muted">{{ _("Marché") }}</span><b title="{{ fcfa(f.market) }} FCFA">{{ compact(f.market) }}</b><small>FCFA</small></div>
+<div class="card"><span class="muted">{{ _("Provisions") }}</span><b>{{ compact(f.provision) }}</b><small>{{ _("%(u)s utilisés", u=compact(f.prov_used)) }}</small></div>
+<div class="card"><span class="muted">{{ _("Payé") }}</span><b>{{ compact(f.paid) }}</b><small>{% if f.to_pay %}{{ _("+ %(m)s à payer", m=compact(f.to_pay)) }}{% else %}FCFA{% endif %}</small></div>
+<div class="card"><span class="muted">{{ _("Attachements") }}</span><b>{{ atts|length }}</b><small>{% if f.pending %}{{ _("n° %(n)s en cours", n=f.pending.number) }}{% else %}{{ _("aucun en cours") }}{% endif %}</small></div>
+</div>
+
+<section class="card" id="attachements">
+<div class="pg-h"><h2>{{ _("Attachements et décomptes") }}</h2>
+{% if can_submit and items %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="att_new"><button class="btn small" type="submit">{{ _("+ Nouvel attachement") }}</button></form>{% endif %}</div>
+{% if atts %}
+<ul class="pg-list">{% for a in atts %}
+<li><a href="{{ url_for('attachment_page', project_id=p.id, att_id=a.id) }}"><b>{{ _("N° %(n)s", n=a.number) }} <small class="muted">{{ _("au %(d)s", d=a.period_end[8:10] ~ '/' ~ a.period_end[5:7]) }}</small></b><span>{% if a.status != 'brouillon' %}{{ _("%(m)s FCFA nets", m=fcfa(a.net)) }}{% else %}<span class="muted">{{ _("en préparation") }}</span>{% endif %}</span><span class="tag {{ ATT_TONE[a.status] }}">{{ ATT_STATUS[a.status] }}</span></a></li>
+{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("Aucun attachement pour l'instant. Chaque mois, l'entreprise relève les quantités faites ; le bureau de contrôle certifie, le propriétaire valide, puis le décompte est payé.") }}</p>{% endif %}
+</section>
+
+<section class="card" id="bordereau">
+<div class="pg-h"><h2>{{ _("Marché : postes et prix") }}</h2>{% if locked %}<span class="tag">{{ _("Figé depuis le 1er attachement") }}</span>{% endif %}</div>
+{% if items %}
+<div class="pg-table-wrap"><table class="pg-table pg-bq">
+<thead><tr><th>{{ _("Poste") }}</th><th>{{ _("Quantité") }}</th><th>{{ _("Prix unitaire") }}</th><th>{{ _("Montant") }}</th><th>{{ _("Fait (validé)") }}</th>{% if acc == 'owner' and not locked %}<th></th>{% endif %}</tr></thead>
+<tbody>{% for it in items %}{% set dq = done_q.get(it.id, 0) %}
+<tr{% if it.kind == 'provision' %} class="prov"{% endif %}>
+<td><b>{% if it.code %}<span class="pg-code">{{ it.code }}</span>{% endif %}{{ it.label }}</b>{% if it.kind == 'provision' %}<small class="tag">{{ _("Somme à valoir") }}</small>{% endif %}</td>
+<td>{{ fmt_qty(it.qty) }} {{ it.unit }}</td>
+<td>{{ fcfa(it.price) }}</td>
+<td>{{ fcfa((it.qty * it.price)|round|int) }}</td>
+<td><div class="pg-mini"><i style="width:{{ [100, 100 * dq / it.qty]|min if it.qty else 0 }}%"></i></div><small>{{ fmt_qty(dq) }} {{ it.unit }} · {{ ((100 * dq / it.qty) if it.qty else 0)|round|int }} %</small></td>
+{% if acc == 'owner' and not locked %}<td><form method="post">{{ csrf() }}<input type="hidden" name="action" value="item_del"><input type="hidden" name="item_id" value="{{ it.id }}"><button class="linkbtn" type="submit" aria-label="{{ _('Retirer') }}">×</button></form></td>{% endif %}
+</tr>{% endfor %}</tbody>
+<tfoot><tr><td colspan="3">{{ _("Total des travaux") }}</td><td colspan="{{ 3 if acc == 'owner' and not locked else 2 }}"><b>{{ fcfa(f.market) }} FCFA</b>{% if f.provision %} <span class="muted">+ {{ fcfa(f.provision) }} {{ _("de provisions") }}</span>{% endif %}</td></tr></tfoot>
+</table></div>
+{% else %}<p class="muted">{{ _("Saisissez les postes du marché de ce corps d'état : désignation, unité, quantité, prix unitaire. Les sommes à valoir (provisions) se saisissent à part.") }}</p>{% endif %}
+{% if acc == 'owner' or (can_submit and not locked) %}
+<details class="pg-add"{% if not items %} open{% endif %}><summary>{{ _("+ Ajouter un poste") }}</summary>
+<form method="post" class="pg-form">{{ csrf() }}<input type="hidden" name="action" value="item_add">
+<label class="w1">{{ _("Code") }}<input name="code" maxlength="12" placeholder="G5"></label>
+<label class="w4">{{ _("Désignation") }}<input name="label" required maxlength="160" placeholder="{{ _('Ex. Enduit ciment des façades') }}"></label>
+<label class="w1">{{ _("Unité") }}<select name="unit">{% for u in UNITS %}<option>{{ u }}</option>{% endfor %}</select></label>
+<label class="w2">{{ _("Quantité") }}<input name="qty" required inputmode="decimal"></label>
+<label class="w2">{{ _("Prix unitaire (FCFA)") }}<input name="price" required inputmode="numeric"></label>
+<label class="w2">{{ _("Nature") }}<select name="kind"><option value="travaux">{{ _("Travaux du marché") }}</option><option value="provision">{{ _("Somme à valoir (provision)") }}</option></select></label>
+<button class="btn" type="submit">{{ _("Ajouter") }}</button>
+</form>
+{% if locked %}<p class="muted small">{{ _("Le marché est figé : seules les provisions peuvent encore être ajoutées. Des travaux en plus passent par un avenant.") }}</p>{% endif %}
+</details>
+{% endif %}
+</section>
+
+<section class="card" id="estimation">
+<div class="pg-h"><h2>{{ _("Avancement au jour le jour") }}</h2></div>
+{% if ests %}
+<ul class="pg-est-list">{% for e in ests %}
+<li><span class="pg-est-d">{{ e.day[8:10] }}/{{ e.day[5:7] }}</span><span class="pg-mini"><i style="width:{{ e.pct }}%"></i></span><b>{{ e.pct|round|int }} %</b><span class="tag {{ 'blue' if e.source == 'ia' else '' }}">{{ _("Photo IA") if e.source == 'ia' else (e.author or _("Chef")) }}</span>{% if e.note %}<small class="muted">{{ e.note }}</small>{% endif %}</li>
+{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("Aucune estimation encore. Chaque jour, l'IA peut estimer le % fait à partir des photos vérifiées, et le chef peut donner le sien.") }}</p>{% endif %}
+{% if can_submit %}
+<form method="post" action="{{ url_for('site_pilot', project_id=p.id) }}" class="pg-form pg-est-form">{{ csrf() }}<input type="hidden" name="action" value="estimate_chef"><input type="hidden" name="lot_id" value="{{ lot.id }}">
+<label class="w2">{{ _("Votre estimation aujourd'hui (%)") }}<input name="pct" type="number" min="0" max="100" step="1" required inputmode="numeric"></label>
+<label class="w4">{{ _("Ce qui a été fait") }}<input name="note" maxlength="300" placeholder="{{ _('Ex. Carrelage posé dans 3 appartements du bâtiment A') }}"></label>
+<button class="btn ghost" type="submit">{{ _("Enregistrer") }}</button>
+</form>
+<p class="muted small">{{ _("L'estimation ne déclenche aucun paiement : seul l'attachement validé compte pour l'argent.") }}</p>
+{% endif %}
+</section>
+
+{% if acc == 'owner' or can_submit %}
+<details class="card pg-set"><summary>{{ _("Corps d'état, entreprise et dates") }}</summary>
+<form method="post" class="pg-form">{{ csrf() }}<input type="hidden" name="action" value="lot_info">
+<label class="w3">{{ _("Corps d'état") }}<select name="trade">{% for k, name, short, c, fam in TRADES %}<option value="{{ k }}"{% if k == f.trade %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label class="w3">{{ _("Entreprise") }}<input name="company" value="{{ lot.company or '' }}" maxlength="120" placeholder="{{ _('Vide : le chef de chantier') }}"></label>
+<label class="w2">{{ _("Début prévu") }}<input type="date" name="start_date" value="{{ lot.start_date or '' }}"></label>
+<label class="w2">{{ _("Fin prévue") }}<input type="date" name="end_date" value="{{ lot.end_date or '' }}"></label>
+<button class="btn" type="submit">{{ _("Enregistrer") }}</button>
+</form></details>
+{% endif %}
+{% endblock %}

@@ -7,7 +7,7 @@
 </div>
 {% if not me.verified or not me.anac_ref %}
 <div class="card alert"><b>{{ _("Compte en attente de vérification") }}</b>
-<span class="muted">{{ _("Renseignez le numéro de votre autorisation d'exploitation de l'ANAC dans votre compte. L'équipe ChantierVrai la vérifie avant de vous confier des missions.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>
+<span class="muted">{{ _("Renseignez le numéro de votre autorisation d'exploitation de l'ANAC dans votre compte. L'équipe Fondarox la vérifie avant de vous confier des missions.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>
 {% endif %}
 <div class="plot-list">
 {% for m in missions %}
@@ -17,5 +17,5 @@
 </a>
 {% else %}<div class="card muted">{{ _("Aucune mission pour l'instant. Vous êtes prévenu dès qu'un propriétaire de votre zone commande un passage.") }}</div>{% endfor %}
 </div>
-<p class="muted">{{ _("Volez dans le respect de votre autorisation ANAC et des zones interdites. Les photos doivent garder leur position GPS : ChantierVrai refuse celles prises hors du terrain.") }}</p>
+<p class="muted">{{ _("Volez dans le respect de votre autorisation ANAC et des zones interdites. Les photos doivent garder leur position GPS : Fondarox refuse celles prises hors du terrain.") }}</p>
 {% endblock %}

@@ -12,7 +12,7 @@
 <div class="card"><span class="muted">{{ _("Appelé") }}</span><b title="{{ fcfa(kpi.called) }} FCFA">{{ compact(kpi.called) }}</b><small>FCFA</small></div>
 <div class="card"><span class="muted">{{ _("Encaissé") }}</span><b title="{{ fcfa(kpi.paid) }} FCFA">{{ compact(kpi.paid) }}</b><small>{% if kpi.called %}{{ (100 * kpi.paid / kpi.called)|round|int }} %{% else %}FCFA{% endif %}</small></div>
 <div class="card pr-late{% if kpi.late_n %} on{% endif %}"><span class="muted">{{ _("En retard") }}</span><b>{{ compact(kpi.late) }}</b><small>{{ _("%(n)s appel(s)", n=kpi.late_n) }}</small></div>
-<div class="card"><span class="muted">{{ _("À confirmer") }}</span><b>{{ kpi.declared }}</b><small>{{ _("paiement(s) déclaré(s)") }}</small></div>
+<div class="card"><span class="muted">{{ _("À confirmer") }}</span><b>{{ kpi.declared }}</b><small>{{ pl(kpi.declared, "paiement(s) déclaré(s)") }}</small></div>
 </div>
 
 <section class="card">

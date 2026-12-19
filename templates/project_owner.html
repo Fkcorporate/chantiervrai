@@ -2,7 +2,7 @@
 {% block bodyclass %}{% if tab == 'accueil' %}feed-home{% if cover %} top-photo fp-photo{% endif %}{% endif %}{% endblock %}
 {% from "_macros.html" import proof_card, tabs, csrf, risk_pill, tool, icon with context %}
 {% from "_fnicons.html" import fni %}
-{% block title %}{{ p.name }} {{ _("· ChantierVrai") }}{% endblock %}
+{% block title %}{{ p.name }} {{ _("· Fondarox") }}{% endblock %}
 {% block head %}
 {% if tab == 'vues' %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -38,6 +38,7 @@
 {% set n_dec = pending_decisions(p.id) %}<a class="{{ 'todo' if n_dec else 'calm' }}" href="{{ url_for('project', project_id=p.id, onglet='valider') }}"><b>{% if n_dec %}{{ n_dec }}{% else %}{{ icon('check') }}{% endif %}</b><small>{{ _("à valider") if n_dec else _("Rien à valider") }}</small></a>
 </nav>
 
+{% if not full_feed %}{% set pc = pilot_card(p) %}{% if pc %}{% include "_pilot_card.html" %}{% endif %}{% endif %}
 {% if not full_feed %}
 {% if not p.chef_id %}<section class="dv fp-invite" aria-labelledby="inv-h">
 <span class="dv-k warm">{{ _("Pour commencer") }}</span>
@@ -399,12 +400,13 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {% if tab == 'etapes' %}
 <h1>{{ _("Étapes et paiements") }}</h1>
 <button type="button" class="fn-cta" data-sheet="fn-drawer" aria-haspopup="dialog"><span class="fn-cta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="fn-cta-txt"><b>{{ _("Toutes les fonctions du chantier") }}</b><span>{{ _("Décompte, confiance, qualité, financement, notes, plan et réalité…") }}</span></span><span class="fn-cta-chev" aria-hidden="true">›</span></button>
-<div class="steps-list">
+<div class="steps-list">{% set svmap = steps_pct(p) %}
 {% for st in s.steps %}
-{% set okc = ok_by_step.get(st.id, 0) %}
+{% set okc = ok_by_step.get(st.id, 0) %}{% set sv = svmap.get(st.id) %}
 <div class="step{% if st.status == 'declare' %} decl{% elif st.status == 'en_cours' %} cur{% endif %}">
 <div class="row"><b>{{ loop.index }}. {{ st.name }}</b><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
 <div class="muted">{{ fcfa(st.amount) }} {{ _("FCFA ·") }} {{ okc }} {{ pl(okc, "preuve(s) vérifiée(s)") }}{% if schedule.get(st.id) %} {{ _("· fin prévue") }} {{ d(schedule[st.id]) }}{% endif %}{% if st.pay_ref %} {{ _("· Réf.") }} {{ st.pay_ref }}{% endif %}</div>
+{% if sv %}<div class="st-prog {{ sv.tone }}"><span class="pg-bar sm"><i style="width:{{ sv.real|round(1) }}%"></i>{% if sv.tone != 'done' %}<u style="left:{{ sv.planned|round(1) }}%"></u>{% endif %}</span><b>{{ sv.real|round|int }} %</b>{% if sv.tone != 'done' and st.status != 'declare' %}<small>{{ _("prévu %(p)s %%", p=sv.planned|round|int) }}</small>{% endif %}</div>{% endif %}
 {% set cs = checks_by_step.get(st.id) %}
 <div class="tags"><a class="tag {{ 'amber' if cs and cs.missing and st.status not in ('paye','versement') else 'grey' }}" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{% if cs %}{{ _("Contrôles") }} {{ cs.ok }}/{{ cs.total }}{% if cs.missing and st.status not in ('paye','versement') %} · {{ cs.missing }} {{ pl(cs.missing, "obligatoire(s) à faire") }}{% endif %}{% else %}{{ _("Détail de l'étape") }}{% endif %}</a></div>
 {% set qs = qual_by_step.get(st.id) %}{% if qs %}<div class="tags"><a class="tag {{ 'bad' if qs.issues else 'grey' }}" href="{{ url_for('quality_list', project_id=p.id) }}">{{ _("Qualité") }}{% if qs.score is not none %} {{ qs.score }}/100{% endif %}{% if qs.issues %} · {{ qs.issues }} {{ pl(qs.issues, "problème(s) probable(s)") }}{% endif %}</a></div>{% endif %}
@@ -478,7 +480,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 </form>{% endif %}
 {% if not provider.real %}<span class="muted">{{ _("Mode simulation : aucun argent réel ne circule. Le branchement CinetPay s'active avec les clés de l'opérateur (voir le README).") }}</span>{% endif %}
 {% elif s.suivi %}
-<span class="muted">{{ _("ChantierVrai ne touche pas votre argent. À chaque validation, un bon à payer est émis : vous payez le bénéficiaire avec votre Mobile Money ou votre banque, vous déclarez le paiement avec la référence ou le reçu, et il confirme la réception.") }}</span>
+<span class="muted">{{ _("Fondarox ne touche pas votre argent. À chaque validation, un bon à payer est émis : vous payez le bénéficiaire avec votre Mobile Money ou votre banque, vous déclarez le paiement avec la référence ou le reçu, et il confirme la réception.") }}</span>
 {% if s.awaiting_pay %}<span><b>{{ fcfa(s.awaiting_pay) }} FCFA</b> {{ _("validés, à payer ou en attente de confirmation.") }}</span>{% endif %}
 {% else %}
 <span class="muted">{{ _("Payez le chef de chantier dans votre application Mobile Money, puis notez ici la référence du paiement.") }}</span>
@@ -628,7 +630,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 <div class="precise-head"><b>{{ _("Image satellite 30 cm") }}</b><span class="pill">{{ _("dalle, murs, toiture visibles") }}</span></div>
 {% for o in imagery_orders %}<div class="row"><span>{{ IMAGERY_PROVIDERS[o.provider] }} · {{ d(o.created_at) }}{% if o.cost_share %} · {{ _("votre part :") }} {{ fcfa(o.cost_share) }} FCFA{% endif %}</span><span class="tag {{ 'blue' if o.status == 'livree' else 'amber' if o.status == 'demandee' else 'grey' }}">{{ IMAGERY_STATUS[o.status] }}</span></div>{% endfor %}
 <details class="proof-more"><summary>{{ _("Demander une image") }}</summary>
-<span class="muted">{{ _("Une image couvre tout un quartier : l'équipe ChantierVrai regroupe les demandes voisines et le coût est partagé entre les chantiers couverts.") }}</span>
+<span class="muted">{{ _("Une image couvre tout un quartier : l'équipe Fondarox regroupe les demandes voisines et le coût est partagé entre les chantiers couverts.") }}</span>
 <form method="post" action="{{ url_for('imagery_order', project_id=p.id) }}" class="stack">{{ csrf() }}
 <label>{{ _("Satellite") }}<select name="provider">{% for k, v in IMAGERY_PROVIDERS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
 <label>{{ _("Précisions (facultatif)") }}<input name="note" maxlength="300" placeholder="{{ _("Après le coulage de la dalle du 1er étage") }}"></label>
@@ -680,7 +682,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {# ======================================================== DOSSIER #}
 {% if tab == 'dossier' %}
 <h1>{{ _("Dossier du chantier") }}</h1>
-{% if me.id == p.owner_id %}<a class="btn" href="#membres" style="margin-bottom:10px">{{ _("Inviter quelqu'un (famille, architecte, comptable…)") }}</a>{% endif %}
+{% if me.id == p.owner_id %}<a class="btn dos-invite" href="#membres"><b>{{ _("Inviter quelqu'un") }}</b><small>{{ _("famille, architecte, comptable…") }}</small></a>{% endif %}
 <button type="button" class="fn-cta" data-sheet="fn-drawer" aria-haspopup="dialog"><span class="fn-cta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="fn-cta-txt"><b>{{ _("Toutes les fonctions du chantier") }}</b><span>{{ _("Fiche du projet, terrain, crédit, export, plan et réalité…") }}</span></span><span class="fn-cta-chev" aria-hidden="true">›</span></button>
 
 {# --- Matériaux --- #}
@@ -754,7 +756,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 <div class="row"><b>{{ i.inspector_name }}</b><span class="pill{% if i.verdict == 'non_conforme' %} warn{% elif i.status != 'realisee' %} grey{% endif %}">{{ VERDICTS[i.verdict] if i.verdict else INSP_STATUS[i.status] }}</span></div>
 <span class="muted">{{ i.step_name or _('Visite générale') }}{% if i.wanted_date %} {{ _("· le") }} {{ d(i.wanted_date) }}{% endif %}{% if i.fee and not i.sold %} · {{ fcfa(i.fee) }} FCFA{% endif %}{% if i.inspector_phone %} · {{ i.inspector_phone }}{% endif %}</span>
 {% if i.report %}<div class="report">{{ i.report }}</div>{% endif %}
-{% if i.sold %}<span class="muted">{{ _("Inspecteur attribué et payé par ChantierVrai") }}</span>
+{% if i.sold %}<span class="muted">{{ _("Inspecteur attribué et payé par Fondarox") }}</span>
 {% elif i.status == 'realisee' and i.fee and not i.paid %}
 <form method="post" action="{{ url_for('pay_inspection', iid=i.id) }}" class="stack">{{ csrf() }}
 {% if s.suivi %}<button class="btn">{{ _("Bon à payer :") }} {{ fcfa(i.fee) }} FCFA</button>
@@ -777,7 +779,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 <form method="post" action="{{ url_for('book_inspection', project_id=p.id) }}" class="card">
 {{ csrf() }}
 <b>{{ _("Commander une inspection indépendante") }} · {{ fcfa(insp_price) }} {{ _("FCFA TTC") }}</b>
-<span class="muted">{{ _("Vous payez ChantierVrai, pas l'inspecteur. L'équipe attribue un inspecteur vérifié de votre zone et le rémunère elle-même : il ne dépend ni de vous ni du chef de chantier. Il prend ses propres photos vérifiées et dépose son rapport dans le dossier.") }}</span>
+<span class="muted">{{ _("Vous payez Fondarox, pas l'inspecteur. L'équipe attribue un inspecteur vérifié de votre zone et le rémunère elle-même : il ne dépend ni de vous ni du chef de chantier. Il prend ses propres photos vérifiées et dépose son rapport dans le dossier.") }}</span>
 <label>{{ _("Étape à contrôler") }}<select name="step_id"><option value="">{{ _("Visite générale") }}</option>{% for st in s.steps %}<option value="{{ st.id }}"{% if s.current and st.id == s.current.id %} selected{% endif %}>{{ st.name }}</option>{% endfor %}</select></label>
 <label>{{ _("Date souhaitée") }}<input type="date" name="wanted_date"></label>
 <label>{{ _("Message pour l'inspecteur") }}<textarea name="message" placeholder="{{ _("Vérifier le ferraillage de la dalle avant coulage") }}"></textarea></label>

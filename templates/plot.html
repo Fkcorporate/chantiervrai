@@ -22,7 +22,7 @@
 <div class="card alert" id="alertes">
 <b>{{ _("Alerte : terrain peut-être vendu deux fois") }}</b>
 {% for c in ev.conflicts %}<span class="tag bad">{{ c.reason == 'same_ref' and _("Même numéro de titre") or _("Bornes qui se chevauchent") }}</span>{% endfor %}
-<span>{{ _("Un autre utilisateur de ChantierVrai a déclaré ce terrain (ou une partie). Pour protéger chacun, nous ne disons pas qui ; il a été prévenu lui aussi.") }}</span>
+<span>{{ _("Un autre utilisateur de Fondarox a déclaré ce terrain (ou une partie). Pour protéger chacun, nous ne disons pas qui ; il a été prévenu lui aussi.") }}</span>
 <span class="muted">{{ _("Ne versez rien. Demandez un état foncier récent à la conservation foncière : il indique le propriétaire inscrit. Faites vérifier par un notaire.") }}</span>
 </div>
 {% endif %}
@@ -126,7 +126,7 @@
 {% if not pl.project_id and me.role == 'proprio' %}<a class="btn small" href="{{ url_for('new_project', terrain=pl.id) }}">{{ _("Terrain acheté : créer le chantier avec ce terrain") }}</a>{% endif %}
 <form method="post">{{ csrf() }}<input type="hidden" name="action" value="archive"><button class="linkish">{{ _("Retirer ce terrain de ma liste") }}</button></form>
 </div>
-<p class="muted">{{ _("Guide indicatif : ChantierVrai ne certifie aucun titre et ne remplace ni le notaire, ni le géomètre, ni la conservation foncière.") }}</p>
+<p class="muted">{{ _("Guide indicatif : Fondarox ne certifie aucun titre et ne remplace ni le notaire, ni le géomètre, ni la conservation foncière.") }}</p>
 {% endblock %}
 {% block scripts %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Réunions de chantier") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<section class="pg-hero pg-hero-soft">
+<div class="pg-hero-top"><a class="pg-back" href="{{ url_for('site_pilot', project_id=p.id) }}">← {{ _("Avancement du chantier") }}</a>
+<span class="pg-date">{% if every %}{{ _("Tous les %(n)s jours", n=every) }}{% else %}{{ _("Sans rythme fixe") }}{% endif %}</span></div>
+<h1>{{ _("Réunions de chantier") }}</h1>
+<p class="pg-sub">{% if next_meeting %}{{ _("Prochaine réunion le %(d)s", d=next_meeting.strftime('%d/%m/%Y')) }}{% if next_meeting < today %} · <b>{{ _("en retard") }}</b>{% endif %}{% else %}{{ _("Aucune réunion prévue") }}{% endif %}</p>
+</section>
+
+{% if acc in ('owner', 'execution', 'controle') %}
+<details class="card pg-add"{% if not rows %} open{% endif %}><summary>{{ _("+ Prévoir une réunion") }}</summary>
+<form method="post" class="pg-form">{{ csrf() }}
+<label class="w2">{{ _("Date") }}<input type="date" name="held_on" value="{{ (next_meeting or today).isoformat() }}" required></label>
+<label class="w4">{{ _("Lieu") }}<input name="place" maxlength="120" placeholder="{{ _('Sur le chantier, bungalow, visio…') }}"></label>
+<button class="btn" type="submit">{{ _("Prévoir et prévenir l'équipe") }}</button>
+</form></details>
+{% endif %}
+
+{% if open_actions %}
+<section class="card">
+<div class="pg-h"><h2>{{ _("Actions à faire") }}</h2><span class="tag amber">{{ open_actions|length }}</span></div>
+<ul class="pg-acts">{% for a in open_actions %}
+<li class="{{ 'late' if a.due and a.due < today.isoformat() }}">
+<form method="post" action="{{ url_for('meeting_page', project_id=p.id, mid=a.meeting_id) }}">{{ csrf() }}<input type="hidden" name="action" value="act_toggle"><input type="hidden" name="act_id" value="{{ a.id }}"><button class="pg-check" type="submit" aria-label="{{ _('Marquer fait') }}"{% if acc not in ('owner', 'execution', 'controle') %} disabled{% endif %}></button></form>
+<div><b>{{ a.label }}</b><small class="muted">{{ a.who or _("non attribuée") }}{% if a.due %} · {{ _("pour le %(d)s", d=a.due[8:10] ~ '/' ~ a.due[5:7]) }}{% endif %} · {{ _("réunion n° %(n)s", n=a.number) }}</small></div>
+</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="card">
+<div class="pg-h"><h2>{{ _("Toutes les réunions") }}</h2></div>
+{% if rows %}<ul class="pg-list">{% for m in rows %}
+<li><a href="{{ url_for('meeting_page', project_id=p.id, mid=m.id) }}"><b>{{ _("Réunion n° %(n)s", n=m.number) }} <small class="muted">{{ m.held_on[8:10] }}/{{ m.held_on[5:7] }}/{{ m.held_on[:4] }} · {{ m.place }}</small></b>
+<span class="muted">{% if m.n_act %}{{ _("%(n)s action(s), %(o)s ouverte(s)", n=m.n_act, o=m.n_open) }}{% endif %}</span>
+<span class="tag {{ 'green' if m.status == 'tenue' else 'amber' }}">{{ _("Compte rendu") if m.status == 'tenue' else _("Prévue") }}</span></a></li>
+{% endfor %}</ul>{% else %}<p class="muted">{{ _("Aucune réunion encore. Prévoyez-en une : l'ordre du jour se prépare tout seul (avancement, retards, décomptes, avenants, actions).") }}</p>{% endif %}
+</section>
+{% endblock %}

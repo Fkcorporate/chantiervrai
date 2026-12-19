@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Créer un compte · ChantierVrai") }}{% endblock %}
+{% block title %}{{ _("Créer un compte · Fondarox") }}{% endblock %}
 {% block bodyclass %}auth-page{% endblock %}
 {% block content %}
 {% include "_auth_side.html" %}
@@ -23,7 +23,7 @@
 <label id="profession-label" class="hidden">{{ _("Votre métier") }}<select name="profession"><option value="">–</option>{% set want_prof = request.form.get("profession") or request.args.get("profession", "") %}{% for k, v in PROFESSIONS.items() %}<option value="{{ k }}"{% if want_prof == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
 <label id="company-label" class="hidden">{{ _("Nom de l'entreprise, RCCM") }}<input name="company"></label>
 <label>{{ _("Zone d'intervention") }}<input name="zone" placeholder="{{ _("Abidjan, Bingerville, Grand-Bassam") }}"></label>
-<label id="supplier-terms" class="check hidden"><input type="checkbox" name="supplier_terms" value="1"> <span>{{ _("J'accepte les") }} <a href="{{ url_for('supplier_terms') }}" target="_blank">{{ _("conditions fournisseur") }}</a> {{ _("(commission ChantierVrai facturée chaque mois)") }}</span></label>
+<label id="supplier-terms" class="check hidden"><input type="checkbox" name="supplier_terms" value="1"> <span>{{ _("J'accepte les") }} <a href="{{ url_for('supplier_terms') }}" target="_blank">{{ _("conditions fournisseur") }}</a> {{ _("(commission Fondarox facturée chaque mois)") }}</span></label>
 <label>{{ _("Présentation (diplômes, expérience, adresse du dépôt)") }}<textarea name="bio"></textarea></label>
 </div>
 <label>{{ _("Mot de passe (8 caractères minimum)") }}<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>

@@ -3,7 +3,7 @@
 {% block content %}
 <a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
 <h1>{{ _("Notes du chantier") }}</h1>
-<p class="muted">{{ _("Messages et notes vocales envoyés par le chef de chantier sur WhatsApp, transcrits et résumés.") }}{% if not can_transcribe %} {{ _("La transcription automatique n'est pas activée : les notes vocales s'écoutent telles quelles.") }}{% endif %}</p>
+<p class="muted">{{ _("Messages et notes vocales envoyés par le chef de chantier sur WhatsApp, transcrits et résumés.") }}{% if not can_transcribe %} {{ _("Les notes vocales s'écoutent telles quelles.") }}{% endif %}</p>
 {% for n in notes %}
 <div class="card{% if n.urgent %} alert{% endif %}">
 <div class="row"><b>{{ n.author }}</b><span class="muted">{{ dts(n.created_at) }}{% if n.step_name %} · {{ n.step_name }}{% endif %}</span></div>
@@ -14,6 +14,6 @@
 {% if n.materials and n.materials != '[]' %}<span class="muted">{{ _("Matériaux cités :") }} {% for m in n.materials|fromjson %}{{ m.materiau }}{% if m.quantite %} ({{ m.quantite }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
 </div>
 {% else %}
-<div class="card muted">{{ _("Aucune note pour l'instant. Le chef envoie ses notes vocales et messages au numéro WhatsApp de ChantierVrai.") }}</div>
+<div class="card muted">{{ _("Aucune note pour l'instant. Le chef envoie ses notes vocales et messages au numéro WhatsApp de Fondarox.") }}</div>
 {% endfor %}
 {% endblock %}

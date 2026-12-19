@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
-{% block title %}{{ _("Équipe · ChantierVrai") }}{% endblock %}
+{% block title %}{{ _("Équipe · Fondarox") }}{% endblock %}
 {% block content %}
 <a href="{{ url_for('admin') }}" class="muted">{{ _("← Administration") }}</a>
-<h1>{{ _("Équipe ChantierVrai") }}</h1>
+<h1>{{ _("Équipe Fondarox") }}</h1>
 <p class="muted">{{ _("Ces accès sont réservés à vos salariés. Les architectes, ingénieurs ou comptables invités par un client sur son chantier utilisent le compte Professionnel du BTP, pas cette page.") }}</p>
 {% if need_2fa %}<p class="muted">{{ _("La double authentification est obligatoire : un membre sans 2FA ne peut pas ouvrir l'administration.") }}</p>{% endif %}
 
@@ -25,7 +25,7 @@
 
 <h2>{{ _("Ajouter un membre") }}</h2>
 <form method="post" class="card">{{ csrf() }}
-<span class="muted">{{ _("La personne crée d'abord son compte sur ChantierVrai avec son e-mail professionnel.") }}</span>
+<span class="muted">{{ _("La personne crée d'abord son compte sur Fondarox avec son e-mail professionnel.") }}</span>
 <div class="grid2"><label>{{ _("E-mail du compte") }}<input type="email" name="email" required></label>
 <label>{{ _("Rôle") }}<select name="role">{% for k, v in STAFF_ROLES.items() %}{% if k != 'super' %}<option value="{{ k }}">{{ v }}</option>{% endif %}{% endfor %}<option value="super">{{ STAFF_ROLES['super'] }}</option></select></label></div>
 <button class="btn" name="action" value="add">{{ _("Ajouter à l'équipe") }}</button>

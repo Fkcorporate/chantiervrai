@@ -6,6 +6,7 @@
 <span class="eyebrow"><a href="{{ url_for('units_page', project_id=p.id) }}">{{ p.name }}</a> · {{ u.building }}</span>
 <h1>{{ _("Logement %(u)s", u=u.code) }} <span class="tag pr-tag-{{ u.status }}">{{ UNIT_STATUS[u.status] }}</span></h1>
 <p class="muted">{{ u.kind or '' }}{% if u.surface %} · {{ u.surface|int }} m²{% endif %} · {{ fcfa(u.price) }} FCFA</p>
+{% if u.status == 'disponible' and u.option_until %}<p class="cm-who">{{ _("Sous option pour %(n)s jusqu'au %(d)s", n=u.option_name, d=d(u.option_until)) }}{% if u.option_phone %} · {{ u.option_phone }}{% endif %} · <a href="{{ url_for('sales_plan', project_id=p.id) }}">{{ _("Plan de vente") }}</a></p>{% endif %}
 </div>
 
 <div class="pr-two">
@@ -14,7 +15,7 @@
 {% if u.buyer_name %}
 <p class="pr-buyer"><span class="pr-av" aria-hidden="true">{{ u.buyer_name[:1] }}</span><span><b>{{ u.buyer_name }}</b><small class="muted">{{ [u.buyer_city, u.buyer_phone, u.buyer_email]|select|join(' · ') }}</small></span></p>
 <p class="muted pr-small">{% if u.status == 'reserve' %}{{ _("Réservé le %(d)s", d=d(u.reserved_at)) }}{% elif u.sold_at %}{{ _("Vente signée le %(d)s", d=d(u.sold_at)) }}{% endif %}{% if u.keys_at %} · {{ _("clés remises le %(d)s", d=d(u.keys_at)) }}{% endif %}</p>
-{% if u.buyer_user_id %}<p class="pr-ok">✓ {{ _("Suit son logement dans ChantierVrai") }}</p>
+{% if u.buyer_user_id %}<p class="pr-ok">✓ {{ _("Suit son logement dans Fondarox") }}</p>
 {% else %}
 <form method="post" class="pr-inline">{{ csrf() }}<input type="hidden" name="action" value="inviter"><button class="btn small">{{ _("Inviter à suivre son logement") }}</button></form>
 {% if invite_link %}<div class="pr-link"><input readonly value="{{ invite_link }}" aria-label="{{ _("Lien d'invitation") }}" onclick="this.select()"><a class="btn ghost small" href="https://wa.me/?text={{ (_('Suivez la construction de votre logement %(u)s :', u=u.code) ~ ' ' ~ invite_link)|urlencode }}" target="_blank" rel="noopener">WhatsApp</a></div>{% endif %}

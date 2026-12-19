@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ _("ChantierVrai : faites construire au pays, payez seulement ce qui est bâti") }}</title>
+<title>{{ _("Fondarox : faites construire au pays, payez seulement ce qui est bâti") }}</title>
 <meta name="description" content="{{ _("Suivi de chantier à distance pour la diaspora : photos vérifiées sur le terrain, argent versé étape par étape, inspecteurs indépendants.") }}">
-<meta property="og:title" content="ChantierVrai">
+<meta property="og:title" content="Fondarox">
 <meta property="og:description" content="{{ _("Faites construire au pays. Payez seulement ce qui est bâti.") }}">
 <meta property="og:image" content="{{ url_for('static', filename='produit/ordinateur-' ~ lang ~ '.jpg', _external=True) }}">
 <meta name="theme-color" content="#0E5A3A">
@@ -20,7 +20,7 @@
 <a class="skip" href="#contenu">{{ _("Aller au contenu") }}</a>
 <header class="bar">
   <div class="in">
-    <a class="logo" href="{{ url_for('product') }}">ChantierVrai</a>
+    <a class="logo" href="{{ url_for('product') }}">Fondarox</a>
     <nav aria-label="{{ _("Menu principal") }}">
       <a href="#fonctionnement">{{ _("Comment ça marche") }}</a>
       <a href="{{ url_for('academy') }}">{{ _("Académie du BTP") }}</a>
@@ -39,7 +39,7 @@
   <div class="in">
     <div class="pitch">
       <h1>{{ _("Faites construire au pays. Payez seulement ce qui est bâti.") }}</h1>
-      <p class="lede">{{ _("Votre chef de chantier photographie l'avancement depuis le terrain. ChantierVrai vérifie chaque photo, et l'argent n'est versé qu'une fois l'étape validée par vous.") }}</p>
+      <p class="lede">{{ _("Votre chef de chantier photographie l'avancement depuis le terrain. Fondarox vérifie chaque photo, et l'argent n'est versé qu'une fois l'étape validée par vous.") }}</p>
       <div class="ctas">
         <a class="b b-big" href="{{ url_for('register') }}">{{ _("Créer mon compte") }}</a>
         <a class="b b-big b-ghost" href="#fonctionnement">{{ _("Voir comment ça marche") }}</a>
@@ -47,7 +47,7 @@
       <p class="who">{{ _("Pour la diaspora qui fait construire en Côte d'Ivoire.") }}</p>
     </div>
 
-    <figure class="proof" aria-label="{{ _("Exemple : une photo du chantier vérifiée par ChantierVrai") }}">
+    <figure class="proof" aria-label="{{ _("Exemple : une photo du chantier vérifiée par Fondarox") }}">
       <div class="shot">
         <img src="{{ url_for('static', filename='produit/photo-dalle.jpg') }}" width="640" height="480"
              alt="{{ _("Photo de la dalle basse d'une villa en construction, envoyée par le chef de chantier") }}">
@@ -68,7 +68,7 @@
   <div class="in narrow">
     <h2>{{ _("Une photo sur WhatsApp ne prouve rien") }}</h2>
     <p>{{ _("Depuis Paris, Londres ou Montréal, on envoie l'argent par tranches et on reçoit des photos en retour. Rien ne dit qu'elles sont récentes, ni qu'elles montrent votre terrain. Beaucoup découvrent des mois plus tard que le chantier n'a pas avancé.") }}</p>
-    <p>{{ _("ChantierVrai contrôle chaque photo avant que vous ne payiez, et garde la trace de tout : preuves, paiements, procès-verbaux.") }}</p>
+    <p>{{ _("Fondarox contrôle chaque photo avant que vous ne payiez, et garde la trace de tout : preuves, paiements, procès-verbaux.") }}</p>
   </div>
 </section>
 
@@ -78,7 +78,7 @@
     <ol class="steps">
       <li><h3>{{ _("Vous créez le chantier") }}</h3><p>{{ _("La position du terrain, les étapes et le montant de chaque étape. Vous invitez votre chef de chantier avec un code.") }}</p></li>
       <li><h3>{{ _("Le chef photographie l'avancement") }}</h3><p>{{ _("Avec l'application, sur le terrain. Sans réseau, la photo attend et part toute seule plus tard.") }}</p></li>
-      <li><h3>{{ _("ChantierVrai vérifie") }}</h3><p>{{ _("Lieu, heure, doublons, ressemblance avec le chantier. Une photo douteuse est refusée et vous êtes prévenu.") }}</p></li>
+      <li><h3>{{ _("Fondarox vérifie") }}</h3><p>{{ _("Lieu, heure, doublons, ressemblance avec le chantier. Une photo douteuse est refusée et vous êtes prévenu.") }}</p></li>
       <li><h3>{{ _("Vous validez, l'argent part") }}</h3><p>{{ _("L'argent déposé sur le séquestre est versé au chef de chantier, et le procès-verbal de réception est créé.") }}</p></li>
     </ol>
   </div>
@@ -137,7 +137,7 @@
         {% if store_ios %}<a class="b b-ghost" href="{{ store_ios }}">{{ _("Télécharger sur l'App Store") }}</a>{% endif %}
       </div>
       {% else %}
-      <p class="note">{{ _("Les applications Android et iPhone arrivent bientôt sur les stores. En attendant, ChantierVrai s'installe depuis le navigateur du téléphone.") }}</p>
+      <p class="note">{{ _("Les applications Android et iPhone arrivent bientôt sur les stores. En attendant, Fondarox s'installe depuis le navigateur du téléphone.") }}</p>
       {% endif %}
     </div>
     <img class="phone" src="{{ url_for('static', filename='produit/tel-proprio-' ~ lang ~ '.jpg') }}" width="390" height="844" loading="lazy"
@@ -167,7 +167,7 @@
     <p>{{ _("Créez votre compte, ajoutez votre terrain et invitez votre chef de chantier. Les premières photos arrivent le jour même.") }}</p>
     <div class="ctas">
       <a class="b b-big" href="{{ url_for('register') }}">{{ _("Créer mon compte") }}</a>
-      {% if contact %}<a class="b b-big b-ghost" href="mailto:{{ contact }}?subject={{ _("Démonstration ChantierVrai")|urlencode }}">{{ _("Demander une démonstration") }}</a>{% endif %}
+      {% if contact %}<a class="b b-big b-ghost" href="mailto:{{ contact }}?subject={{ _("Démonstration Fondarox")|urlencode }}">{{ _("Demander une démonstration") }}</a>{% endif %}
     </div>
   </div>
 </section>
@@ -175,7 +175,7 @@
 
 <footer class="foot">
   <div class="in">
-    <span class="logo">ChantierVrai</span>
+    <span class="logo">Fondarox</span>
     <nav aria-label="{{ _("Liens") }}">
       <a href="{{ url_for('terms') }}">{{ _("Conditions d'utilisation") }}</a>
       <a href="{{ url_for('privacy') }}">{{ _("Confidentialité") }}</a>
