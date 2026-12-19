@@ -135,6 +135,7 @@ st = s.execute("SELECT * FROM steps WHERE id = ?", (co["step_id"],)).fetchone()
 check(co["status"] == "acceptee" and st and st["amount"] == 1850000 and "Mur de clôture" in st["name"], "accepté : nouvelle étape créée")
 check(s.execute("SELECT SUM(amount) FROM steps WHERE project_id = ?", (pid,)).fetchone()[0] == total0 + 1850000, "budget du chantier augmenté")
 check(notif("chef@x.ci", "Travaux supplémentaires acceptés") == 1, "le chef est prévenu")
+s.execute("UPDATE projects SET co_cap_pct = 100"); s.commit()   # ce test porte sur le circuit des avenants, pas sur leur plafond
 post(chef, C, {"action": "create", "title": "Piscine", "amount": "9000000"})
 c2 = s.execute("SELECT id FROM change_orders WHERE title = 'Piscine'").fetchone()[0]
 post(own, C, {"action": "refuse", "id": c2, "refusal": "Pas dans le budget"})

@@ -28,7 +28,7 @@ def tok(email):
 
 
 H = lambda t: {"Authorization": f"Bearer {t}"}
-own, chef, awa, sup, pil = (tok(f"{u}@demo.chantiervrai.ci") for u in ("aminata", "koffi", "awa", "quincaillerie", "pilote"))
+own, chef, awa, sup, pil = (tok(f"{u}@demo.fondarox.ci") for u in ("aminata", "koffi", "awa", "quincaillerie", "pilote"))
 X = "/api/v1/chantiers/1/conversation"
 
 print("Conversation")

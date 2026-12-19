@@ -1,4 +1,9 @@
-# ChantierVrai
+# Fondarox
+
+> Anciennement **ChantierVrai**. Le nom visible a changé partout (interface, e-mails, factures, traductions, images). Pour ne perdre
+> aucune donnée, quelques identifiants techniques gardent l'ancien nom : le fichier de base `chantiervrai.db`, les noms du service et
+> de la base sur Render (`render.yaml`), le motif des sauvegardes et la file d'envois hors ligne du téléphone (IndexedDB). Les
+> factures déjà émises restent en `CV-AAAA-NNNN` ; les nouvelles sont en `FX-AAAA-NNNN`, la numérotation de l'année continue.
 
 Suivi de chantier à distance : pour la diaspora qui fait construire au pays, et pour les grands chantiers publics. Preuves photo et vidéo vérifiées, étapes payées seulement après validation, inspection indépendante, portail citoyen.
 
@@ -48,7 +53,7 @@ La fraude la plus courante, ce sont les matériaux surfacturés ou jamais livré
 
 ### Intelligence et contrôle
 - **Calculateur de matériaux** (`/calculateur`, et dans chaque chantier) : béton (poteaux, poutres, dalles, semelles), fondations filantes (terre à creuser, béton de propreté, semelle), fer à béton (poids, barres de 12 m), maçonnerie en parpaings, fabrication de parpaings, enduit, carrelage, peinture, avec les pertes. Le résultat s'ajoute au prévu d'une étape en un clic et sert au contrôle des factures et du stock. Les dosages sont des valeurs courantes, données à titre indicatif : la formulation du béton structurel, les dimensions des éléments porteurs et le ferraillage viennent des études et d'un ingénieur, ce que l'outil rappelle.
-- **Stock du chantier** : livraisons reçues (celles des commandes ChantierVrai entrent toutes seules), consommations par étape, pertes, inventaire compté, seuils d'alerte. Pour chaque matériau, le tableau rapproche prévu, acheté, livré, utilisé et disponible, et signale les écarts : acheté mais pas livré, plus consommé que livré, consommation au-dessus du prévu, rupture. Les écarts d'inventaire et les stocks bas sont notifiés.
+- **Stock du chantier** : livraisons reçues (celles des commandes Fondarox entrent toutes seules), consommations par étape, pertes, inventaire compté, seuils d'alerte. Pour chaque matériau, le tableau rapproche prévu, acheté, livré, utilisé et disponible, et signale les écarts : acheté mais pas livré, plus consommé que livré, consommation au-dessus du prévu, rupture. Les écarts d'inventaire et les stocks bas sont notifiés.
 - **Contrôles techniques obligatoires** : chaque étape reçoit des points de contrôle tirés d'une bibliothèque selon son nom (implantation, fond de fouille, ferraillage, coffrage, validation avant bétonnage, essai d'écrasement du béton avec seuil en MPa, aplomb, installations, réception…). Seul un **contrôleur habilité** les saisit : l'inspecteur indépendant du chantier, ou un bureau de contrôle ajouté comme « contrôleur habilité » (compte inspecteur vérifié). Rapport ou PV joint, rangé dans les documents. **Le paiement d'une étape est bloqué** tant qu'un contrôle obligatoire n'est pas conforme. Sur un chantier privé sans responsable financier, le propriétaire principal peut passer outre : la dérogation est notée, signalée aux autres intervenants et baisse l'indice de confiance. Sur un marché public, c'est impossible.
 - **Vérification avant paiement** (page de chaque étape) : 1. montant prévu au contrat et cumul payé ; 2. quantités prévues, achetées et utilisées ; 3. contrôles et inspection ; 4. preuves, factures et rapports ; 5. validations.
 - **Circuit de paiement à deux niveaux** : en ajoutant un « responsable financier » au chantier, chaque paiement demande l'approbation du maître d'ouvrage puis celle du responsable financier, qui ne peut pas être la même personne. Séparation des rôles : le chef déclare, le contrôleur contrôle, le financier paie.
@@ -75,7 +80,7 @@ La fraude la plus courante, ce sont les matériaux surfacturés ou jamais livré
   Chaque cours a des schémas, une liste de contrôle, un quiz corrigé (progression gardée) et son calculateur. L'**assistant** retrouve dans les cours le passage qui répond à une question et le cite. Il n'invente rien, et pour une question de dimensionnement il renvoie vers l'ingénieur.
 
 ### Entrepreneurs vérifiés, assistant IA, lecture des plans
-- **Entrepreneurs vérifiés** (`/entrepreneurs`) : un chef de chantier, ou un professionnel « entrepreneur », renseigne son entreprise et son RCCM dans son compte et demande la vérification ; l'administrateur la valide. Il apparaît alors dans l'annuaire, avec un **historique mesuré par l'application** sur tous ses chantiers ChantierVrai : chantiers terminés et en cours, montant suivi, retard moyen, indice de confiance moyen, non-conformités, photos refusées, **avis des propriétaires** (une note sur 5 et un commentaire par chantier, après le paiement d'une première étape). Le propriétaire invite un entrepreneur depuis son profil : celui-ci reçoit le code du chantier. La vérification confirme que l'entreprise existe ; elle ne garantit pas la qualité, ce que la page rappelle.
+- **Entrepreneurs vérifiés** (`/entrepreneurs`) : un chef de chantier, ou un professionnel « entrepreneur », renseigne son entreprise et son RCCM dans son compte et demande la vérification ; l'administrateur la valide. Il apparaît alors dans l'annuaire, avec un **historique mesuré par l'application** sur tous ses chantiers Fondarox : chantiers terminés et en cours, montant suivi, retard moyen, indice de confiance moyen, non-conformités, photos refusées, **avis des propriétaires** (une note sur 5 et un commentaire par chantier, après le paiement d'une première étape). Le propriétaire invite un entrepreneur depuis son profil : celui-ci reçoit le code du chantier. La vérification confirme que l'entreprise existe ; elle ne garantit pas la qualité, ce que la page rappelle.
 - **Assistant IA** (`/assistant`, avec `ANTHROPIC_API_KEY`) :
   - il répond **uniquement à partir de sources fournies à chaque question** : les passages des cours relus de l'Académie et, si l'utilisateur choisit un de ses chantiers, l'état mesuré de ce chantier (étapes, contrôles manquants, retard, stock, indice de confiance, alertes) ;
   - il cite ses sources, suit la conversation et renvoie vers l'ingénieur pour tout dimensionnement ;
@@ -97,15 +102,15 @@ La fraude la plus courante, ce sont les matériaux surfacturés ou jamais livré
 ### API ouverte et webhooks
 - **Clés d'API** (Compte › API et webhooks, propriétaires) : une clé couvre tous les chantiers du propriétaire ou un seul, en lecture seule ou en lecture et écriture. Elle n'est affichée qu'une fois et seule son empreinte est gardée ; elle est révocable.
 - **Points d'accès** `GET /api/ext/v1/chantiers[/<id>[/etapes|preuves|paiements|stock|avancement|anomalies]]` et `POST /api/ext/v1/chantiers/<id>/quantites-prevues` (import depuis un logiciel de devis ou de métré). En-tête `Authorization: Bearer cvk_…`. Documentation publique sur `/api/docs`.
-- **Webhooks** : POST JSON vers une adresse https publique (les adresses internes sont refusées), signé HMAC-SHA256 avec horodatage (`X-ChantierVrai-Signature`, `X-ChantierVrai-Timestamp`). Événements : `etape.declaree`, `etape.payee`, `preuve.verifiee`, `preuve.refusee`, `controle.resultat`, `anomalie`, `commande.receptionnee`, `quantite.validee`. L'envoi se fait juste après l'action ; en cas d'échec, il est retenté 6 fois, de 1 min à 12 h, par la tâche `relancer`. Après 30 échecs de suite, le webhook est mis en pause. Un bouton « Tester » et le journal des derniers envois aident à brancher le logiciel.
+- **Webhooks** : POST JSON vers une adresse https publique (les adresses internes sont refusées), signé HMAC-SHA256 avec horodatage (`X-Fondarox-Signature`, `X-Fondarox-Timestamp`). Événements : `etape.declaree`, `etape.payee`, `preuve.verifiee`, `preuve.refusee`, `controle.resultat`, `anomalie`, `commande.receptionnee`, `quantite.validee`. L'envoi se fait juste après l'action ; en cas d'échec, il est retenté 6 fois, de 1 min à 12 h, par la tâche `relancer`. Après 30 échecs de suite, le webhook est mis en pause. Un bouton « Tester » et le journal des derniers envois aident à brancher le logiciel.
 
 ### Entreprises et grands comptes (module `entreprise.py`)
 - **Compte entreprise à plusieurs utilisateurs** (menu « Entreprise ») : administrateur, direction (tous les chantiers), conducteur de travaux (chantiers confiés), lecture seule. Invitation par e-mail ; si la personne n'a pas de compte, il se crée depuis l'e-mail et l'invitation s'applique seule. Tableau de bord : budget, payé sur preuves, étapes à valider, effectifs du jour, points de sécurité ouverts.
 - **Lots et sous-traitants** par chantier : entreprise, montant, réglé, avancement, période ; le sous-traitant est invité par e-mail, suit le chantier et pointe son équipe. Lot terminé : maître d'ouvrage prévenu.
 - **Sécurité et pointage** : effectifs par entreprise et par jour (14 jours en graphique), accidents, presque-accidents, situations dangereuses, EPI manquants, causeries, visites ; compteur de jours sans accident ; un accident ou un fait grave alerte aussitôt la direction et le maître d'ouvrage.
-- **Journal d'audit** : toute action qui modifie quelque chose, les connexions et les connexions refusées (qui, quoi, quand, IP), filtrable et exportable en CSV ; par entreprise (administration, direction) et complet pour l'équipe ChantierVrai.
-- **Connexion Microsoft 365 / Google Workspace** (OpenID Connect) : bouton sur la page de connexion dès que les variables sont présentes ; la double authentification ChantierVrai reste exigée pour ceux qui l'ont activée.
-- **E-mails** (`services/mailer.py`) : un modèle HTML aux couleurs de ChantierVrai pour la bienvenue (avec confirmation d'adresse), les invitations, les alertes de sécurité (mot de passe changé, double authentification), le mot de passe oublié et toutes les notifications importantes. Console : Administration → E-mails (bouton « Envoyer le test », derniers envois et échecs).
+- **Journal d'audit** : toute action qui modifie quelque chose, les connexions et les connexions refusées (qui, quoi, quand, IP), filtrable et exportable en CSV ; par entreprise (administration, direction) et complet pour l'équipe Fondarox.
+- **Connexion Microsoft 365 / Google Workspace** (OpenID Connect) : bouton sur la page de connexion dès que les variables sont présentes ; la double authentification Fondarox reste exigée pour ceux qui l'ont activée.
+- **E-mails** (`services/mailer.py`) : un modèle HTML aux couleurs de Fondarox pour la bienvenue (avec confirmation d'adresse), les invitations, les alertes de sécurité (mot de passe changé, double authentification), le mot de passe oublié et toutes les notifications importantes. Console : Administration → E-mails (bouton « Envoyer le test », derniers envois et échecs).
 
 ### Vues précises : carte et 3D calculées, scan 3D au sol, satellite 30 cm partagé (module `vues.py`)
 - **Carte et 3D calculées** : à la fin d'un passage de drone (5 photos avec GPS au moins), les photos partent vers un moteur de photogrammétrie qui parle l'API NodeODM (`services/photogrammetry.py`). Il renvoie une **orthophoto** à quelques centimètres par pixel, posée à sa place sur la carte des vues (transparence réglable), et un **modèle 3D** (GLB) affiché dans le navigateur. Les photos de drone sont gardées telles qu'envoyées (GPS dans l'EXIF) pour ce calcul. Suivi en arrière-plan, repris par la tâche `relancer` si le serveur redémarre ou si le moteur est occupé. Le propriétaire et le chef peuvent relancer un calcul depuis les vues.
@@ -134,10 +139,10 @@ Une seule carte en tête de l'onglet Vues, cadrée sur la parcelle dessinée (le
 - **Retenue de garantie et pénalités de retard** : une part de chaque paiement d'étape est retenue (5 % conseillés), et une pénalité par jour de retard (‰ du marché, plafonnée) est déduite après la fin du contrat, repoussée des délais acceptés dans les avenants. Le bon à payer, le séquestre et le décompte portent le montant net. La retenue est rendue à la levée des réserves (ou un an après la réception), moins les pénalités non encore déduites.
 
 ### Promoteurs : situations de travaux des sous-traitants (module `promoteur.py`)
-- Chaque lot reçoit ses situations mensuelles : le sous-traitant (ou le conducteur pour lui) dépose l'avancement cumulé, le montant de sa facture et la facture. ChantierVrai recalcule le montant dû (avancement × montant du lot − déjà validé − retenue de garantie) et signale : montant facturé au-dessus du calcul, bond d'avancement, aucune photo vérifiée depuis la situation précédente, lot fini à prévoir en réception.
+- Chaque lot reçoit ses situations mensuelles : le sous-traitant (ou le conducteur pour lui) dépose l'avancement cumulé, le montant de sa facture et la facture. Fondarox recalcule le montant dû (avancement × montant du lot − déjà validé − retenue de garantie) et signale : montant facturé au-dessus du calcul, bond d'avancement, aucune photo vérifiée depuis la situation précédente, lot fini à prévoir en réception.
 - La direction, le maître d'ouvrage ou le conducteur valide (en baissant l'avancement avec une explication), refuse avec un motif, puis marque payé : avancement et réglé du lot mis à jour, ligne « sous-traitance » dans l'export comptable.
 - Les situations à contrôler arrivent dans « À valider », sur l'accueil (avec une carte « Votre entreprise ») et sur la page de l'entreprise, tous chantiers confondus. Un sous-traitant ne voit que ses lots.
-- Démonstration : `promoteur@demo.chantiervrai.ci` (Les Résidences du Golfe, deux programmes) et `soustraitant@demo.chantiervrai.ci`.
+- Démonstration : `promoteur@demo.fondarox.ci` (Les Résidences du Golfe, deux programmes) et `soustraitant@demo.fondarox.ci`.
 
 ### L'IA au service du chantier (modules `ia_chantier.py`, `services/coach.py`)
 - **Plan de chantier proposé** (création d'un chantier, « Proposer mon plan de chantier ») : à partir du type, des niveaux, de la surface, du budget, de la date de début, de la finition et des options (clôture, fosse, forage), l'appli propose les étapes, leur montant et leur durée, ce qui sera vérifié avant chaque paiement, et des alertes (budget bas pour la surface, coulages en saison des pluies avec délai allongé, avance limitée). Le socle est fait de règles ; avec `ANTHROPIC_API_KEY`, l'IA ajuste d'après la description libre (piscine, terrasse…), et ses ajouts sont marqués. Tout reste modifiable.
@@ -179,7 +184,7 @@ Une seule carte en tête de l'onglet Vues, cadrée sur la parcelle dessinée (le
 - **Visiteurs** : l'adresse du site (`/`, ou `/produit`) affiche la page de présentation du produit, en français et en anglais, avec de vraies captures de l'application.
 - **Utilisateurs connectés** : la même adresse ouvre l'application web. Sur ordinateur, menu latéral, onglets du chantier en haut, chantiers en grille et tableau de bord sur deux colonnes. Sur téléphone, mise en page mobile.
 - **Liens des stores** : quand les applications sont publiées, renseignez `ANDROID_STORE_URL` et `IOS_STORE_URL` ; les boutons apparaissent sur la page produit.
-- **Démonstration** : `flask --app app demo` crée sur une base vide des comptes propriétaire, chef, inspectrice et fournisseur (quincaillerie@demo.chantiervrai.ci, avec son catalogue), un chantier en cours avec photos, paiements, inspection, compte rendu, une commande de matériaux livrée et payée, du stock, des contrôles techniques, son indice de confiance, une parcelle dessinée, un architecte, une maquette IFC en deux versions, des capteurs, des zones par étage, des quantités posées et deux visites 360°, et un chantier public. Mot de passe des comptes : `Demo-Chantier-2026`. À utiliser sur un serveur de démonstration, jamais sur la base réelle.
+- **Démonstration** : `flask --app app demo` crée sur une base vide des comptes propriétaire, chef, inspectrice et fournisseur (quincaillerie@demo.fondarox.ci, avec son catalogue), un chantier en cours avec photos, paiements, inspection, compte rendu, une commande de matériaux livrée et payée, du stock, des contrôles techniques, son indice de confiance, une parcelle dessinée, un architecte, une maquette IFC en deux versions, des capteurs, des zones par étage, des quantités posées et deux visites 360°, et un chantier public. Mot de passe des comptes : `Demo-Chantier-2026`. À utiliser sur un serveur de démonstration, jamais sur la base réelle.
 
 ### Langues
 Français et anglais. La langue est choisie d'après le navigateur ou le téléphone, se change en bas de chaque page et dans le compte, et suit chaque utilisateur : un propriétaire anglophone et un chef de chantier francophone sur le même chantier reçoivent chacun l'interface, les notifications (WhatsApp, SMS, e-mail, téléphone), le journal et le compte rendu de la semaine dans leur langue. Le PV de réception reste en français (document officiel en Côte d'Ivoire).
@@ -205,7 +210,7 @@ Ouvrez http://127.0.0.1:5000. La base de données et les fichiers sont dans `ins
 - **Validation automatique (option, désactivée par défaut)** : le super-admin la propose (Admin → Validation automatique des étapes, délai réglable de 5 à 30 jours, 7 par défaut). Le propriétaire l'accepte ou non, chantier par chantier, avec un texte d'acceptation explicite ; le chef voit la règle sur son chantier. Relances datées à J+2, puis 3 jours et 1 jour avant l'échéance, avec la possibilité de refuser ou d'ouvrir un litige. Jamais sans les contrôles obligatoires, sans l'inspection exigée, ou avec un litige ouvert ; jamais en séquestre. Sans l'option, le propriétaire est relancé et le chef est invité à ouvrir un litige à l'échéance. Le propriétaire ne peut retirer l'option que si aucune étape n'attend sa réponse. Clause dans les conditions d'utilisation.
 - **Inspection obligatoire sur les étapes critiques (réglable par chantier)** : fondations, structure, élévation, dalle, plancher, charpente, toiture. Cochée par défaut pour les chantiers publics (toujours obligatoire) et l'offre Entreprise, proposée et recommandée aux particuliers. Une étape critique ne se valide (ni à la main, ni automatiquement) qu'après un rapport d'inspection conforme.
 - **Litiges** : 5 jours d'échanges entre les parties (ou médiation demandée plus tôt), puis décision écrite et motivée de la médiation (support) sous 10 jours : sens de la décision, montant retenu. Chaque partie peut faire **un recours** sous 7 jours ; le fondateur (super-admin) rend la décision finale. Pièces recevables : preuves vérifiées, PV, rapports d'inspection, bons à payer et paiements, historique, messages.
-- **Inspection indépendante vendue par ChantierVrai** : prix fixe TTC payé à ChantierVrai (50 000 FCFA par défaut), inspecteur vérifié attribué par l'équipe (vérification ou support), rémunéré par ChantierVrai (35 000 FCFA par défaut) après son rapport ; la Finance enregistre le versement. Si l'inspecteur refuse, la demande revient à l'attribution. Le propriétaire ne choisit ni ne paie l'inspecteur.
+- **Inspection indépendante vendue par Fondarox** : prix fixe TTC payé à Fondarox (50 000 FCFA par défaut), inspecteur vérifié attribué par l'équipe (vérification ou support), rémunéré par Fondarox (35 000 FCFA par défaut) après son rapport ; la Finance enregistre le versement. Si l'inspecteur refuse, la demande revient à l'attribution. Le propriétaire ne choisit ni ne paie l'inspecteur.
 - **Portail citoyen** : statuts Reçu → Pris en charge → Traité (réponse publique obligatoire) ; rappel au maître d'ouvrage à J+5, alerte au support à J+10 ; la modération écarte un signalement injurieux, hors sujet ou exposant des données personnelles, avec un motif.
 - **Conditions fournisseur** : acceptées à l'inscription (commission, facturation mensuelle, impayés) ; un fournisseur qui ne les a pas acceptées n'est pas proposé aux chantiers. Page `/fournisseur/conditions`.
 - **Suppression de compte** : les données personnelles sont effacées (nom, e-mail, téléphone, 2FA) ; les preuves, PV, paiements et l'historique restent attachés au chantier sous « Compte supprimé ». Suppression impossible pendant un litige ouvert ou en recours.
@@ -213,14 +218,14 @@ Ouvrez http://127.0.0.1:5000. La base de données et les fichiers sont dans `ins
 Toutes ces échéances tournent dans la tâche `flask --app app quotidien`, avec les relances de paiement et les abonnements.
 
 ### Recette en conditions réelles
-`python3 recette/recette.py` lance ChantierVrai comme en production (vrai serveur HTTP, double authentification de l'équipe et facturation appliquées), puis :
-1. joue un chantier complet avec tous les acteurs : propriétaire dans un vrai navigateur (Chrome), chef et inspectrice par l'API de l'application mobile, équipe ChantierVrai avec 2FA, temps simulé pour les relances et le litige ;
+`python3 recette/recette.py` lance Fondarox comme en production (vrai serveur HTTP, double authentification de l'équipe et facturation appliquées), puis :
+1. joue un chantier complet avec tous les acteurs : propriétaire dans un vrai navigateur (Chrome), chef et inspectrice par l'API de l'application mobile, équipe Fondarox avec 2FA, temps simulé pour les relances et le litige ;
 2. envoie 220 vraies et fausses photos (hors zone, sans GPS, faux GPS, ancienne, galerie, jeton inventé, doublon, recadrage, photo d'écran…) et mesure ce qui est accepté, signalé ou refusé ;
 3. mesure les temps de réponse avec 120 chantiers et 3 000 preuves, à 5 puis 20 utilisateurs simultanés.
 
 Résultats dans `recette/sortie/resultats.json`, captures d'écran comprises. Il faut Chrome et Playwright.
 
-### Abonnements : comment ChantierVrai est payé
+### Abonnements : comment Fondarox est payé
 Seuls les propriétaires paient ; le chef de chantier, les inspecteurs, les fournisseurs et les professionnels invités sont gratuits.
 
 | Offre | Chantiers en cours | Prix par défaut (TTC) |
@@ -246,7 +251,7 @@ La facturation s'applique en production ; en test, elle s'active avec `BILLING_E
 - **Plan et réalité** : éléments à compter repris de la lecture du plan (fenêtres, portes, pièces) ou saisis par l'architecte, l'ingénieur, le contrôleur ou le conducteur de travaux (poteaux…). Le chef compte et photographie ; l'IA compte la photo. Statut conforme, écart avec le plan, ou à vérifier si la photo contredit le chef ; le propriétaire est prévenu.
 
 ### WhatsApp pour le chef de chantier
-- Le chef écrit au numéro WhatsApp de ChantierVrai depuis le numéro de son compte : il est reconnu, son chantier choisi (ou proposé s'il en a plusieurs).
+- Le chef écrit au numéro WhatsApp de Fondarox depuis le numéro de son compte : il est reconnu, son chantier choisi (ou proposé s'il en a plusieurs).
 - **Photos** : WhatsApp retire la position et la date des fichiers. La position est celle que le chef partage dans le fil (moins de 30 minutes d'écart, photos gardées en attente sinon), la date celle de réception. Les mêmes contrôles s'appliquent ensuite (distance au terrain, doublons, photo d'écran). Ces preuves sont marquées « Reçue par WhatsApp » ; un chantier qui exige la caméra de l'application les refuse. Les vidéos restent dans l'application.
 - **Notes vocales et messages** : gardés, transcrits (`OPENAI_API_KEY`, modèle `TRANSCRIBE_MODEL`, whisper-1 par défaut), résumés et classés (avancement, problème, matériaux, question) avec l'IA (`ANTHROPIC_API_KEY`), sinon par mots-clés. Une note urgente part aussi par WhatsApp ou e-mail. Page « Notes du chantier » et carte sur l'accueil du propriétaire.
 - **Commandes** : AIDE, ETAPE, TERMINE puis OUI (déclarer l'étape), PAIEMENTS puis RECU <n> ou PROBLEME <n> <explication>, CHANTIER (changer de chantier). En anglais aussi.
@@ -258,7 +263,7 @@ La facturation s'applique en production ; en test, elle s'active avec `BILLING_E
 - **Trésorerie mois par mois** : entrées prévues et reçues face aux étapes (à leur fin prévue) et aux coûts ; premier trou de trésorerie, manque le plus fort, manque global, sources en retard. Alerte une fois par mois dans la tâche quotidienne quand un trou approche (2 mois) ou qu'une source est en retard.
 - **Revenus et taux d'endettement** : revenus en FCFA, euro (parité fixe 655,957) ou autre devise (taux saisi), charges, mensualités ; repère courant d'environ 33 % affiché comme tel.
 - **Dossier de crédit** : pièces habituellement demandées (identité, bulletins, contrat, avis d'imposition, relevés, titre du terrain, permis, plans, devis, apport, titre de séjour pour la diaspora…), fournies ou manquantes ; budget, planning, plan de financement et avancement prouvé repris automatiquement ; dossier imprimable ou enregistrable en PDF. Les pièces sont privées (propriétaire, co-propriétaires, responsable financier ; comptable du chantier en lecture du plan).
-- Mentions : aucun avis sur l'obtention d'un crédit ; ChantierVrai n'est pas intermédiaire bancaire (à faire confirmer par un juriste avant tout partenariat rémunéré avec une banque).
+- Mentions : aucun avis sur l'obtention d'un crédit ; Fondarox n'est pas intermédiaire bancaire (à faire confirmer par un juriste avant tout partenariat rémunéré avec une banque).
 
 ### Contrôle qualité des ouvrages (photos guidées, mesures, IA)
 - 14 ouvrages : fondations, ferraillage avant coulage, béton décoffré, maçonnerie, enduits, escalier, carrelage, faïence, douche et salle d'eau, électricité, plomberie, charpente et toiture, menuiseries, peinture (`services/quality.py`, en français et en anglais).
@@ -272,7 +277,7 @@ La facturation s'applique en production ; en test, elle s'active avec `BILLING_E
 - Analyses par l'IA comprises par mois : Essai et Essentiel 3, Pro 30, Entreprise illimité (`QUALITY_AI_MONTH` dans `services/billing.py`). Le super-admin peut couper l'IA dans l'administration.
 
 ### Guide d'utilisation (menu « Aide »)
-- Page **Aide** (`/aide`), dans le menu de tous les utilisateurs et des visiteurs : chacun voit d'abord le guide de son profil (propriétaire, chef de chantier, professionnel du BTP, fournisseur, inspecteur), avec un sommaire, les étapes à suivre, des conseils, des captures d'écran et des questions fréquentes, en français et en anglais. Le guide de l'**équipe ChantierVrai** n'est visible que par les membres de l'équipe.
+- Page **Aide** (`/aide`), dans le menu de tous les utilisateurs et des visiteurs : chacun voit d'abord le guide de son profil (propriétaire, chef de chantier, professionnel du BTP, fournisseur, inspecteur), avec un sommaire, les étapes à suivre, des conseils, des captures d'écran et des questions fréquentes, en français et en anglais. Le guide de l'**équipe Fondarox** n'est visible que par les membres de l'équipe.
 - Le contenu est dans `services/guide_content.py` (libellés des boutons entre guillemets : à mettre à jour si un bouton change de nom). Les captures sont dans `static/aide/`.
 
 ### Bien démarrer et fonctions avancées
@@ -283,6 +288,46 @@ La facturation s'applique en production ; en test, elle s'active avec `BILLING_E
 ### Application mobile : paiements
 Écran **Paiements** : le chef, le fournisseur ou l'inspecteur confirme ou conteste un paiement reçu ; le propriétaire voit ses bons à payer et déclare un paiement (référence de la transaction ; la photo du reçu se joint sur le site). Les notifications de paiement ouvrent directement cet écran. API : `GET /api/v1/paiements`, `GET|POST /api/v1/paiements/<objet>/<id>`, `POST /api/v1/paiements/recus/<id>`.
 
+### Pilotage par corps d'état (module pilotage.py)
+
+Pour tout chantier découpé en lots : VRD, gros œuvre (maçonnerie), électricité, plomberie, revêtements, menuiserie (et autres).
+Page `/chantiers/<id>/pilotage`, dans « Plus » → « Pilotage du chantier », et en carte sur l'accueil du chantier.
+
+- **Avancement** : réel validé (quantités des attachements validés × prix, rapportées au marché du lot, pondéré par les marchés),
+  prévu à la date (courbe en S entre le début et la fin prévus de chaque lot), écart en points ; courbe et tableau par jour,
+  semaine ou mois. Alerte « en retard » au-delà de 8 points.
+- **Estimation du jour par photo** : l'IA lit les photos vérifiées des 3 derniers jours et estime le % fait par corps d'état
+  (bouton « Estimer avec les photos du jour », clé `ANTHROPIC_API_KEY`) ; le chef peut donner la sienne. Elle ne paie rien.
+- **Marché (bordereau)** par lot : postes, unité, quantité, prix unitaire, et **sommes à valoir (provisions)** à part.
+  Figé au premier attachement : des travaux en plus passent par un avenant ; seules les provisions s'ajoutent encore.
+- **Attachement → décompte** : l'entreprise du lot ou le chef relève les quantités cumulées ; le **bureau de contrôle**
+  (membre « contrôleur » ou « ingénieur », ou inspecteur du chantier) certifie ou renvoie avec un motif ; le **propriétaire**
+  valide. Décompte = cumul − déjà compté − retenue de garantie (`retention_pct` du chantier). Sans bureau de contrôle, le
+  propriétaire valide directement. Paiement par le bon à payer (`/paiements/decompte/<id>`) au chef ou à l'entreprise du lot ;
+  la confirmation de réception passe le décompte en « payé » et met à jour le réglé du lot ; ligne « decompte » dans l'export
+  comptable ; webhook `attachement.valide`.
+- **Validé = définitif** : un attachement validé ne se modifie plus ; seul le propriétaire peut le rouvrir tant qu'aucun paiement
+  n'est déclaré et qu'aucun attachement plus récent n'existe. Même règle pour les **étapes** : bouton « Rouvrir » réservé au
+  propriétaire, refusé dès qu'un paiement est déclaré ou en séquestre.
+- **Avenants plafonnés** : le total des avenants (acceptés + proposés) ne dépasse pas X % du marché initial ; X réglable par le
+  propriétaire, 20 % par défaut, **100 % au plus**. Contrôlé à la proposition et à l'acceptation.
+- **Budget** : marché initial, avenants (part du plafond utilisée), provisions (utilisées, restantes), budget actuel, exécuté
+  validé, payé, validé à payer, reste à payer.
+- **Réunions de chantier** périodiques (tous les 7 jours par défaut, réglable) : ordre du jour préparé tout seul (avancement par
+  corps d'état, retards, décomptes en cours, avenants proposés, actions ouvertes), présents, ce qui a été dit et décidé, actions
+  avec responsable, échéance et corps d'état ; à la clôture, l'avancement est figé et le compte rendu part à tous les
+  intervenants. Rappel dans « À faire » quand une réunion est due.
+- Démo : Résidence Les Palmiers (compte promoteur ; bureau de contrôle : awa@demo.fondarox.ci ; sous-traitant plomberie :
+  soustraitant@demo.fondarox.ci).
+
+### Étapes détaillées, % par étape et objectifs du jour (modules etapes.py, objectifs.py)
+
+- **Plan de chantier détaillé** : 18 à 22 étapes dans l'ordre réel du chantier, rangées en 4 familles — gros œuvre (terrassement et assainissement, fondations et soubassement, élévation et structure, charpente-couverture ou toit-terrasse, menuiseries extérieures), second œuvre (électricité, plomberie, climatisation, cloisons-isolation-faux plafonds, menuiseries intérieures), finitions et extérieurs (revêtements, peinture, cour, clôture, VRD, espaces verts), repli et réception (nettoyage, visite de réception, levée des réserves, remise des clés).
+- **Création** : toujours rapide ; une partie repliable « Préciser mon projet » (fondations, toiture, climatisation, pièces, salles d'eau, vide sanitaire, fin souhaitée, permis, bureau de contrôle invité par e-mail) adapte le plan. Chaque étape porte son corps d'état ; les lots ne sont créés qu'à la demande (« Ranger mes étapes par corps d'état » sur la page Pilotage).
+- **% par étape** : réel et prévu à ce jour, écart, source (chef, IA d'après les photos, validation). Le % ne déclenche aucun paiement ; une étape validée par le propriétaire reste à 100 % et ne bouge plus.
+- **Sous-étapes** (module soustaches.py) : chaque étape se découpe en 3 à 6 tâches pondérées selon son type (ex. fondations : fouilles, béton de propreté, ferraillage, coffrage, coulage, remblai), avec quantité prévue facultative (m³, m², ml, u). Le chef coche et saisit les quantités ; le % de l'étape se calcule tout seul (l'IA ne le remplace pas). Un coulage reste bloqué tant que le contrôle du ferraillage de l'étape n'est pas conforme. Le chef peut ajouter, retirer ou repondérer ; le propriétaire voit le détail replié, sans le modifier. Le paiement reste à l'étape.
+- **Objectifs du jour** (`/chantiers/<id>/objectifs`) : le chef fixe le matin ce qui doit être fini (quantité, étape), clôt le soir (fait / en partie / pas fait, raison), coche les sous-étapes (les quantités des objectifs liés à une sous-étape s'ajoutent toutes seules) ; le propriétaire est prévenu. Taux de tenue sur 7 et 14 jours, alerte après 3 jours sous 70 %.
+
 ### Promotion immobilière (module promotion.py)
 
 Pour les promoteurs, activé par l'entreprise (page Entreprise → « Promotion immobilière ») ; invisible pour tous les autres.
@@ -290,6 +335,7 @@ Pour les promoteurs, activé par l'entreprise (page Entreprise → « Promotion 
 - **Logements** (programme → Plus → Logements) : grille par bâtiment, ajout en série (C01 à C12), statut disponible / réservé / vendu / livré, acquéreur, pourcentage payé, retards et réserves visibles d'un coup d'œil. Fiche logement : vente ou réservation, invitation de l'acquéreur (e-mail ou lien WhatsApp), appels de fonds, réserves, remise des clés.
 - **Ventes et appels de fonds** : échéancier type du programme (réservation 20 %, fondations 15 %, gros œuvre 25 %, hors d'eau 20 %, achèvement 15 %, clés 5 % par défaut, accroché aux étapes, modifiable tant qu'aucun appel n'est parti). Quand une étape est validée sur preuves, l'appel part tout seul à chaque acquéreur (délai 15 jours). L'acquéreur déclare son paiement avec la référence, le promoteur confirme ou signale « non reçu » avec un motif ; retards, relances, export comptable (journal « ventes »), chiffres sur la page Entreprise.
 - **Espace acquéreur** (`/mon-logement`) : compte créé depuis l'invitation ; l'acheteur ne voit que son logement — avancement prouvé, étapes, photos vérifiées du programme, ses paiements, ses réserves. Ni le chantier, ni les autres acquéreurs, ni les sous-traitants. Menu réduit : Mon logement, Aide.
+- **Commercialisation** (`/chantiers/<id>/commercialisation`, module commercialisation.py) : plan de vente cliquable (chaque bâtiment étage par étage, logements colorés : disponible, sous option, réservé, vendu, livré ; filtres type, statut, prix), options pour un prospect (7 jours par défaut, 30 au plus, tombent seules à l'échéance), grille des prix modifiable tant que le logement n'est pas réservé, ajustement en % sur une sélection avec arrondi (30 % au plus), historique des prix, export CSV ; chiffres : taux de commercialisation en nombre et en valeur, reste à vendre, prix moyen au m², rythme de vente sur 90 jours, écoulement estimé.
 
 ### Avance de démarrage par étape (module avance.py)
 
@@ -303,11 +349,11 @@ Sur le terrain, le chef a besoin d'argent avant de commencer une étape (matéri
 - **Alerte** : avance versée depuis 7 jours sans aucune photo vérifiée de l'étape.
 - **Comptabilité** : l'avance et sa reprise apparaissent dans l'export comptable ; l'argent versé du chantier compte les avances.
 
-### Paiements : ChantierVrai ne touche pas l'argent (paiement suivi)
+### Paiements : Fondarox ne touche pas l'argent (paiement suivi)
 Par défaut, **le séquestre est désactivé** : la plateforme ne détient aucun fonds, donc aucun agrément de paiement n'est nécessaire. Les chantiers utilisent le **paiement suivi** :
 
 1. Une étape validée (ou une commande reçue, ou une inspection réalisée) émet un **bon à payer** imprimable : référence `BAP-…`, montant, bénéficiaire, numéro Mobile Money, approbations, preuves, code de contrôle.
-2. Le payeur (le propriétaire, ou le responsable financier si le circuit à deux niveaux est actif) paie **hors de ChantierVrai**, puis **déclare le paiement** : montant, moyen, date, référence de la transaction ou reçu (PDF ou photo, empreinte SHA-256 conservée). Le paiement peut se faire en plusieurs fois.
+2. Le payeur (le propriétaire, ou le responsable financier si le circuit à deux niveaux est actif) paie **hors de Fondarox**, puis **déclare le paiement** : montant, moyen, date, référence de la transaction ou reçu (PDF ou photo, empreinte SHA-256 conservée). Le paiement peut se faire en plusieurs fois.
 3. Le bénéficiaire (chef de chantier, fournisseur, inspecteur) reçoit une alerte et **confirme la réception** ou **la conteste** avec un motif. Sans réponse, il est relancé après 3 jours par la tâche `quotidien`.
 4. Quand tout le montant est confirmé, l'étape passe à « payée » (ou la commande à « reçue et payée », l'inspection à « payée »).
 
@@ -317,7 +363,7 @@ Pour les achats de matériaux sans séquestre, le fournisseur est payé directem
 
 **Réactiver le séquestre** : le code est intact. Le super-admin l'active dans **Admin → Paiements de la plateforme**, en indiquant le partenaire agréé qui garde les fonds et en confirmant que le contrat est validé. Quand il est désactivé, les chantiers déjà en séquestre ne reçoivent plus de dépôts mais utilisent leurs fonds restants, et ne peuvent pas quitter le séquestre tant qu'il reste de l'argent.
 
-### Équipe ChantierVrai (administration)
+### Équipe Fondarox (administration)
 Les accès équipe sont pour vos salariés. Ils n'ont rien à voir avec le compte « Professionnel du BTP », qui sert aux architectes, ingénieurs ou comptables qu'un client invite sur son chantier.
 
 Chaque membre a un rôle et ne voit, dans `/admin`, que les sections de ce rôle :
@@ -330,7 +376,7 @@ Chaque membre a un rôle et ne voit, dans `/admin`, que les sections de ce rôle
 | Commercial | Activité des achats de matériaux, devis et livraison des images satellite | Commissions, séquestre, chantiers clients |
 | Finance | Séquestre, commissions, volumes d'achats, images satellite | Vérifications, chantiers clients |
 
-Les clients ne voient jamais les commissions de ChantierVrai. Un fournisseur ne voit que la commission prélevée sur ses propres ventes.
+Les clients ne voient jamais les commissions de Fondarox. Un fournisseur ne voit que la commission prélevée sur ses propres ventes.
 
 Règles :
 - **double authentification obligatoire** : sans 2FA, un membre est renvoyé vers « Sécurité » et n'ouvre pas l'administration ;
@@ -384,7 +430,7 @@ Le schéma est créé automatiquement. Les sauvegardes utilisent alors `pg_dump`
 | Attestation Android (Play Integrity) | `PLAY_INTEGRITY_PACKAGE`, `PLAY_INTEGRITY_SERVICE_ACCOUNT` | preuves marquées « non vérifiée » |
 | Carte et 3D calculées, scan 3D au sol (photogrammétrie) | `PHOTOGRAMMETRY_URL` (nœud NodeODM ou NodeODX, ClusterODM, ou service compatible), `PHOTOGRAMMETRY_TOKEN` si le nœud en demande un | aperçu simulé (photos posées à leur position GPS), sans modèle 3D |
 | Fond satellite Google sur la carte du terrain | `GOOGLE_MAPS_TILES_KEY` : clé Google Cloud avec la seule API « Map Tiles » activée, restreinte au domaine du site (référents HTTP), car elle apparaît dans l'adresse des tuiles. Payant au nombre de tuiles affichées. | fond Esri, avec sa date de prise de vue et son historique |
-| Attestation iPhone (App Attest) | `APP_ATTEST_APP_ID` (identifiant d'équipe Apple + `.ci.chantiervrai.app`), fichier `services/certs/Apple_App_Attestation_Root_CA.pem` (ou `APP_ATTEST_ROOT_CA`), `APP_ATTEST_DEV=1` pour les versions de test | preuves marquées « non vérifiée » |
+| Attestation iPhone (App Attest) | `APP_ATTEST_APP_ID` (identifiant d'équipe Apple + `.ci.fondarox.app`), fichier `services/certs/Apple_App_Attestation_Root_CA.pem` (ou `APP_ATTEST_ROOT_CA`), `APP_ATTEST_DEV=1` pour les versions de test | preuves marquées « non vérifiée » |
 | Version minimale de l'application mobile | `MIN_APP_VERSION` | 1.0.0 |
 | Commission sur l'achat direct des matériaux (en %) | `COMMISSION_MATERIAUX` | 3 |
 | Météo automatique quotidienne (Open-Meteo) | `METEO_AUTO` | désactivée (mettre 1) |
@@ -477,6 +523,9 @@ python3 test_utilite.py                # test d'utilité : ce que voit chaque ac
 python3 recette/navigateur.py          # dans un vrai navigateur (Playwright) : mots expliqués, hors ligne, autorisations, photo par réseau faible
 python3 test_production.py             # mise en production : signature S3, copie distante, restauration, santé, tâches, alertes
 python3 test_pilotage.py               # tableau de pilotage : accès, calculs, rendu
+python3 test_pilotage_chantier.py      # pilotage par corps d'état : avancement, attachements, décomptes, avenants plafonnés, réunions
+python3 test_commercialisation.py      # plan de vente, options, grille des prix, ajustements, historique, export
+python3 test_etapes_objectifs.py       # plan détaillé, « Préciser mon projet », sous-étapes, % par étape, objectifs du jour du chef
 python3 test_securite.py               # attaques jouées : fichier piégé, image « bombe », CSRF, redirection, force brute, IP falsifiée
 python3 test_fonctions.py              # onglets du propriétaire, À valider, page Plus, fonctions de l'appli (modules), API
 python3 test_double_auth.py            # double authentification : QR code relu, nouvelle clé, session expirée, connexion

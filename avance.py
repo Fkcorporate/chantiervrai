@@ -7,7 +7,7 @@ que se perd l'argent de la diaspora. Les règles :
 - le propriétaire fixe un pourcentage par chantier (30 % par défaut, de 0 à 50 ; 0 = pas d'avance) ;
 - le chef demande l'avance quand l'étape est en cours, au plus ce pourcentage du montant de l'étape ;
 - pas de nouvelle avance tant que la précédente n'est pas justifiée, ni si l'étape d'avant n'est pas validée ;
-- le propriétaire verse (hors de ChantierVrai, référence notée) ou refuse avec un motif ;
+- le propriétaire verse (hors de Fondarox, référence notée) ou refuse avec un motif ;
 - le chef justifie : factures, photos de livraison, ouvriers payés (montant par ligne, pièce jointe) ;
 - l'avance est déduite du paiement de l'étape à la validation (bon à payer, séquestre, paiement simple) ;
 - alerte au propriétaire si l'avance est versée et qu'aucune photo vérifiée n'arrive pendant 7 jours.

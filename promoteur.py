@@ -3,7 +3,7 @@
 Un module à part, branché sur l'application par init(module) à la fin de app.py (comme qualite.py).
 
 Chaque mois, le sous-traitant d'un lot dépose sa situation : l'avancement cumulé qu'il revendique, le montant qu'il
-facture et sa facture. ChantierVrai ne reprend pas son montant : il le recalcule (avancement × montant du lot, moins
+facture et sa facture. Fondarox ne reprend pas son montant : il le recalcule (avancement × montant du lot, moins
 ce qui a déjà été validé, moins la retenue de garantie) et signale ce qui cloche : montant facturé au-dessus du calcul,
 bond d'avancement trop fort, aucune photo vérifiée du chantier depuis la situation précédente, dépassement du marché.
 Le conducteur ou la direction valide (en baissant l'avancement si besoin), refuse avec un motif, puis marque payé :
@@ -303,8 +303,8 @@ def init(module):
 def demo(db, user, ago, chef_id):
     """Démonstration : un promoteur, deux programmes, des lots et des situations de sous-traitants à contrôler."""
     from datetime import date, timedelta
-    prom = user("Marc Ouattara", "promoteur@demo.chantiervrai.ci", "pro", "07 21 43 65 87")
-    sub = user("Plomberie Moderne SARL", "soustraitant@demo.chantiervrai.ci", "pro", "05 44 33 22 11")
+    prom = user("Marc Ouattara", "promoteur@demo.fondarox.ci", "pro", "07 21 43 65 87")
+    sub = user("Plomberie Moderne SARL", "soustraitant@demo.fondarox.ci", "pro", "05 44 33 22 11")
     org = db.execute("INSERT INTO organizations (name, city, created_by, created_at) VALUES (?,?,?,?)",
                      ("Les Résidences du Golfe", "Abidjan", prom, ago(150))).lastrowid
     db.execute("INSERT INTO org_members (org_id, user_id, role, created_at) VALUES (?,?,?,?)", (org, prom, "admin", ago(150)))

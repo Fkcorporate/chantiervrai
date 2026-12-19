@@ -1,4 +1,4 @@
-"""ChantierVrai - suivi de chantier a distance (diaspora et grands chantiers).
+"""Fondarox - suivi de chantier a distance (diaspora et grands chantiers).
 
 Lancement :  python3 app.py   (puis ouvrir http://127.0.0.1:5000)
 Rapports hebdomadaires (a planifier chaque jour, par exemple avec cron) :
@@ -149,7 +149,7 @@ JS_STRINGS = [
     "Caméra refusée. Sur Android : touchez le cadenas à côté de l'adresse, puis Autorisations, puis Caméra. Sur iPhone : Réglages, Safari, Caméra.",
     "Localisation non disponible sur ce téléphone.", "Position trouvée (précision %(n)s m).",
     "Position refusée : la preuve sera refusée. Autorisez la localisation.",
-    "Caméra non disponible dans ce navigateur. Ouvrez ChantierVrai dans Chrome ou Safari à jour.",
+    "Caméra non disponible dans ce navigateur. Ouvrez Fondarox dans Chrome ou Safari à jour.",
     "Accès à la caméra refusé. Autorisez la caméra pour ce site dans les réglages du navigateur.",
     "Vidéo trop lourde : filmez moins longtemps.", "Vérification et envoi…",
     "Pas de réseau : seules les photos prises avec la caméra de l'application peuvent attendre le réseau.",
@@ -1508,7 +1508,7 @@ def role_required(*roles):
 
 
 # --------------------------------------------------------------------------
-# Equipe ChantierVrai : roles internes, distincts des comptes clients
+# Equipe Fondarox : roles internes, distincts des comptes clients
 # --------------------------------------------------------------------------
 STAFF_ROLES = {"super": "Super-admin (fondateur)", "verification": "Vérification",
                "support": "Support, litiges et modération", "commercial": "Commercial", "finance": "Finance"}
@@ -1557,7 +1557,7 @@ def staff_log(db, me, action, target=None):
 
 
 def admin_required(view=None, perm=None):
-    """Reserve une page a l'equipe ChantierVrai ; perm restreint a un role. 2FA exigee."""
+    """Reserve une page a l'equipe Fondarox ; perm restreint a un role. 2FA exigee."""
     def deco(view):
         @wraps(view)
         def wrapped(*args, **kwargs):
@@ -1797,7 +1797,7 @@ def app_nav(me):
         "payments": (_("Paiements"), url_for("payments_received"), "wallet", ("payments_received",)),
         "map": (_("Carte"), url_for("map_view"), "map", ("map_view",)),
         "land": (_("Terrains"), url_for("plots_page"), "land", ("plots_page", "plot_page")),
-        "drone": (_("Missions drone"), url_for("pilot_missions"), "drone", ("pilot_missions", "pilot_mission")),
+        "drone": (_("Missions"), url_for("pilot_missions"), "drone", ("pilot_missions", "pilot_mission")),
         "assistant": (_("Assistant"), url_for("assistant"), "chat", ("assistant",)),
         "academy": (_("Académie"), url_for("academy"), "book", ("academy", "academy_course", "calculator_public")),
         "contractors": (_("Entrepreneurs"), url_for("contractors"), "people", ("contractors", "contractor")),
@@ -2466,7 +2466,7 @@ def register():
         elif problem:
             flash(problem, "error")
         elif role == "fournisseur" and not f.get("supplier_terms"):
-            flash(_("Acceptez les conditions fournisseur, dont la commission ChantierVrai."), "error")
+            flash(_("Acceptez les conditions fournisseur, dont la commission Fondarox."), "error")
         elif not f.get("terms"):
             flash(_("Acceptez les conditions d'utilisation et la politique de confidentialité."), "error")
         else:
@@ -2495,7 +2495,7 @@ def register():
                     flash(_("Compte créé. Ajoutez vos produits et vos prix : vos offres seront proposées aux chantiers après vérification de votre entreprise."), "ok")
                     return redirect(url_for("supplier_catalog"))
                 if role == "inspecteur":
-                    flash(_("Compte créé. Après vérification de vos qualifications, ChantierVrai vous attribue des inspections dans votre zone et vous paie chaque visite."), "ok")
+                    flash(_("Compte créé. Après vérification de vos qualifications, Fondarox vous attribue des inspections dans votre zone et vous paie chaque visite."), "ok")
                 return redirect(url_for("home"))
             except DB.integrity_errors():
                 flash(_('Un compte existe déjà avec cet e-mail.'), "error")
@@ -2748,7 +2748,7 @@ def security():
                 flash(_('Double authentification activée.'), "ok")
                 ENT.security_alert(me, "totp_on")
             else:
-                flash(_("Code incorrect. Vérifiez que l'heure du téléphone est réglée automatiquement, et que le compte ajouté est bien « ChantierVrai » avec la clé affichée ici."), "error")
+                flash(_("Code incorrect. Vérifiez que l'heure du téléphone est réglée automatiquement, et que le compte ajouté est bien « Fondarox » avec la clé affichée ici."), "error")
         elif action == "totp_off":
             if check_password_hash(me["password_hash"], request.form.get("current", "")):
                 db.execute("UPDATE users SET totp_on = 0, totp_secret = NULL, backup_codes = NULL WHERE id = ?",
@@ -2793,7 +2793,7 @@ def export_data():
         "inspections": rows("SELECT * FROM inspections WHERE inspector_id = ? OR requested_by = ?", me["id"], me["id"]),
     }
     resp = Response(json.dumps(data, ensure_ascii=False, indent=2), mimetype="application/json")
-    resp.headers["Content-Disposition"] = "attachment; filename=mes-donnees-chantiervrai.json"
+    resp.headers["Content-Disposition"] = "attachment; filename=mes-donnees-fondarox.json"
     return resp
 
 
@@ -2815,7 +2815,7 @@ def anonymize_account(db, me):
     db.execute("UPDATE users SET name = 'Compte supprimé', email = ?, phone = NULL, password_hash = ?, "
                "totp_secret = NULL, totp_on = 0, backup_codes = NULL, zone = NULL, bio = NULL, deleted = 1, "
                "session_version = session_version + 1 WHERE id = ?",
-               (f"supprime-{me['id']}-{secrets.token_hex(4)}@chantiervrai.invalid", secrets.token_hex(32), me["id"]))
+               (f"supprime-{me['id']}-{secrets.token_hex(4)}@fondarox.invalid", secrets.token_hex(32), me["id"]))
     db.execute("DELETE FROM project_members WHERE user_id = ?", (me["id"],))
     db.execute("UPDATE api_tokens SET revoked = 1 WHERE user_id = ?", (me["id"],))
     db.execute("DELETE FROM devices WHERE user_id = ?", (me["id"],))
@@ -2842,7 +2842,7 @@ def delete_account():
 
 @app.route("/fournisseur/conditions", methods=["GET", "POST"])
 def supplier_terms():
-    """Conditions fournisseur : commission ChantierVrai, facturation mensuelle, impayes. Acceptees a l'inscription."""
+    """Conditions fournisseur : commission Fondarox, facturation mensuelle, impayes. Acceptees a l'inscription."""
     me = current_user()
     if request.method == "POST":
         if not me or me["role"] != "fournisseur" or not request.form.get("accept"):
@@ -3277,7 +3277,7 @@ def home():
 def whatsapp_invite(p):
     """Lien WhatsApp pret a envoyer au chef de chantier, avec le code d'invitation."""
     from urllib.parse import quote
-    text = _("Bonjour, je suis le chantier « %(name)s » avec ChantierVrai. Installez l'application, créez un compte « Chef de chantier » "
+    text = _("Bonjour, je suis le chantier « %(name)s » avec Fondarox. Installez l'application, créez un compte « Chef de chantier » "
              "et entrez le code %(code)s pour le rejoindre : %(url)s", name=p["name"], code=p["invite_code"],
              url=public_url("/") or request.host_url)
     return "https://wa.me/?text=" + quote(text)
@@ -3410,9 +3410,11 @@ def step_plan(levels):
 
 
 @app.route("/chantiers/nouveau", methods=["GET", "POST"])
-@role_required("proprio")
+@role_required("proprio", "pro")
 def new_project():
     user = current_user()
+    if user["role"] == "pro" and ENT.org_of(user)[1] not in ("admin", "direction", "conducteur"):
+        abort(403)   # un professionnel crée un chantier au nom de son entreprise (promoteur, entreprise de BTP)
     if billing_enforced():
         v = sub_view(get_db(), user)
         if not v["can_create"]:
@@ -3424,7 +3426,7 @@ def new_project():
         f = request.form
         lat, lng = to_float(f.get("lat")), to_float(f.get("lng"))
         steps = []
-        for i in range(20):
+        for i in range(40):
             n = f.get(f"step_name_{i}", "").strip()
             if n:
                 steps.append((n, to_int(f.get(f"step_amount_{i}")), to_int(f.get(f"step_days_{i}"), None)))
@@ -4780,11 +4782,11 @@ def set_pay_mode(project_id):
 
 
 # --------------------------------------------------------------------------
-# Paiement suivi : ChantierVrai enregistre chaque paiement sans toucher l'argent.
+# Paiement suivi : Fondarox enregistre chaque paiement sans toucher l'argent.
 # Bon a payer -> le payeur paie hors plateforme et declare (reference, recu)
 # -> le beneficiaire confirme la reception ou conteste.
 # --------------------------------------------------------------------------
-PAY_MODES = {"suivi": "Paiement suivi : je paie moi-même, ChantierVrai enregistre et le bénéficiaire confirme",
+PAY_MODES = {"suivi": "Paiement suivi : je paie moi-même, Fondarox enregistre et le bénéficiaire confirme",
              "manuel": "Simple : je valide et je note la référence",
              "sequestre": "Séquestre : versement automatique à chaque validation"}
 PAY_MODE_LOG = {"suivi": L("paiement suivi (hors plateforme, confirmé par le bénéficiaire)"),
@@ -4899,6 +4901,30 @@ def pay_access(due, user):
     return None
 
 
+def _sees_project(pid):
+    """Vrai si l'utilisateur peut ouvrir la page du chantier : sert à ne jamais afficher un lien qui finit en refus."""
+    p = get_db().execute("SELECT * FROM projects WHERE id = ?", (pid,)).fetchone() if pid else None
+    return bool(p) and project_role(p) in ("owner", "chef", "inspecteur", "intervenant")
+
+
+def _pay_visible(kind, ref_id):
+    due = payment_due(get_db(), kind, ref_id)
+    return bool(due) and bool(pay_access(due, current_user()))
+
+
+def _sees_order(oid):
+    db = get_db()
+    o = db.execute("SELECT project_id, supplier_id FROM orders WHERE id = ?", (oid,)).fetchone()
+    if not o:
+        return False
+    me = current_user()
+    p = db.execute("SELECT * FROM projects WHERE id = ?", (o["project_id"],)).fetchone()
+    return bool(me) and (me["id"] == o["supplier_id"] or project_role(p) in ("owner", "chef", "admin"))
+
+
+app.jinja_env.globals.update(sees_project=_sees_project, pay_visible=_pay_visible, sees_order=_sees_order)
+
+
 def pay_open_notify(db, p, due, me_id=None):
     """Bon a payer emis : le payeur est prevenu, le beneficiaire sait que le paiement arrive."""
     notify(p["id"], [u for u in due["payers"] if u != me_id], L("Bon à payer"),
@@ -4907,7 +4933,7 @@ def pay_open_notify(db, p, due, me_id=None):
            url_for("pay_order", kind=due["kind"], ref_id=due["ref_id"]), important=True, db=db)
     if due["payee_id"]:
         notify(p["id"], [due["payee_id"]], L("Paiement à venir"),
-               L("%(label)s est validé : %(amount)s FCFA vont vous être payés. Confirmez dans ChantierVrai quand vous les recevez.",
+               L("%(label)s est validé : %(amount)s FCFA vont vous être payés. Confirmez dans Fondarox quand vous les recevez.",
                  label=due["label"], amount=fcfa_txt(due["amount"])), url_for("payments_received"), important=True, db=db)
 
 
@@ -5254,7 +5280,7 @@ def auto_validate_steps(db):
         if not auto:
             notify(p["id"], [p["chef_id"]] if p["chef_id"] else [], L("Sans réponse du propriétaire"),
                    L("« %(name)s » attend la réponse du propriétaire depuis %(n)s jours. Vous pouvez ouvrir un litige : la "
-                     "médiation ChantierVrai tranchera.", name=st["name"], n=days), step_url, important=True, db=db)
+                     "médiation Fondarox tranchera.", name=st["name"], n=days), step_url, important=True, db=db)
             if p["pay_mode"] == "sequestre":
                 notify(p["id"], admins(db, "disputes"), L("Arbitrage demandé"),
                        L("« %(name)s » (%(p)s) attend la réponse du propriétaire depuis %(n)s jours.", name=st["name"],
@@ -5306,7 +5332,7 @@ DISPUTE_DECIDE_DAYS = 10        # delai de decision de la mediation
 DISPUTE_APPEAL_DAYS = 7         # delai de recours apres la decision
 DISPUTE_OUTCOMES = {"chef": "En faveur du chef de chantier", "proprietaire": "En faveur du propriétaire",
                     "partage": "Torts partagés", "recommandation": "Recommandation sans attribution"}
-DISPUTE_STAGES = {"echanges": "Échanges entre les parties", "mediation": "Médiation ChantierVrai",
+DISPUTE_STAGES = {"echanges": "Échanges entre les parties", "mediation": "Médiation Fondarox",
                   "resolu": "Décision rendue", "en_appel": "Recours en cours", "clos": "Clos"}
 
 
@@ -5321,7 +5347,7 @@ def disputes_daily(db):
             db.execute("UPDATE disputes SET stage = 'mediation', decide_by = ? WHERE id = ?", (decide, d["id"]))
             _p, parties = dispute_parties(db, d)
             notify(p["id"], parties + admins(db, "disputes"), L("Litige en médiation"),
-                   L("« %(s)s » : pas d'accord en %(n)s jours. La médiation ChantierVrai décide avant le %(d)s.",
+                   L("« %(s)s » : pas d'accord en %(n)s jours. La médiation Fondarox décide avant le %(d)s.",
                      s=d["subject"], n=DISPUTE_RESPOND_DAYS, d=format_d(decide)), url_for("dispute", did=d["id"]),
                    important=True, db=db)
             out["mediation"] += 1
@@ -5361,7 +5387,7 @@ def remind_payments(db):
 
 
 # --------------------------------------------------------------------------
-# Abonnements ChantierVrai : c'est ainsi que la plateforme est payee par ses clients.
+# Abonnements Fondarox : c'est ainsi que la plateforme est payee par ses clients.
 # Essai gratuit -> offre payante -> facture -> paiement -> renouvellement, relances, suspension.
 # Un abonnement suspendu bloque seulement les nouveaux chantiers et les options payantes :
 # les chantiers existants, les preuves et les paiements continuent (on ne prend pas les donnees en otage).
@@ -5446,12 +5472,14 @@ def billing_gate(what):
 
 
 def create_invoice(db, user, plan, cycle, start, custom=None, ttc=None, kind="abonnement", request_id=None):
-    """Facture ChantierVrai. Les prix sont TTC ; la facture detaille HT et TVA."""
+    """Facture Fondarox. Les prix sont TTC ; la facture detaille HT et TVA."""
     ttc = BILL.period_price(plan, cycle, plan_prices(db), custom) if ttc is None else ttc
     rate = vat_rate(db)
     amount_ht, vat = BILL.from_ttc(ttc, rate)
     year = now_iso()[:4]
-    seq = db.execute("SELECT COUNT(*) FROM billing_invoices WHERE number LIKE ?", (f"CV-{year}-%",)).fetchone()[0] + 1
+    # Numérotation continue sur l'année : les factures émises sous l'ancien nom (CV-) comptent dans la suite
+    seq = db.execute("SELECT COUNT(*) FROM billing_invoices WHERE number LIKE ? OR number LIKE ?",
+                     (f"CV-{year}-%", f"FX-{year}-%")).fetchone()[0] + 1
     end = BILL.period_end(start, cycle) if kind == "abonnement" else start
     buyer = json.dumps({"name": user["name"], "email": user["email"], "company": user["company"], "phone": user["phone"]},
                        ensure_ascii=False)
@@ -5549,7 +5577,7 @@ def billing_invoice(inv_id):
         prov = PAY.get_provider()
         ref = f"CVF{inv['id']}X{secrets.token_hex(4).upper()}"
         try:
-            r = prov.deposit(ref, inv["amount"], f"ChantierVrai - facture {inv['number']}",
+            r = prov.deposit(ref, inv["amount"], f"Fondarox - facture {inv['number']}",
                              public_url(url_for("billing_return", inv_id=inv_id))
                              or request.host_url.rstrip("/") + url_for("billing_return", inv_id=inv_id),
                              public_url(url_for("cinetpay_notify", secret=notify_url_secret())) or "")
@@ -5570,7 +5598,7 @@ def billing_invoice(inv_id):
     buyer = json.loads(inv["buyer"] or "{}")
     return render_template("billing_invoice.html", inv=inv, buyer=buyer, PLANS=BILL.PLANS, CYCLES=tr(BILL.CYCLES),
                            INV_STATUS=tr(BILL.INV_STATUS), INV_METHODS=tr(BILL.INV_METHODS),
-                           seller=get_setting("billing_seller", "", db) or env("BILLING_SELLER", "ChantierVrai"),
+                           seller=get_setting("billing_seller", "", db) or env("BILLING_SELLER", "Fondarox"),
                            bank=get_setting("billing_bank", "", db), provider=PAY.get_provider())
 
 
@@ -5658,7 +5686,7 @@ def billing_daily(db):
 def deposit(project_id):
     if not escrow_enabled():
         load_project(project_id, roles=("owner",))
-        flash(_("Le séquestre est désactivé sur ChantierVrai : aucun nouveau dépôt n'est possible."), "error")
+        flash(_("Le séquestre est désactivé sur Fondarox : aucun nouveau dépôt n'est possible."), "error")
         return redirect(url_for("project", project_id=project_id, onglet="etapes"))
     p = load_project(project_id, roles=("owner",))
     amount = to_int(request.form.get("amount"))
@@ -6259,8 +6287,8 @@ def media3d_file(media_id):
 @app.route("/chantiers/<int:project_id>/inspections", methods=["POST"])
 @login_required
 def book_inspection(project_id):
-    """Inspection independante vendue par ChantierVrai : prix fixe paye a ChantierVrai, inspecteur attribue par
-    l'equipe et paye par ChantierVrai. Le proprietaire ne choisit ni ne paie l'inspecteur."""
+    """Inspection independante vendue par Fondarox : prix fixe paye a Fondarox, inspecteur attribue par
+    l'equipe et paye par Fondarox. Le proprietaire ne choisit ni ne paie l'inspecteur."""
     p = load_project(project_id, roles=("owner",))
     f = request.form
     db = get_db()
@@ -6289,7 +6317,7 @@ def inspection_paid(db, inv):
     db.execute("UPDATE inspection_requests SET status = 'a_attribuer' WHERE id = ?", (r["id"],))
     p = db.execute("SELECT * FROM projects WHERE id = ?", (r["project_id"],)).fetchone()
     notify(p["id"], [r["requested_by"]], L("Inspection payée"),
-           L("Un inspecteur indépendant vérifié va être attribué par ChantierVrai. Vous serez prévenu de son nom et de sa date de passage."),
+           L("Un inspecteur indépendant vérifié va être attribué par Fondarox. Vous serez prévenu de son nom et de sa date de passage."),
            url_for("project", project_id=p["id"], onglet="dossier", _anchor="inspections"), important=True, db=db)
     notify(None, admins(db, "inspections"), L("Inspection à attribuer"),
            L("%(p)s (%(a)s) : choisissez un inspecteur vérifié.", p=p["name"], a=p["address"] or p["commune"] or "-"),
@@ -6337,13 +6365,13 @@ def admin_inspections():
                           "demandee", now_iso(), 1, r["id"])).lastrowid
         db.execute("UPDATE inspection_requests SET status = 'attribuee', inspection_id = ?, assigned_by = ?, assigned_at = ? "
                    "WHERE id = ?", (iid, me["id"], now_iso(), r["id"]))
-        log(p["id"], L("Inspecteur indépendant attribué par ChantierVrai : %(name)s", name=insp["name"]), db, me["id"])
+        log(p["id"], L("Inspecteur indépendant attribué par Fondarox : %(name)s", name=insp["name"]), db, me["id"])
         notify(p["id"], [insp["id"]], L("Nouvelle demande d'inspection"),
-               L("Inspection attribuée par ChantierVrai : %(p)s%(st)s. Rémunération : %(v)s FCFA, versée par ChantierVrai après le rapport.",
+               L("Inspection attribuée par Fondarox : %(p)s%(st)s. Rémunération : %(v)s FCFA, versée par Fondarox après le rapport.",
                  p=p["name"], st=L(', étape « %(name)s »', name=st['name']) if st else "", v=fcfa_txt(r["payout"])),
                "/", important=True, db=db)
         notify(p["id"], [r["requested_by"]], L("Inspecteur attribué"),
-               L("%(name)s, inspecteur vérifié et payé par ChantierVrai, va contrôler votre chantier.", name=insp["name"]),
+               L("%(name)s, inspecteur vérifié et payé par Fondarox, va contrôler votre chantier.", name=insp["name"]),
                url_for("project", project_id=p["id"], onglet="dossier", _anchor="inspections"), important=True, db=db)
         staff_log(db, me, "inspection_assign", iid)
     elif action == "payout":
@@ -6360,7 +6388,7 @@ def admin_inspections():
         db.execute("UPDATE inspections SET paid = 1, pay_ref = ?, payout_status = 'verse', payout_at = ? WHERE id = ?",
                    (ref, now_iso(), i["id"]))
         notify(i["project_id"], [i["inspector_id"]], L("Rémunération versée"),
-               L("ChantierVrai vous a versé %(v)s FCFA pour votre inspection (réf. %(r)s).", v=fcfa_txt(i["fee"]), r=ref),
+               L("Fondarox vous a versé %(v)s FCFA pour votre inspection (réf. %(r)s).", v=fcfa_txt(i["fee"]), r=ref),
                "/", db=db)
         staff_log(db, me, "inspection_payout", i["id"])
     else:
@@ -6409,7 +6437,7 @@ def cancel_inspection(iid):
     i = get_inspection(iid)
     load_project(i["project_id"], roles=("owner",))
     if i["sold"]:
-        flash(_("L'inspection est payée à ChantierVrai : pour l'annuler, écrivez au support."), "error")
+        flash(_("L'inspection est payée à Fondarox : pour l'annuler, écrivez au support."), "error")
     elif i["status"] in ("demandee", "acceptee"):
         db = get_db()
         db.execute("UPDATE inspections SET status = 'annulee' WHERE id = ?", (iid,))
@@ -6592,7 +6620,7 @@ def dispute(did):
             notify(p["id"], [u for u in parties if u != me["id"]] + admins(db, "platform"), L("Recours sur un litige"),
                    text[:300], url_for("dispute", did=did), important=True, db=db)
             db.commit()
-            flash(_("Recours enregistré. Le fondateur de ChantierVrai rend la décision finale."), "ok")
+            flash(_("Recours enregistré. Le fondateur de Fondarox rend la décision finale."), "ok")
             return back
         if action == "final":
             if d["status"] != "en_appel" or not can("platform", me) or len(text) < 10:
@@ -6988,7 +7016,7 @@ def admin_action():
                    f"/entrepreneurs/{target}", important=True)
         elif action == "verify" and tu and tu["role"] == "pro" and tu["profession"] == "pilote_drone":
             notify(None, [target], L("Télépilote vérifié"),
-                   L("Votre autorisation ANAC est vérifiée : ChantierVrai peut vous confier des missions de drone."), "/missions-drone",
+                   L("Votre autorisation ANAC est vérifiée : Fondarox peut vous confier des missions de drone."), "/missions-drone",
                    important=True)
         elif action == "verify" and tu and tu["role"] == "pro":
             notify(None, [target], L("Qualifications vérifiées"),
@@ -7068,7 +7096,7 @@ def admin_action():
 @app.route("/admin/equipe", methods=["GET", "POST"])
 @admin_required(perm="team")
 def staff_team():
-    """Comptes de l'equipe ChantierVrai : inviter, changer de role, retirer l'acces."""
+    """Comptes de l'equipe Fondarox : inviter, changer de role, retirer l'acces."""
     db = get_db()
     me = current_user()
     if request.method == "POST":
@@ -7088,7 +7116,7 @@ def staff_team():
                 return redirect(url_for("staff_team"))
             db.execute("UPDATE users SET is_admin = 1, staff_role = ? WHERE id = ?", (role, u["id"]))
             staff_log(db, me, f"team_add:{role}", u["id"])
-            notify(None, [u["id"]], L("Accès équipe ChantierVrai"),
+            notify(None, [u["id"]], L("Accès équipe Fondarox"),
                    L("Vous avez rejoint l'équipe (%(r)s). Activez la double authentification pour ouvrir l'administration.",
                      r=STAFF_ROLES[role]), "/compte/securite", important=True, db=db)
             flash(_("%(n)s a rejoint l'équipe.", n=u["name"]), "ok")
@@ -8016,9 +8044,9 @@ def deliver_webhooks(ids=None):
                 continue
             body = d_["payload"].encode()
             ts = str(int(datetime.now(timezone.utc).timestamp()))
-            code = HOOKS.send(h["url"], body, {"X-ChantierVrai-Event": d_["event"], "X-ChantierVrai-Delivery": str(d_["id"]),
-                                               "X-ChantierVrai-Timestamp": ts,
-                                               "X-ChantierVrai-Signature": HOOKS.signature(h["secret"], ts, body)})
+            code = HOOKS.send(h["url"], body, {"X-Fondarox-Event": d_["event"], "X-Fondarox-Delivery": str(d_["id"]),
+                                               "X-Fondarox-Timestamp": ts,
+                                               "X-Fondarox-Signature": HOOKS.signature(h["secret"], ts, body)})
             attempts = d_["attempts"] + 1
             if 200 <= code < 300:
                 db.execute("UPDATE webhook_deliveries SET status = 'livre', attempts = ?, response_code = ? WHERE id = ?",
@@ -8253,7 +8281,7 @@ def api_settings():
                 db.execute("UPDATE webhooks SET active = ?, failures = 0 WHERE id = ?", (0 if h["active"] else 1, h["id"]))
             else:
                 did = db.execute("INSERT INTO webhook_deliveries (webhook_id, event, payload, created_at, next_at) VALUES (?,?,?,?,?)",
-                                 (h["id"], "test", json.dumps({"event": "test", "date": now_iso(), "data": {"message": "ChantierVrai"}}),
+                                 (h["id"], "test", json.dumps({"event": "test", "date": now_iso(), "data": {"message": "Fondarox"}}),
                                   now_iso(), now_iso())).lastrowid
                 g.setdefault("pending_hooks", []).append(did)
                 flash(_("Événement de test envoyé."), "ok")
@@ -8429,7 +8457,7 @@ def plan_reading(project_id):
                 flash(_("Choisissez un plan."), "error")
                 return back
             if not VISION.ai_enabled():
-                flash(_("La lecture automatique n'est pas activée sur ce serveur : saisissez les mesures du plan ci-dessous."), "error")
+                flash(_("La lecture automatique du plan n'est pas disponible pour le moment : saisissez les mesures ci-dessous."), "error")
                 return back
             try:
                 result = VISION.read_plan(raw, mt)
@@ -9905,7 +9933,7 @@ def land_page(project_id):
                    L("%(n)s demande une vérification du terrain du chantier %(p)s.", n=me["name"], p=p["name"]), "/admin#foncier",
                    important=True)
             log(project_id, L("Vérification foncière demandée"))
-            flash(_("Demande envoyée : l'équipe ChantierVrai vous recontacte pour le devis du notaire ou du géomètre partenaire."), "ok")
+            flash(_("Demande envoyée : l'équipe Fondarox vous recontacte pour le devis du notaire ou du géomètre partenaire."), "ok")
         else:
             abort(400)
         db.commit()
@@ -9941,7 +9969,7 @@ def land_risk(db, p):
 
 # --------------------------------------------------------------------------
 # Terrains : vérifier un terrain avant d'acheter (et ensuite celui du chantier)
-# ChantierVrai ne certifie aucun titre : il compare ce que les utilisateurs déclarent (alerte « double vente »),
+# Fondarox ne certifie aucun titre : il compare ce que les utilisateurs déclarent (alerte « double vente »),
 # guide vers les pièces officielles et affiche un niveau de vérification honnête.
 # --------------------------------------------------------------------------
 PLOT_DOC_KINDS = LAND.DOC_KINDS + ("adu_capture", "position")
@@ -10015,8 +10043,8 @@ def land_conflicts(db, owner_id, poly, ref_norm, exclude=()):
 def conflict_text(c, lang=None):
     when = format_d(c["since"]) if c.get("since") else ""
     if c["reason"] == "same_ref":
-        return _("Le même numéro de titre a déjà été déclaré par un autre utilisateur de ChantierVrai (le %(d)s).", d=when)
-    return _("Un autre utilisateur de ChantierVrai a déclaré un terrain qui chevauche celui-ci sur environ %(m)s m² (le %(d)s).",
+        return _("Le même numéro de titre a déjà été déclaré par un autre utilisateur de Fondarox (le %(d)s).", d=when)
+    return _("Un autre utilisateur de Fondarox a déclaré un terrain qui chevauche celui-ci sur environ %(m)s m² (le %(d)s).",
              m=f"{c['m2']:,}".replace(",", " "), d=when)
 
 
@@ -10389,7 +10417,7 @@ def aerial_page(project_id):
                    L("%(n)s demande des vues de drone pour le chantier %(p)s.", n=me["name"], p=p["name"]), "/admin#drone",
                    important=True, db=db)
             log(project_id, L("Vues de drone demandées"))
-            flash(_("Demande envoyée : l'équipe ChantierVrai confirme le prix et vous attribue un télépilote agréé par l'ANAC."), "ok")
+            flash(_("Demande envoyée : l'équipe Fondarox confirme le prix et vous attribue un télépilote agréé par l'ANAC."), "ok")
         elif action == "stop":
             plan = current_plan(db, project_id)
             if plan:
@@ -11613,10 +11641,16 @@ CHECK_LIBRARY = [
       ("Aplomb et alignement des murs", 1, "visuel", None, None)]),
     (("toiture", "toit", "charpente", "couverture"),
      [("Contrôle de la charpente et des fixations", 1, "visuel", None, None),
-      ("Étanchéité de la couverture", 0, "visuel", None, None)]),
-    (("électricité", "electricite", "plomberie", "sanitaire", "réseaux", "reseaux"),
+      ("Étanchéité de la couverture", 0, "visuel", None, None)], ("toit-terrasse", "toit terrasse", "dalle de toiture")),
+    (("étanchéité", "etancheite"),
+     [("Étanchéité de la couverture", 0, "visuel", None, None)]),
+    (("électricité", "electricite", "électrique", "electrique", "appareillage"),
+     [("Contrôle des installations électriques", 1, "visuel", None, None)]),
+    (("plomberie", "sanitaire", "canalisation", "assainissement"),
+     [("Essai d'étanchéité des canalisations", 1, "visuel", None, None)]),
+    (("réseaux", "reseaux"),
      [("Contrôle des installations électriques", 1, "visuel", None, None),
-      ("Essai d'étanchéité des canalisations", 1, "visuel", None, None)]),
+      ("Essai d'étanchéité des canalisations", 1, "visuel", None, None)], ("assainissement",)),
     (("finition", "carrelage", "peinture", "enduit", "menuiserie"),
      [("Contrôle des finitions", 0, "visuel", None, None)]),
     (("réception", "reception", "livraison"),
@@ -11628,8 +11662,8 @@ CHECK_STATUS = {"a_faire": "À faire", "conforme": "Conforme", "non_conforme": "
 def checks_for_step(name):
     n = MAT.plain(name)
     found = []
-    for words, checks in CHECK_LIBRARY:
-        if any(MAT.plain(w) in n for w in words):
+    for words, checks, *unless in CHECK_LIBRARY:
+        if any(MAT.plain(w) in n for w in words) and not any(MAT.plain(w) in n for w in (unless[0] if unless else ())):
             found += [c for c in checks if c[0] not in [x[0] for x in found]]
     return found or [("Contrôle de conformité de l'étape", 0, "visuel", None, None)]
 
@@ -12738,21 +12772,21 @@ def review_accounts_cli():
     Mots de passe neufs à chaque lancement ; à relancer après la revue pour les changer."""
     from services import demo as DEMO
     db = connect()
-    if not db.execute("SELECT 1 FROM users WHERE email = 'aminata@demo.chantiervrai.ci'").fetchone():
+    if not db.execute("SELECT 1 FROM users WHERE email = 'aminata@demo.fondarox.ci'").fetchone():
         db.close()
         demo_cli.callback(force=True)
         db = connect()
     out = []
     # Le mot de passe public de la démonstration ne doit jamais ouvrir un compte sur le serveur en ligne.
-    for r in db.execute("SELECT id FROM users WHERE email LIKE '%@demo.chantiervrai.ci'").fetchall():
+    for r in db.execute("SELECT id FROM users WHERE email LIKE '%@demo.fondarox.ci'").fetchall():
         db.execute("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(secrets.token_urlsafe(24)), r["id"]))
-    for email, label in (("aminata@demo.chantiervrai.ci", "Propriétaire"), ("koffi@demo.chantiervrai.ci", "Chef de chantier")):
+    for email, label in (("aminata@demo.fondarox.ci", "Propriétaire"), ("koffi@demo.fondarox.ci", "Chef de chantier")):
         pw = "Revue-" + secrets.token_urlsafe(9)
         db.execute("UPDATE users SET password_hash = ?, totp_on = 0, totp_secret = NULL, blocked = 0, "
                    "session_version = session_version + 1 WHERE email = ?", (generate_password_hash(pw), email))
         out.append((label, email, pw))
     # Les testeurs ne sont pas sur le terrain : zone du chantier de démonstration élargie à toute la planète.
-    db.execute("UPDATE projects SET radius = 20000000 WHERE owner_id = (SELECT id FROM users WHERE email = 'aminata@demo.chantiervrai.ci')")
+    db.execute("UPDATE projects SET radius = 20000000 WHERE owner_id = (SELECT id FROM users WHERE email = 'aminata@demo.fondarox.ci')")
     db.commit()
     db.close()
     print("Comptes à indiquer dans App Store Connect (Informations pour la revue) et Google Play Console (Accès à l'application) :")
@@ -12782,9 +12816,9 @@ def demo_cli(force):
                              (name, email, phone, pw, role, ago(80), ago(80), lang, extra.get("zone"),
                               extra.get("tarif"), extra.get("bio"), 1 if role == "inspecteur" else 0))
             return cur.lastrowid
-        own = user("Aminata Koné", "aminata@demo.chantiervrai.ci", "proprio", "+33 6 12 34 56 78")
-        chef = user("Koffi Yao", "koffi@demo.chantiervrai.ci", "chef", "07 08 09 10 11")
-        insp = user("Awa Diallo", "awa@demo.chantiervrai.ci", "inspecteur", "05 06 07 08 09", zone="Abidjan, Bingerville",
+        own = user("Aminata Koné", "aminata@demo.fondarox.ci", "proprio", "+33 6 12 34 56 78")
+        chef = user("Koffi Yao", "koffi@demo.fondarox.ci", "chef", "07 08 09 10 11")
+        insp = user("Awa Diallo", "awa@demo.fondarox.ci", "inspecteur", "05 06 07 08 09", zone="Abidjan, Bingerville",
                     tarif=45000, bio="Ingénieure génie civil, 12 ans de suivi de chantiers résidentiels.")
         steps = [(n, a, dd) for n, a, dd in DEFAULT_STEPS]
         pid = create_project(db, own, "Villa R+1 à Bingerville", "Bingerville, Abidjan", 5.3521, -3.8892, 100, steps,
@@ -12907,7 +12941,7 @@ def demo_cli(force):
                     "5.35199, -3.88932\n5.35199, -3.88910\n5.35221, -3.88910\n5.35221, -3.88932",
                     json.dumps({"vendeur": True, "geometre": True, "notaire": True, "voisinage": True}), own, ago(80)))
         # Drone : formule mensuelle avec un telepilote agree, deux passages faits ; camera de chantier
-        pilot = user("Ibrahim Touré", "pilote@demo.chantiervrai.ci", "pro", "07 55 44 33 22", zone="Abidjan, Grand-Bassam",
+        pilot = user("Ibrahim Touré", "pilote@demo.fondarox.ci", "pro", "07 55 44 33 22", zone="Abidjan, Grand-Bassam",
                      bio="DJI Mavic 3 Enterprise, orthophotos WebODM. 6 ans de prises de vue BTP.")
         db.execute("UPDATE users SET profession = 'pilote_drone', anac_ref = 'ANAC/DSV/AT-2025-0142', verified = 1 WHERE id = ?", (pilot,))
         cur = db.execute("INSERT INTO aerial_plans (project_id, frequency, status, price, pilot_id, requested_by, created_at, activated_at) "
@@ -13036,7 +13070,7 @@ def demo_cli(force):
                        (pid2, st2[min(k, 1)]["id"], chef, name, secrets.token_hex(32), ago(50 - k * 10),
                         20, 1, "", "photo", "chef", "off", "app", 0, None))
         # Fournisseur verifie, son catalogue et une commande livree, comptee et payee
-        sup = user("Quincaillerie du Carrefour", "quincaillerie@demo.chantiervrai.ci", "fournisseur", "01 02 03 04 05",
+        sup = user("Quincaillerie du Carrefour", "quincaillerie@demo.fondarox.ci", "fournisseur", "01 02 03 04 05",
                    zone="Bingerville, Cocody", bio="Ciment, fer, agrégats. Dépôt au carrefour de la mairie de Bingerville.")
         db.execute("UPDATE users SET verified = 1, supplier_terms_at = ? WHERE id = ?", (ago(79), sup))
         prods = {}
@@ -13120,7 +13154,7 @@ def demo_cli(force):
         db.execute("UPDATE projects SET building_type = 'immeuble', levels = 1, surface_land = 600, surface_floor = 240, "
                    "land_title = 'ACD n° 2019-0457', land_ref = 'Lot 24, îlot 7', commune = 'Bingerville', "
                    "permit_ref = 'PC 0812/2026', parcel = ? WHERE id = ?", (json.dumps(parcel), pid))
-        arch = user("Yao Kouassi", "architecte@demo.chantiervrai.ci", "pro", "07 11 22 33 44")
+        arch = user("Yao Kouassi", "architecte@demo.fondarox.ci", "pro", "07 11 22 33 44")
         db.execute("UPDATE users SET profession = 'architecte' WHERE id = ?", (arch,))
         db.execute("INSERT INTO project_members (project_id, user_id, role, created_at) VALUES (?,?,?,?)", (pid, arch, "architecte", ago(72)))
         for version, extra, days, note in ((1, 0, 70, "Permis de construire"), (2, 2, 20, "Deux poteaux ajoutés pour la terrasse de l'étage")):
@@ -13199,20 +13233,24 @@ def demo_cli(force):
             db.execute("UPDATE sensors SET last_value = ?, last_at = ? WHERE id = ?", (last, ago(0), sid))
         PROMO.demo(db, user, ago, chef)      # un promoteur, deux programmes, des situations de sous-traitants à contrôler
         AVANCE.demo(db, chef, ago)           # une avance de démarrage versée, en partie justifiée, sans photo depuis
-        PROMOTION.demo(db, user, db.execute("SELECT id FROM users WHERE email = 'promoteur@demo.chantiervrai.ci'").fetchone()[0], ago)   # 12 logements, acquéreurs, appels de fonds
+        PROMOTION.demo(db, user, db.execute("SELECT id FROM users WHERE email = 'promoteur@demo.fondarox.ci'").fetchone()[0], ago)   # 12 logements, acquéreurs, appels de fonds
+        COMMERCIALISATION.demo(db, ago)   # étages, options en cours, changements de prix
+        PILOTAGE.demo(db, ago, lambda e: (db.execute("SELECT id FROM users WHERE email = ?", (e,)).fetchone() or [None])[0])   # corps d'état, attachements, réunions
+        OBJECTIFS.demo(db, ago)      # étapes rangées par corps d'état, % de l'étape en cours, objectifs du chef sur 12 jours
+        SOUSTACHES.demo(db, ago)     # l'étape en cours suivie par sous-étapes
         db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
         db.close()
     print("Démonstration créée. Mot de passe de tous les comptes :", DEMO.PASSWORD)
-    print("  Propriétaire  aminata@demo.chantiervrai.ci")
-    print("  Chef          koffi@demo.chantiervrai.ci")
-    print("  Promoteur     promoteur@demo.chantiervrai.ci")
-    print("  Sous-traitant soustraitant@demo.chantiervrai.ci")
-    print("  Acquéreur     acquereur@demo.chantiervrai.ci (logement A01 de la Résidence Les Palmiers)")
-    print("  Inspectrice   awa@demo.chantiervrai.ci")
-    print("  Fournisseur   quincaillerie@demo.chantiervrai.ci")
-    print("  Architecte    architecte@demo.chantiervrai.ci")
-    print("  Télépilote    pilote@demo.chantiervrai.ci")
+    print("  Propriétaire  aminata@demo.fondarox.ci")
+    print("  Chef          koffi@demo.fondarox.ci")
+    print("  Promoteur     promoteur@demo.fondarox.ci")
+    print("  Sous-traitant soustraitant@demo.fondarox.ci")
+    print("  Acquéreur     acquereur@demo.fondarox.ci (logement A01 de la Résidence Les Palmiers)")
+    print("  Inspectrice   awa@demo.fondarox.ci")
+    print("  Fournisseur   quincaillerie@demo.fondarox.ci")
+    print("  Architecte    architecte@demo.fondarox.ci")
+    print("  Télépilote    pilote@demo.fondarox.ci")
 
 
 def daily_tasks():
@@ -14092,7 +14130,7 @@ def make_icons():
 @app.route("/manifest.webmanifest")
 def manifest():
     data = {
-        "name": "ChantierVrai", "short_name": "ChantierVrai", "lang": "fr", "start_url": "/", "scope": "/",
+        "name": "Fondarox", "short_name": "Fondarox", "lang": "fr", "start_url": "/", "scope": "/",
         "display": "standalone", "background_color": "#F5F3EE", "theme_color": "#0E5A3A",
         "description": "Suivi de chantier à distance avec preuves vérifiées",
         "icons": [{"src": url_for("static", filename=f"icons/icon-{s}.png"), "sizes": f"{s}x{s}", "type": "image/png",
@@ -14157,6 +14195,19 @@ import visite as VISITE  # noqa: E402
 VISITE.init(sys.modules[__name__])
 import promotion as PROMOTION  # noqa: E402
 PROMOTION.init(sys.modules[__name__])
+import commercialisation as COMMERCIALISATION  # noqa: E402
+COMMERCIALISATION.init(sys.modules[__name__], PROMOTION)
+# Pilotage par corps d'état : avancement réel et prévu, attachements et décomptes, avenants plafonnés, réunions
+import pilotage as PILOTAGE  # noqa: E402
+PILOTAGE.init(sys.modules[__name__])
+# Objectifs du jour du chef, % d'avancement des étapes
+import objectifs as OBJECTIFS  # noqa: E402
+OBJECTIFS.init(sys.modules[__name__], PILOTAGE)
+# Plan d'étapes détaillé par familles de travaux, « Préciser mon projet » à la création
+import etapes as ETAPES  # noqa: E402
+ETAPES.init(sys.modules[__name__], PILOTAGE)
+import soustaches as SOUSTACHES  # noqa: E402
+SOUSTACHES.init(sys.modules[__name__], PILOTAGE, OBJECTIFS)
 
 init_db()
 

@@ -212,7 +212,7 @@ check(s.execute("SELECT COUNT(*) FROM projects WHERE name = 'ABÎMÉ'").fetchone
 check(os.path.exists(os.path.join(A.UPLOAD_DIR, pr)), "photo perdue redescendue du stockage distant")
 c = A.app.test_client()
 t = re.search(r'name="csrf" value="([^"]+)"', c.get("/connexion").get_data(as_text=True)).group(1)
-check(c.post("/connexion", data=dict(email="aminata@demo.chantiervrai.ci", password="Demo-Chantier-2026", csrf=t)).status_code == 302
+check(c.post("/connexion", data=dict(email="aminata@demo.fondarox.ci", password="Demo-Chantier-2026", csrf=t)).status_code == 302
       and c.get(f"/photos/{s.execute('SELECT id FROM proofs WHERE filename = ?', (pr,)).fetchone()[0]}").status_code == 200,
       "après restauration : connexion et photo accessibles")
 
@@ -248,10 +248,10 @@ check(any("ÉCHEC de la copie distante" in x for x in lines) and setting("ops_of
       "copie distante en échec : état mis à jour et équipe alertée")
 
 print("Administration")
-A.app.test_cli_runner().invoke(args=["creer-admin", "awa@demo.chantiervrai.ci"])
+A.app.test_cli_runner().invoke(args=["creer-admin", "awa@demo.fondarox.ci"])
 c = A.app.test_client()
 t = re.search(r'name="csrf" value="([^"]+)"', c.get("/connexion").get_data(as_text=True)).group(1)
-c.post("/connexion", data=dict(email="awa@demo.chantiervrai.ci", password="Demo-Chantier-2026", csrf=t))
+c.post("/connexion", data=dict(email="awa@demo.fondarox.ci", password="Demo-Chantier-2026", csrf=t))
 h = c.get("/admin").get_data(as_text=True).replace("&#39;", "'")
 check('id="exploitation"' in h and "en échec" in h and "Sauvegardes à vérifier" in h, "carte « Sauvegardes et surveillance » et point à traiter")
 

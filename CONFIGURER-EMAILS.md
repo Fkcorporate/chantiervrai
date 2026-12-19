@@ -1,4 +1,4 @@
-# Faire partir les e-mails de ChantierVrai (avec contact@egalyx.com)
+# Faire partir les e-mails de Fondarox (avec contact@egalyx.com)
 
 Sans configuration, l'application fonctionne mais n'envoie rien : chaque e-mail est noté « simulé » dans
 Administration → E-mails. Voici comment les faire partir pour de vrai.
@@ -9,7 +9,7 @@ Depuis septembre 2025, Render bloque l'envoi d'e-mails « classique » (ports SM
 services gratuits. Brevo envoie par une adresse web (API), qui passe partout. L'offre gratuite couvre 300 e-mails
 par jour, ce qui suffit largement pour démarrer.
 
-Si ChantierVrai passe sur une offre Render payante, le serveur SMTP de votre messagerie Egalyx marche aussi
+Si Fondarox passe sur une offre Render payante, le serveur SMTP de votre messagerie Egalyx marche aussi
 (variables `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`).
 
 ## Étapes (15 minutes)
@@ -20,19 +20,19 @@ Si ChantierVrai passe sur une offre Render payante, le serveur SMTP de votre mes
 3. Recommandé pour ne pas tomber dans les indésirables : authentifiez le domaine **egalyx.com** dans Brevo
    (même menu, onglet Domaines). Brevo affiche 2 ou 3 enregistrements DNS à copier chez l'hébergeur du domaine.
 4. Créez une clé d'API (menu SMTP et API → Clés API → Générer une nouvelle clé).
-5. Sur Render, service ChantierVrai → **Environment**, ajoutez :
+5. Sur Render, service Fondarox → **Environment**, ajoutez :
 
 | Variable | Valeur |
 |---|---|
 | `BREVO_API_KEY` | la clé copiée à l'étape 4 |
 | `PUBLIC_URL` | `https://chantiervrai.onrender.com` (adresse des liens dans les e-mails) |
 
-   Facultatif : `MAIL_FROM_NAME` (nom affiché, « ChantierVrai » par défaut), `MAIL_REPLY_TO` (adresse de réponse).
+   Facultatif : `MAIL_FROM_NAME` (nom affiché, « Fondarox » par défaut), `MAIL_REPLY_TO` (adresse de réponse).
 6. Enregistrez (Render redémarre), puis Administration → **E-mails** → « Envoyer le test ».
 
 ## Changer d'adresse plus tard
 
-Quand ChantierVrai aura sa propre adresse (par ex. bonjour@chantiervrai.ci), validez-la dans Brevo et ajoutez
+Quand Fondarox aura sa propre adresse (par ex. bonjour@fondarox.ci), validez-la dans Brevo et ajoutez
 la variable `MAIL_FROM` sur Render. Rien d'autre à modifier.
 
 ## Ce qui part par e-mail

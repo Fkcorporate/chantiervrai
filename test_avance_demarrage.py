@@ -43,14 +43,14 @@ def post(c, url, data, from_url):
 
 
 uid = lambda e: s.execute("SELECT id FROM users WHERE email = ?", (e,)).fetchone()[0]
-AMI, KOF = uid("aminata@demo.chantiervrai.ci"), uid("koffi@demo.chantiervrai.ci")
+AMI, KOF = uid("aminata@demo.fondarox.ci"), uid("koffi@demo.fondarox.ci")
 with A.app.app_context():
     pid = A.create_project(s, AMI, "Maison test avance", "Yopougon", 5.34, -4.07, 60,
                            [("Fondations", 10_000_000, 20), ("Élévation", 20_000_000, 30), ("Toiture", 8_000_000, 20)],
                            "2026-11-01", pay_mode="manuel")
 s.execute("UPDATE projects SET chef_id = ? WHERE id = ?", (KOF, pid)); s.commit()
 st1, st2, st3 = [r[0] for r in s.execute("SELECT id FROM steps WHERE project_id = ? ORDER BY position", (pid,))]
-own, chef = web("aminata@demo.chantiervrai.ci"), web("koffi@demo.chantiervrai.ci")
+own, chef = web("aminata@demo.fondarox.ci"), web("koffi@demo.fondarox.ci")
 u1 = f"/chantiers/{pid}/etapes/{st1}"
 act = lambda sid: f"/chantiers/{pid}/etapes/{sid}/avance"
 

@@ -266,9 +266,9 @@ events = [json.loads(x["body"])["event"] for x in sent]
 assert events == ["preuve.verifiee", "etape.declaree", "etape.payee"], events
 paid = sent[-1]
 assert json.loads(paid["body"])["data"]["reference"] == "OM-9"
-sig = "sha256=" + hmac.new(secret.encode(), (paid["headers"]["X-ChantierVrai-Timestamp"] + ".").encode() + paid["body"],
+sig = "sha256=" + hmac.new(secret.encode(), (paid["headers"]["X-Fondarox-Timestamp"] + ".").encode() + paid["body"],
                            hashlib.sha256).hexdigest()
-assert hmac.compare_digest(sig, paid["headers"]["X-ChantierVrai-Signature"])
+assert hmac.compare_digest(sig, paid["headers"]["X-Fondarox-Signature"])
 assert one("SELECT COUNT(*) FROM webhook_deliveries WHERE status='livre'")[0] == 3
 post(chef, qp, dict(action="declare", item_id=pot["id"], qty="2", proof_id=one("SELECT id FROM proofs WHERE ok=1 ORDER BY id DESC")[0]), qp)
 post(insp, qp, dict(action="validate", progress_id=one("SELECT id FROM work_progress ORDER BY id DESC")[0]), qp)

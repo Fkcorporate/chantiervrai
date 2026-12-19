@@ -37,7 +37,7 @@ def web(email):
 cfg_of = lambda h: json.loads(h.split('id="satview-cfg">')[1].split("</script>")[0])
 vid = s.execute("SELECT id FROM projects WHERE name LIKE 'Villa%'").fetchone()[0]
 res = s.execute("SELECT id FROM projects WHERE name LIKE 'Résidence%'").fetchone()[0]
-own = web("aminata@demo.chantiervrai.ci")
+own = web("aminata@demo.fondarox.ci")
 
 print("Carte du terrain")
 h = own.get(f"/chantiers/{vid}?onglet=vues").get_data(as_text=True)
@@ -94,14 +94,14 @@ check("data-px-chips" in h and 'href="#px-g1"' in h and 'id="px-g1"' in h, "racc
 check("data-px-extra" in h and "Voir les" in h and 'class="px-apps"' in h, "familles longues repliées, menu de l'application en tuiles")
 
 print("Lots : pas de « Situations (0) »")
-prom = web("promoteur@demo.chantiervrai.ci")
+prom = web("promoteur@demo.fondarox.ci")
 h = prom.get(f"/chantiers/{res}/lots").get_data(as_text=True)
 check("(0)" not in h.split("Situations de travaux")[-1][:40] and "+ Saisir une situation de travaux" in h,
       "lot sans situation : une ligne « + Saisir une situation », pas de compteur à zéro")
 check("Situations de travaux</b> <span class=\"muted\">(2)" in h, "lot avec situations : le compteur reste")
 
 print("Accueils")
-sub = web("soustraitant@demo.chantiervrai.ci")
+sub = web("soustraitant@demo.fondarox.ci")
 h = sub.get("/").get_data(as_text=True)
 check("Étape à valider" not in h, "le sous-traitant ne voit pas « Étape à valider » (ce n'est pas à lui de valider)")
 check("Vous achetez un terrain" not in h, "ni l'encart « Vous achetez un terrain ? », qui ne le concerne pas")
@@ -113,17 +113,18 @@ check("Étape à valider" in h and "Vous achetez un terrain" in h, "la propriét
 print("Finitions vues en parcours réel")
 h = own.get("/").get_data(as_text=True)
 n_dec = 0
-for (pid_,) in s.execute("SELECT id FROM projects WHERE owner_id = (SELECT id FROM users WHERE email = 'aminata@demo.chantiervrai.ci')"):
+for (pid_,) in s.execute("SELECT id FROM projects WHERE owner_id = (SELECT id FROM users WHERE email = 'aminata@demo.fondarox.ci')"):
     m = re.search(r"<b>(\d+) décision", own.get(f"/chantiers/{pid_}?onglet=valider").get_data(as_text=True))
     n_dec += int(m.group(1)) if m else 0
 check(f"{n_dec} décisions" in h and "À décider" in h, "accueil : le même nombre de décisions que le badge « À valider »")
 check(own.get(f"/chantiers/{vid}?onglet=nimporte").status_code == 200 and "Dernières nouvelles" in own.get(f"/chantiers/{vid}?onglet=nimporte").get_data(as_text=True),
       "un onglet inconnu ouvre l'accueil du chantier, pas une page vide")
-chef = web("koffi@demo.chantiervrai.ci")
+chef = web("koffi@demo.fondarox.ci")
 h = chef.get("/").get_data(as_text=True)
 check("À photographier" in h and "Photographier : " not in h, "chef : « À photographier » puis le nom de l'étape (plus de « : » coupé en début de ligne)")
 h = prom.get(f"/chantiers/{res}/lots").get_data(as_text=True)
-check("293 M" in h and 'title="293 000 000 FCFA"' in h, "tuiles en millions, montant exact au survol")
+tot = s.execute("SELECT SUM(amount) FROM lots WHERE project_id = ?", (res,)).fetchone()[0]
+check(A.compact(tot) in h.replace("\u00a0", " ") and f'title="{tot:,} FCFA"'.replace(",", " ") in h.replace("\u00a0", " "), "tuiles en millions, montant exact au survol")
 h = prom.get("/").get_data(as_text=True)
 check("70\u00a0%" in h and "q-todo-cta" in h, "« 70 % » insécable, action en flèche sur téléphone")
 st = s.execute("SELECT id FROM steps WHERE project_id = ? AND status = 'declare'", (vid,)).fetchone()[0]
@@ -136,14 +137,14 @@ with A.app.test_request_context("/"):
     check(str(A.french_spaces("Étape : 11 970 000 FCFA")) == "Étape\u00a0: 11\u00a0970\u00a0000\u00a0FCFA", "espaces insécables du français")
 
 print("Simplicité : premier lancement, accueil, mots simples, création")
-s.execute("UPDATE users SET tour_done = 0 WHERE email = 'aminata@demo.chantiervrai.ci'"); s.commit()
+s.execute("UPDATE users SET tour_done = 0 WHERE email = 'aminata@demo.fondarox.ci'"); s.commit()
 h = own.get("/").get_data(as_text=True)
 check('data-tour' in h and "Votre chantier en photos" in h and "Passer" in h, "premier lancement : 3 écrans pour la propriétaire")
 check('data-tour' not in own.get(f"/chantiers/{vid}").get_data(as_text=True), "la visite ne s'affiche que sur l'accueil")
 tok = re.search(r'name="csrf" value="([^"]+)"', h).group(1)
 own.post("/compte/visite-vue", data={"csrf": tok}, headers={"X-Requested-With": "fetch"})
 check('data-tour' not in own.get("/").get_data(as_text=True), "« Passer » : elle ne revient plus")
-s.execute("UPDATE users SET tour_done = 0 WHERE email = 'koffi@demo.chantiervrai.ci'"); s.commit()
+s.execute("UPDATE users SET tour_done = 0 WHERE email = 'koffi@demo.fondarox.ci'"); s.commit()
 check("Une photo, c&#39;est une preuve" in chef.get("/").get_data(as_text=True), "le chef a sa propre visite")
 h = own.get("/").get_data(as_text=True)
 check(h.index("decide-list") < h.index('id="chantiers"') < h.index('class="band"'),

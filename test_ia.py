@@ -97,7 +97,7 @@ assert "KOFFI" in html(own.get("/entrepreneurs")) and "KOFFI" in html(own.get("/
 assert "KOFFI" not in html(own.get("/entrepreneurs?zone=korhogo"))
 pid = new_project(own, "Villa")
 h = html(own.get(f"/entrepreneurs/{chef_id}"))
-assert "Historique mesuré par ChantierVrai" in h and "Inviter sur un de vos chantiers" in h
+assert "Historique mesuré par Fondarox" in h and "Inviter sur un de vos chantiers" in h
 post(own, f"/entrepreneurs/{chef_id}", dict(project_id=pid), f"/entrepreneurs/{chef_id}")
 code = one("SELECT invite_code FROM projects WHERE id=?", pid)[0]
 assert one("SELECT body FROM notifications WHERE user_id=? AND title LIKE '%Invitation sur un chantier%' AND channel='app'", chef_id)[0].find(code) >= 0
@@ -122,7 +122,7 @@ assert one("SELECT COUNT(*) FROM contractor_reviews")[0] == 1                 # 
 rec = A.contractor_record(s, chef_id)
 assert rec["projects"] == 1 and rec["ongoing"] == 1 and rec["rating"] == 4.0 and rec["proofs"] == 1 and rec["refused_pct"] == 0
 h = html(own2.get(f"/entrepreneurs/{chef_id}"))
-assert "4.0/5" in h and "Sérieux, photos chaque semaine" in h and "Entreprise vérifiée" in h
+assert "4,0/5" in h and "Sérieux, photos chaque semaine" in h and "Entreprise vérifiée" in h
 chef2_id = one("SELECT id FROM users WHERE email='z@x.ci'")[0]
 assert own2.get(f"/entrepreneurs/{chef2_id}").status_code == 404 and chef2.get(f"/entrepreneurs/{chef2_id}").status_code == 200
 assert "Entrepreneurs" in html(own.get("/")) and "Entrepreneurs" not in html(chef.get("/")).split("<main")[0]
@@ -130,7 +130,7 @@ print("entrepreneurs vérifiés : vérification, annuaire, invitation, historiqu
 
 # --- 2. Assistant ---
 h = html(post(own, "/assistant", dict(q="combien de sacs de ciment pour un mètre cube de béton"), "/assistant"))
-assert "Assistant IA non activé" in h and "Comment doser le ciment ?" in h
+assert "Réponses tirées des cours de l" in h and "Comment doser le ciment ?" in h
 seen = {}
 
 
@@ -171,7 +171,7 @@ print("assistant IA : sources citées, données du chantier, suite de conversati
 lp = f"/chantiers/{pid}/lecture-plan"
 os.environ.pop("ANTHROPIC_API_KEY", None)
 h = html(post(own, lp, dict(action="read", file=(io.BytesIO(jpg(3)), "plan.jpg")), lp, files=True))
-assert "pas activée sur ce serveur" in h
+assert "pas disponible pour le moment" in h
 os.environ["ANTHROPIC_API_KEY"] = "test"
 VISION.read_plan = lambda raw, mt: {"scale": "1/100", "levels": 1, "rooms": [{"name": "Séjour", "area": 32.5}, {"name": "Chambre", "area": 14.0}],
                                     "floor_area": 84.2, "ext_walls": 38.4, "int_walls": 27.6, "height": None, "doors": 7, "windows": 8,

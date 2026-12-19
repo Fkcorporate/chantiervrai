@@ -191,7 +191,7 @@ assert "Contrôle des matériaux" in h and o["ref"] in h and "Reçue et payée" 
 assert one("SELECT COUNT(*) FROM notifications WHERE title LIKE '%Livraison incomplète%' AND channel='app'")[0] >= 1
 assert one("SELECT COUNT(*) FROM notifications WHERE user_id=? AND title LIKE '%Paiement envoyé%' AND channel='app'", sup_id)[0] == 1
 h = html(sup.get(f"/commandes/{oid}"))
-assert "Commission ChantierVrai" in h and "Commission ChantierVrai" not in html(own.get(f"/commandes/{oid}"))
+assert "Commission Fondarox" in h and "Commission Fondarox" not in html(own.get(f"/commandes/{oid}"))
 h = html(adm.get("/admin"))
 assert "Achat direct des matériaux" in h
 print("réception partielle, paiement du fournisseur moins 3 %, facture automatique ok")

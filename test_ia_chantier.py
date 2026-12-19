@@ -69,7 +69,8 @@ r = post(own, "/chantiers/plan-propose", dict(budget="30 000 000", levels="1", s
 plan = r.get_json()
 names = [s["name"] for s in plan["steps"]]
 check(r.status_code == 200 and sum(s["amount"] for s in plan["steps"]) == 30_000_000, "les montants proposés font exactement le budget")
-check("Clôture et portail" in names and names[-1] == "Toiture et finitions", "l'option clôture devient une étape, avant les finitions")
+check("Clôture et portail" in names and names.index("Clôture et portail") < len(names) - 1 and names[-1].startswith("Nettoyage, réception"),
+      "l'option clôture devient une étape, avant la réception et la remise des clés")
 texts = " ".join(a["text"] for a in plan["alerts"])
 check("Coulages en saison des pluies" in texts and "Budget bas pour 180 m²" in texts and "15 % au plus" in texts,
       "alertes : coulages en saison des pluies, budget bas pour la surface, avance limitée")

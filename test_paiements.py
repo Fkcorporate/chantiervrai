@@ -1,4 +1,4 @@
-"""Test du paiement suivi (ChantierVrai ne touche pas l'argent) et de l'interrupteur du sequestre (super-admin).
+"""Test du paiement suivi (Fondarox ne touche pas l'argent) et de l'interrupteur du sequestre (super-admin).
 Lancement : python3 test_paiements.py
 """
 import io, os, re, sys, tempfile
@@ -84,7 +84,7 @@ assert "aucun nouveau dépôt" in html(post(own, f"/chantiers/{pid}/paiements/de
                                          f"/chantiers/{pid}?onglet=etapes"))
 assert one("SELECT COUNT(*) FROM transactions")[0] == 0
 h = html(boss.get("/admin"))
-assert "Séquestre désactivé" in h and "ChantierVrai ne touche pas l&#39;argent" in h
+assert "Séquestre désactivé" in h and "Fondarox ne touche pas l&#39;argent" in h
 print("séquestre désactivé par défaut : non proposé, dépôt refusé, chantier en paiement suivi")
 
 code = re.search(r'class="code">(\w+)<', html(own.get(f"/chantiers/{pid}"))).group(1)

@@ -195,7 +195,7 @@ h = html(post(chef, "/whatsapp/simulateur", dict(text="ETAPE"), "/whatsapp/simul
 check("Étape en cours" in h, "simulateur : réponse affichée dans le fil")
 check(own.get("/whatsapp/simulateur").status_code == 403, "simulateur fermé au propriétaire")
 os.environ.update(TWILIO_ACCOUNT_SID="AC1", TWILIO_AUTH_TOKEN="secret", TWILIO_WHATSAPP_FROM="+14155238886",
-                  TWILIO_WEBHOOK_URL="https://chantiervrai.example/whatsapp/entrant")
+                  TWILIO_WEBHOOK_URL="https://fondarox.example/whatsapp/entrant")
 params = {"From": "whatsapp:" + CHEF, "Body": "", "NumMedia": "1", "MediaUrl0": "https://api.twilio.com/m/1",
           "MediaContentType0": "image/jpeg"}
 
@@ -212,7 +212,7 @@ s.commit()
 r = c.post("/whatsapp/entrant", data=params, headers={"X-Twilio-Signature": sign(params)})
 check(r.status_code == 200 and r.mimetype == "application/xml" and "vérifiée" in html(r), "webhook signé : photo téléchargée, réponse TwiML")
 check(chef.get("/whatsapp/simulateur").status_code == 404, "Twilio branché : simulateur fermé au chef")
-check("Ouvrir WhatsApp" in html(chef.get(f"/chantiers/{pid}")), "le chef voit le numéro WhatsApp de ChantierVrai")
+check("Ouvrir WhatsApp" in html(chef.get(f"/chantiers/{pid}")), "le chef voit le numéro WhatsApp de Fondarox")
 for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_WHATSAPP_FROM", "TWILIO_WEBHOOK_URL"):
     os.environ.pop(k)
 print(f"\n{ok} contrôles réussis.")

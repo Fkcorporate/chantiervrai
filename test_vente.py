@@ -228,7 +228,7 @@ r = post(co, f"/chantiers/{pid}/etapes/{st1['id']}/valider", {}, f"/chantiers/{p
 assert "versés au chef de chantier" in html(r)
 print("litige, médiation, validation par le co-propriétaire ok")
 
-# --- 10. Inspection vendue par ChantierVrai, inspecteur paye par ChantierVrai ---
+# --- 10. Inspection vendue par Fondarox, inspecteur paye par Fondarox ---
 r = post(own, f"/chantiers/{pid}/inspections", dict(step_id=st2["id"]), f"/chantiers/{pid}?onglet=dossier", follow=False)
 inv_id = int(r.headers["Location"].split("/")[-1])
 post(own, f"/compte/factures/{inv_id}", {}, f"/compte/factures/{inv_id}")
@@ -246,7 +246,7 @@ assert A.escrow(pid, s)["balance"] == before                       # le propriet
 assert "Inspecteurs à payer" in html(adm.get("/admin"))
 post(adm, "/admin/inspections", dict(action="payout", id=iid, reference="WAVE-INSP-1"), "/admin")
 assert s.execute("SELECT paid, payout_status, pay_ref FROM inspections WHERE id=?", (iid,)).fetchone()[:] == (1, "verse", "WAVE-INSP-1")
-print("inspection vendue par ChantierVrai : attribution, rapport, inspecteur payé par la finance")
+print("inspection vendue par Fondarox : attribution, rapport, inspecteur payé par la finance")
 
 
 # --- 12. Admin : lien de reinitialisation, blocage ---

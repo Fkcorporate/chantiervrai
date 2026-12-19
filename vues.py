@@ -149,7 +149,7 @@ def _run_job(job_id):
             return
         paths = sorted(os.path.join(job["folder"], "images", f) for f in os.listdir(os.path.join(job["folder"], "images")))
         try:
-            uuid = PHOTO.submit(paths, job["kind"], f"ChantierVrai chantier {job['project_id']} calcul {job_id}")
+            uuid = PHOTO.submit(paths, job["kind"], f"Fondarox chantier {job['project_id']} calcul {job_id}")
         except PHOTO.EngineError as e:
             _set(db, job_id, status="en_attente", error=str(e)[:300])         # nouvel essai par la tache « relancer »
             return

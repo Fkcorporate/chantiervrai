@@ -63,7 +63,7 @@ print("Page publique")
 c = A.app.test_client()
 h = c.get("/aide").get_data(as_text=True).replace('&#39;', "'")
 check("Propriétaire ou maître d'ouvrage" in h and "Valider une étape" in h, "visiteur : guide du propriétaire")
-check("Équipe ChantierVrai" not in h and c.get("/aide/equipe").status_code == 404, "guide de l'équipe caché au public")
+check("Équipe Fondarox" not in h and c.get("/aide/equipe").status_code == 404, "guide de l'équipe caché au public")
 check(c.get("/aide/inexistant").status_code == 404, "profil inconnu : 404")
 h = c.get("/aide/chef?lang=en").get_data(as_text=True).replace('&#39;', "'")
 check("Site foreman" in h and "Send proof" in h and "Good to know" in h, "version anglaise")
@@ -84,6 +84,6 @@ check(own.get("/aide/equipe").status_code == 404, "propriétaire : pas de guide 
 s = A.connect()
 s.execute("UPDATE users SET is_admin = 1, staff_role = 'support' WHERE email = 'proprio@aide.ci'"); s.commit()
 h = own.get("/aide").get_data(as_text=True).replace('&#39;', "'")
-check("Équipe ChantierVrai" in h and "Support et médiation" in own.get("/aide/equipe").get_data(as_text=True).replace('&#39;', "'"),
+check("Équipe Fondarox" in h and "Support et médiation" in own.get("/aide/equipe").get_data(as_text=True).replace('&#39;', "'"),
       "membre de l'équipe : guide équipe visible")
 print(f"\n{ok} contrôles réussis.")

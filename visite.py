@@ -15,7 +15,7 @@ MIGRATIONS = {"users": [("tour_done", "INTEGER NOT NULL DEFAULT 0")]}
 SLIDES = {
     "proprio": [
         ("cam", L("Votre chantier en photos"),
-         L("Le chef envoie des photos depuis le terrain. ChantierVrai vérifie qu'elles sont prises sur votre parcelle, le jour même, et jamais deux fois.")),
+         L("Le chef envoie des photos depuis le terrain. Fondarox vérifie qu'elles sont prises sur votre parcelle, le jour même, et jamais deux fois.")),
         ("check", L("Vous décidez, puis vous payez"),
          L("Quand une étape est finie, vous voyez ses photos et ce qui a été vérifié. Un geste pour valider : rien n'est payé sans votre accord.")),
         ("bell", L("Une seule chose à regarder"),
@@ -33,7 +33,7 @@ SLIDES = {
         ("grid", L("Vos chantiers au même endroit"),
          L("Chaque chantier où vous travaillez, avec ce qui vous concerne : vos lots, vos photos, vos paiements.")),
         ("bill", L("Demandez à être payé"),
-         L("Déposez votre demande de paiement avec votre facture. ChantierVrai calcule le montant et le transmet à qui décide.")),
+         L("Déposez votre demande de paiement avec votre facture. Fondarox calcule le montant et le transmet à qui décide.")),
         ("bell", L("Vous êtes prévenu"),
          L("Validation, paiement ou refus : vous recevez une alerte, avec la raison s'il y en a une.")),
     ],

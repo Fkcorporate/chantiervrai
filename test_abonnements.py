@@ -1,4 +1,4 @@
-"""Test des abonnements ChantierVrai : essai, offres, factures, paiement, renouvellement, relances, suspension.
+"""Test des abonnements Fondarox : essai, offres, factures, paiement, renouvellement, relances, suspension.
 Lancement : python3 test_abonnements.py
 """
 import os, re, sys, tempfile
@@ -77,7 +77,7 @@ def daily():
 assert BILL.add_months(datetime(2026, 1, 31), 1) == datetime(2026, 2, 28)
 assert BILL.period_price("pro", "an") == 45000 * 10 and BILL.with_vat(10000, 18) == (1800, 11800)
 assert BILL.from_ttc(11800, 18) == (10000, 1800) and BILL.from_ttc(15000, 0) == (15000, 0)
-assert BILL.invoice_number(2026, 7) == "CV-2026-0007"
+assert BILL.invoice_number(2026, 7) == "FX-2026-0007"
 print("calculs : périodes, prix annuel, TVA, numérotation")
 
 own = register("a@x.ci"); chef = register("k@x.ci", "chef")
@@ -113,13 +113,13 @@ print("fin d'essai : alertes, bandeau, création bloquée, chantier en cours acc
 
 # --- 3. Choix de l'offre Pro annuelle : facture numerotee, TVA, paiement en ligne (simulation) ---
 post(boss, "/admin/abonnements", dict(action="prices", price_essentiel="15000", price_pro="45000", vat_rate="18",
-                                       seller="ChantierVrai SAS\nAbidjan, Cocody\nRCCM CI-ABJ-2026-B-0001",
+                                       seller="Fondarox SAS\nAbidjan, Cocody\nRCCM CI-ABJ-2026-B-0001",
                                        bank="Banque X - IBAN CI00 0000"), "/admin")
 r = post(own, "/compte/abonnement", dict(action="choose", plan="pro", cycle="an"), "/compte/abonnement", follow=False)
 inv_id = int(r.headers["Location"].split("/")[-1])
 inv = one("SELECT number, amount_ht, vat, amount, status FROM billing_invoices WHERE id=?", inv_id)
 year = datetime.now(timezone.utc).year
-assert inv[:] == (f"CV-{year}-0001", 381356, 68644, 450000, "a_payer")       # prix TTC, facture HT + TVA
+assert inv[:] == (f"FX-{year}-0001", 381356, 68644, 450000, "a_payer")       # prix TTC, facture HT + TVA
 h = html(own.get(f"/compte/factures/{inv_id}"))
 assert "RCCM CI-ABJ-2026-B-0001" in h and "450 000" in h and "381 356" in h and "IBAN CI00" in h and "Payer en ligne" in h
 assert "FCFA TTC par mois" in html(own.get("/compte/abonnement"))
@@ -130,14 +130,14 @@ assert sub[:3] == ("actif", "pro", "an") and one("SELECT status FROM billing_inv
 assert (datetime.fromisoformat(sub[3]) - datetime.now(timezone.utc)).days >= 364
 assert new_project(own, "Duplex").headers["Location"].startswith("/chantiers/")      # Pro : jusqu'a 5 chantiers
 assert one("SELECT COUNT(*) FROM notifications WHERE user_id=? AND title LIKE '%Paiement reçu%' AND channel='app'", uid)[0] == 1
-print("offre Pro annuelle : facture CV-…, TVA 18 %, paiement en ligne, abonnement actif un an")
+print("offre Pro annuelle : facture FX-…, TVA 18 %, paiement en ligne, abonnement actif un an")
 
 # --- 4. Renouvellement : facture 7 jours avant, relances, impaye, suspension, puis reprise par virement ---
 s.execute("UPDATE subscriptions SET period_end=?, cycle='mois' WHERE user_id=?", (ago(-5), uid)); s.commit()
 out = daily()
 assert out["factures"] == 1
 inv2 = one("SELECT id, number, amount, status, due_date FROM billing_invoices WHERE user_id=? AND status='a_payer'", uid)
-assert inv2[2] == 45000 and inv2[1] == f"CV-{year}-0002"
+assert inv2[2] == 45000 and inv2[1] == f"FX-{year}-0002"
 assert daily()["factures"] == 0                                                         # pas de doublon
 s.execute("UPDATE billing_invoices SET due_date=? WHERE id=?", (ago(4)[:10], inv2[0]))
 s.execute("UPDATE subscriptions SET period_end=? WHERE user_id=?", (ago(4), uid)); s.commit()

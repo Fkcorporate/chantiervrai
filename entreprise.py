@@ -1,4 +1,4 @@
-"""ChantierVrai pour les entreprises et les grands comptes.
+"""Fondarox pour les entreprises et les grands comptes.
 
 Un module à part, branché sur l'application par init(module) à la fin de app.py :
 - compte entreprise à plusieurs utilisateurs (administrateur, direction, conducteur de travaux, lecture seule) ;
@@ -43,7 +43,7 @@ SAFETY_KINDS = {"accident": L("Accident"), "presque": L("Presque-accident"), "da
                 "visite": L("Visite sécurité")}
 SAFETY_LEVELS = {"faible": L("Faible"), "moyen": L("Moyen"), "grave": L("Grave")}
 INVITE_DAYS = 14
-DEMO_DOMAINS = ("@demo.chantiervrai.ci", ".invalid", "@example.com", "@example.org", ".test")
+DEMO_DOMAINS = ("@demo.fondarox.ci", ".invalid", "@example.com", "@example.org", ".test")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS organizations (
@@ -246,7 +246,7 @@ def mail(to, lang, kind, subject, title, body, button=None, link=None, facts=Non
                        (now(), to, subject_s, kind, "en_attente"))
     mid = cur.lastrowid
     db().commit()
-    run_async(_deliver, mid, to, f"ChantierVrai – {subject_s}", text, html_doc)
+    run_async(_deliver, mid, to, f"Fondarox – {subject_s}", text, html_doc)
     return mid
 
 
@@ -275,7 +275,7 @@ WELCOME = {
              L("Confirmer mon adresse et commencer")),
     "pro": (L("Le propriétaire ou votre entreprise vous ajoute à ses chantiers avec votre rôle. Vous les retrouverez tous dans votre espace."),
             L("Confirmer mon adresse et commencer")),
-    "inspecteur": (L("Nous vérifions vos qualifications. Ensuite, ChantierVrai vous attribue des inspections dans votre zone et vous paie chaque visite."),
+    "inspecteur": (L("Nous vérifions vos qualifications. Ensuite, Fondarox vous attribue des inspections dans votre zone et vous paie chaque visite."),
                    L("Confirmer mon adresse")),
     "fournisseur": (L("Ajoutez vos produits et vos prix. Après vérification de votre entreprise, vos offres sont proposées aux chantiers."),
                     L("Confirmer mon adresse")),
@@ -286,7 +286,7 @@ def send_welcome(user):
     body, button = WELCOME.get(user["role"], WELCOME["proprio"])
     lang = user["lang"] or I18N.DEFAULT
     mail(user["email"], lang, "bienvenue", L("Bienvenue, votre compte est prêt"),
-         L("Bienvenue sur ChantierVrai, %(n)s", n=user["name"].split(" ")[0]),
+         L("Bienvenue sur Fondarox, %(n)s", n=user["name"].split(" ")[0]),
          L("Votre compte est créé avec l'adresse %(e)s.", e=user["email"]).render(lang) + "\n\n" + tr(body, lang)
          + "\n\n" + tr(L("Confirmez votre adresse pour recevoir les alertes importantes : étape à valider, paiement, problème sur le chantier."), lang),
          button, confirm_link(user))
@@ -475,7 +475,7 @@ def send_invite(invite_id, token):
     if inv["kind"] == "org":
         org = d.execute("SELECT * FROM organizations WHERE id = ?", (inv["org_id"],)).fetchone()
         mail(inv["email"], lang, "invitation", L("%(who)s vous invite dans %(org)s", who=inviter["name"], org=org["name"]),
-             L("Rejoignez %(org)s sur ChantierVrai", org=org["name"]),
+             L("Rejoignez %(org)s sur Fondarox", org=org["name"]),
              L("%(who)s vous invite à rejoindre l'espace de l'entreprise %(org)s pour suivre ses chantiers : photos vérifiées sur place, étapes, paiements, sécurité.", who=inviter["name"], org=org["name"]).render(lang)
              + "\n\n" + (tr(L("Vous avez déjà un compte avec cette adresse : connectez-vous et l'invitation s'applique toute seule."), lang)
                          if existing else tr(L("Vous n'avez pas encore de compte : il se crée en une minute avec cette adresse."), lang)),
@@ -493,7 +493,7 @@ def send_invite(invite_id, token):
         facts.append((L("Invitation valable jusqu'au"), until))
         mail(inv["email"], lang, "invitation", L("%(who)s vous invite sur le chantier « %(p)s »", who=inviter["name"], p=p["name"]),
              L("Vous êtes invité sur un chantier"),
-             L("%(who)s vous ajoute au chantier « %(p)s » sur ChantierVrai. Vous y suivrez l'avancement, les photos vérifiées et ce qui vous concerne.", who=inviter["name"], p=p["name"]).render(lang)
+             L("%(who)s vous ajoute au chantier « %(p)s » sur Fondarox. Vous y suivrez l'avancement, les photos vérifiées et ce qui vous concerne.", who=inviter["name"], p=p["name"]).render(lang)
              + "\n\n" + (tr(L("Vous avez déjà un compte avec cette adresse : connectez-vous et l'invitation s'applique toute seule."), lang)
                          if existing else tr(L("Vous n'avez pas encore de compte : il se crée en une minute avec cette adresse."), lang)),
              L("Voir le chantier"), link, facts=facts)
@@ -1119,10 +1119,10 @@ def admin_emails():
     if request.method == "POST":
         to = (request.form.get("to") or me_["email"]).strip()
         lang = me_["lang"] or I18N.DEFAULT
-        text, html_doc = MAIL.render(tr(L("Test d'envoi ChantierVrai"), lang),
-                                     tr(L("Si vous lisez ce message, les e-mails de ChantierVrai partent bien : bienvenue, invitations, alertes et notifications."), lang),
-                                     tr(L("Ouvrir ChantierVrai"), lang), abs_url(url_for("home")), lang=lang)
-        status, detail = MAIL.send(to, "ChantierVrai – " + tr(L("Test d'envoi"), lang), text, html_doc)
+        text, html_doc = MAIL.render(tr(L("Test d'envoi Fondarox"), lang),
+                                     tr(L("Si vous lisez ce message, les e-mails de Fondarox partent bien : bienvenue, invitations, alertes et notifications."), lang),
+                                     tr(L("Ouvrir Fondarox"), lang), abs_url(url_for("home")), lang=lang)
+        status, detail = MAIL.send(to, "Fondarox – " + tr(L("Test d'envoi"), lang), text, html_doc)
         d.execute("INSERT INTO mail_log (at, to_email, subject, kind, status, detail) VALUES (?,?,?,?,?,?)",
                   (now(), to, "Test", "test", status, detail))
         d.commit()

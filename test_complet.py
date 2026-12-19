@@ -199,7 +199,7 @@ insp_id = s.execute("SELECT id FROM users WHERE email='i@x.ci'").fetchone()[0]
 assert "I · Bingerville" not in own.get(f"/chantiers/{pid}?onglet=dossier").get_data(as_text=True)  # non verifie
 s.execute("UPDATE users SET verified=1 WHERE id=?", (insp_id,)); s.commit()
 assert insp.get(f"/chantiers/{pid}").status_code == 403
-# Inspection vendue par ChantierVrai : le proprietaire paie ChantierVrai, l'equipe attribue l'inspecteur
+# Inspection vendue par Fondarox : le proprietaire paie Fondarox, l'equipe attribue l'inspecteur
 r = post(own, f"/chantiers/{pid}/inspections", dict(step_id=step2, message="Ferraillage"), f"/chantiers/{pid}?onglet=dossier",
          follow=False)
 inv_id = int(r.headers["Location"].split("/")[-1])
@@ -230,7 +230,7 @@ assert s.execute("SELECT status, verdict FROM inspections WHERE id=?", (ins,)).f
 assert "Inspection non conforme" in own.get(f"/chantiers/{pid}?onglet=valider").get_data(as_text=True)
 assert s.execute("SELECT payout_status FROM inspections WHERE id=?", (ins,)).fetchone()[0] == "a_verser"
 assert "Attribuée et payée" not in own.get(f"/chantiers/{pid}?onglet=dossier").get_data(as_text=True)
-print("inspection ok (vendue par ChantierVrai, inspecteur attribué par l'équipe)")
+print("inspection ok (vendue par Fondarox, inspecteur attribué par l'équipe)")
 
 # --- 9. Prediction des retards ---
 s.execute("UPDATE steps SET started_at=? WHERE id=?", ((datetime.now(timezone.utc) - timedelta(days=40)).isoformat(), step1))

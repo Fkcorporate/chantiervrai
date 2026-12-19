@@ -49,7 +49,7 @@ def html(r):
 
 
 pid = s.execute("SELECT id FROM projects WHERE name LIKE 'Villa%'").fetchone()[0]
-own, chef, sup = login("aminata@demo.chantiervrai.ci"), login("koffi@demo.chantiervrai.ci"), login("quincaillerie@demo.chantiervrai.ci")
+own, chef, sup = login("aminata@demo.fondarox.ci"), login("koffi@demo.fondarox.ci"), login("quincaillerie@demo.fondarox.ci")
 
 pr = s.execute("SELECT * FROM proofs WHERE project_id = ? AND ok = 1 AND kind = 'photo' LIMIT 1", (pid,)).fetchone()
 full, small = own.get(f"/photos/{pr['id']}").data, own.get(f"/photos/{pr['id']}/vignette").data
@@ -81,9 +81,9 @@ h = html(sup.get("/"))
 check(">Carte<" not in h and ">Académie<" not in h and ">Assistant<" not in h and ">Paiements<" in h, "menu du fournisseur réduit à l'essentiel")
 check(">Carte<" not in html(chef.get("/")) and ">Assistant<" in html(chef.get("/")), "menu du chef sans la carte")
 
-A.app.test_cli_runner().invoke(args=["creer-admin", "awa@demo.chantiervrai.ci", "--role", "verification"])
-s.execute("UPDATE users SET verified = 0 WHERE email = 'quincaillerie@demo.chantiervrai.ci'"); s.commit()
-h = html(login("awa@demo.chantiervrai.ci").get("/admin"))
+A.app.test_cli_runner().invoke(args=["creer-admin", "awa@demo.fondarox.ci", "--role", "verification"])
+s.execute("UPDATE users SET verified = 0 WHERE email = 'quincaillerie@demo.fondarox.ci'"); s.commit()
+h = html(login("awa@demo.fondarox.ci").get("/admin"))
 check("À traiter" in h and "Comptes à vérifier" in h and 'href="#verifier"' in h, "équipe : liste « À traiter » en tête de l'administration")
 
 h = html(own.get(f"/chantiers/{pid}?onglet=dossier"))
@@ -124,8 +124,8 @@ with A.app.test_request_context():
 h = html(chef.get(f"/chantiers/{pid}"))
 check(h.index("Preuves de cette étape") < h.index("Règles de ce chantier") and "<summary><b>Règles" in h
       and h.index("more-actions") < h.index("Règles de ce chantier"), "chef : l'étape et ses preuves d'abord, les règles repliées")
-A.app.test_cli_runner().invoke(args=["creer-admin", "awa@demo.chantiervrai.ci", "--role", "super"])
-h = html(login("awa@demo.chantiervrai.ci").get("/admin"))
+A.app.test_cli_runner().invoke(args=["creer-admin", "awa@demo.fondarox.ci", "--role", "super"])
+h = html(login("awa@demo.fondarox.ci").get("/admin"))
 check('<details class="card fold-section" id="reglages">' in h and h.index('id="reglages"') < h.index('id="plateforme"')
       and 'href="#reglages"' in h, "administration : réglages rarement modifiés repliés, sommaire des sections")
 
@@ -136,7 +136,7 @@ from services import glossary as GL
 check(all(len(e[0]) and len(e[1]) > 30 for e in GL.for_lang("fr") + GL.for_lang("en")) and len(GL.ENTRIES) >= 20, "glossaire complet en français et en anglais")
 c2 = A.app.test_client()
 t2 = re.search(r'name="csrf" value="([^"]+)"', c2.get("/connexion").get_data(as_text=True)).group(1)
-r = c2.post("/connexion", data=dict(email="aminata@demo.chantiervrai.ci", password="Demo-Chantier-2026", csrf=t2), headers={"X-CV-Fetch": "1"})
+r = c2.post("/connexion", data=dict(email="aminata@demo.fondarox.ci", password="Demo-Chantier-2026", csrf=t2), headers={"X-CV-Fetch": "1"})
 check(r.status_code == 200 and r.is_json and r.get_json().get("redirect"), "envoi en arrière-plan : la redirection revient en JSON (réseau faible)")
 h = html(chef.get(f"/chantiers/{pid}"))
 print(f"\n{ok} contrôles réussis.")

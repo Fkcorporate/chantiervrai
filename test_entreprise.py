@@ -108,9 +108,9 @@ def row(sql, *args):
 # --------------------------------------------------------------------------
 print("1. Moteur d'e-mails")
 name, addr = MAIL.sender()
-check(addr == "contact@egalyx.com" and name == "ChantierVrai", "expéditeur par défaut : ChantierVrai <contact@egalyx.com>")
-os.environ["MAIL_FROM"] = "ChantierVrai <bonjour@chantiervrai.ci>"
-check(MAIL.sender() == ("ChantierVrai", "bonjour@chantiervrai.ci"), "MAIL_FROM change l'expéditeur sans toucher au code")
+check(addr == "contact@egalyx.com" and name == "Fondarox", "expéditeur par défaut : Fondarox <contact@egalyx.com>")
+os.environ["MAIL_FROM"] = "Fondarox <bonjour@fondarox.ci>"
+check(MAIL.sender() == ("Fondarox", "bonjour@fondarox.ci"), "MAIL_FROM change l'expéditeur sans toucher au code")
 os.environ.pop("MAIL_FROM")
 check(MAIL.provider() == "brevo", "Brevo choisi quand BREVO_API_KEY est présente")
 txt, html = MAIL.render("Titre <script>", "Bonjour **Awa**,\n\nLigne", "Ouvrir", "https://x.ci/a?b=1&c=2",
@@ -134,7 +134,7 @@ register(own, "aminata@batir.ci", "proprio", "Aminata Koné")
 own.get("/")
 w = mails_to("aminata@batir.ci")
 check(len(w) == 1 and "Bienvenue" in w[0][1], "e-mail de bienvenue envoyé à la création du compte")
-check(w[0][4] == {"name": "ChantierVrai", "email": "contact@egalyx.com"}, "envoyé depuis contact@egalyx.com")
+check(w[0][4] == {"name": "Fondarox", "email": "contact@egalyx.com"}, "envoyé depuis contact@egalyx.com")
 check("<table" in w[0][3] and "Confirmer mon adresse" in w[0][3], "e-mail HTML avec bouton de confirmation")
 own.get("/compte"); own.get("/")
 check(len(mails_to("aminata@batir.ci")) == 1, "une seule fois, même après plusieurs pages")
@@ -250,7 +250,7 @@ sub.get(link_in(m[0][2], "/invitation/"))
 register(sub, "elec@plus.ci", "pro", "Elec Plus", profession="entrepreneur")
 sub.get("/")
 check(row("SELECT user_id FROM lots WHERE id = ?", lot["id"])["user_id"], "le lot est relié au compte du sous-traitant")
-check("Sur ChantierVrai : Elec Plus" in own.get(f"/chantiers/{p1}/lots").get_data(as_text=True), "la page montre qu'il a rejoint")
+check("Sur Fondarox : Elec Plus" in own.get(f"/chantiers/{p1}/lots").get_data(as_text=True), "la page montre qu'il a rejoint")
 check(sub.post(f"/chantiers/{p1}/lots", data=dict(action="create", name="Y", csrf=tok(sub, f"/chantiers/{p1}/lots"))).status_code == 403,
       "le sous-traitant ne modifie pas les lots")
 before = len(mails_to("aminata@batir.ci"))
@@ -367,7 +367,7 @@ n = len(SENT)
 post(autre, "/admin/emails", dict(to="test@egalyx.com"))
 check(len(SENT) == n + 1 and SENT[-1][0] == "test@egalyx.com", "bouton « Envoyer le test »")
 check("Connexion refusée" in autre.get("/admin/journal-audit").get_data(as_text=True), "journal d'audit complet pour le super-admin")
-check(own.get("/admin/emails").status_code == 403, "pages réservées à l'équipe ChantierVrai")
+check(own.get("/admin/emails").status_code == 403, "pages réservées à l'équipe Fondarox")
 
 # --------------------------------------------------------------------------
 print("11. Notifications importantes en HTML")
@@ -416,7 +416,7 @@ r = post(sub, sit_url, dict(lot_id=str(plo), action="soumettre", progress="40", 
                             file=(_io.BytesIO(b"%PDF-1.4 facture"), "facture.pdf")), lp)
 st = row("SELECT * FROM lot_situations WHERE lot_id = ?", plo)
 check(st and st["amount_computed"] == 4_000_000 and st["retention"] == 200_000 and st["amount_due"] == 3_800_000,
-      "montant recalculé par ChantierVrai : 40 % de 10 M = 4 M, moins 5 % de retenue = 3,8 M")
+      "montant recalculé par Fondarox : 40 % de 10 M = 4 M, moins 5 % de retenue = 3,8 M")
 flags_txt = " ".join(A.I18N.render(x) for x in (st["flags"] or "").split("\n"))
 check("supérieur au calcul" in flags_txt and st["doc_id"],
       "facture de 4,2 M signalée : au-dessus du calcul ; facture jointe")

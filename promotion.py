@@ -760,13 +760,13 @@ def init(module):
 
 def demo(db_, user, owner_id, ago):
     """Résidence Les Palmiers : 12 logements, 7 vendus, 2 réservés, un appel en retard, un paiement à confirmer.
-    Une acquéreuse de la diaspora a son espace (acquereur@demo.chantiervrai.ci)."""
+    Une acquéreuse de la diaspora a son espace (acquereur@demo.fondarox.ci)."""
     d = db_
     p = d.execute("SELECT * FROM projects WHERE name LIKE 'Résidence Les Palmiers%'").fetchone()
     if not p or not p["org_id"]:
         return
     d.execute("UPDATE organizations SET promotion = 1 WHERE id = ?", (p["org_id"],))
-    buyer_id = user("Mariam Diabaté", "acquereur@demo.chantiervrai.ci", "proprio", "+33 6 12 34 56 78")
+    buyer_id = user("Mariam Diabaté", "acquereur@demo.fondarox.ci", "proprio", "+33 6 12 34 56 78")
     buyers = [("Mariam Diabaté", "Paris", buyer_id), ("Yao Kouassi", "Abidjan", None), ("Fatou Traoré", "Montréal", None),
               ("Jean-Marc Ahoua", "Abidjan", None), ("Clarisse Koné", "Lyon", None), ("Serge N'Guessan", "Bouaké", None),
               ("Aïcha Bamba", "Abidjan", None), ("Didier Kacou", "Bruxelles", None), ("Nadia Ouattara", "Abidjan", None)]
@@ -783,7 +783,7 @@ def demo(db_, user, owner_id, ago):
             d.execute("INSERT INTO units (project_id, building, code, kind, surface, price, status, buyer_user_id, buyer_name, buyer_city, "
                       "buyer_email, reserved_at, sold_at, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (p["id"], _demo_building(b), code, kind, 78 if kind == "T3" else 104, price, st, buyer[2], buyer[0], buyer[1],
-                       "acquereur@demo.chantiervrai.ci" if buyer[2] else None,
+                       "acquereur@demo.fondarox.ci" if buyer[2] else None,
                        ago(150 - 8 * i) if st != "disponible" else None, ago(140 - 8 * i) if st == "vendu" else None, ago(160)))
             i += 1
     # échéancier par défaut, puis appels dus à ce jour (réservation + étapes déjà validées)

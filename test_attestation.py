@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID, ObjectIdentifier
 
-APP_ID = "ABCDE12345.ci.chantiervrai.app"
+APP_ID = "ABCDE12345.ci.fondarox.app"
 os.environ["APP_ATTEST_APP_ID"] = APP_ID
 os.environ["APP_ATTEST_ROOT_CA"] = os.path.join(inst, "root.pem")
 
@@ -221,12 +221,12 @@ r, pr = send(attestation=iphone.assertion(n), attestation_nonce=n, attestation_k
 check(pr["attestation"] == "verifiee", "la clé continue de fonctionner après une tentative refusée")
 
 print("Android : Play Integrity, requête standard")
-os.environ["PLAY_INTEGRITY_PACKAGE"] = "ci.chantiervrai.app"
+os.environ["PLAY_INTEGRITY_PACKAGE"] = "ci.fondarox.app"
 os.environ["PLAY_INTEGRITY_SERVICE_ACCOUNT"] = "/inutile.json"
 verdict = {}
 AT._google_access_token = lambda: "jeton"
 AT.http_json = lambda url, body, **kw: (200, {"tokenPayloadExternal": {
-    "requestDetails": {"requestPackageName": "ci.chantiervrai.app", "requestHash": verdict["hash"]},
+    "requestDetails": {"requestPackageName": "ci.fondarox.app", "requestHash": verdict["hash"]},
     "appIntegrity": {"appRecognitionVerdict": "PLAY_RECOGNIZED"},
     "deviceIntegrity": {"deviceRecognitionVerdict": verdict.get("device", ["MEETS_DEVICE_INTEGRITY"])}}})
 n = nonce(); verdict["hash"] = n

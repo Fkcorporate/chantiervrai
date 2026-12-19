@@ -29,7 +29,7 @@ services:
         value: "1"
       - key: CRON_TOKEN            # protège /taches/… ; partagé avec les tâches planifiées ci-dessous
         generateValue: true
-      - key: PUBLIC_URL            # ex. https://chantiervrai.ci (ou l'adresse .onrender.com)
+      - key: PUBLIC_URL            # ex. https://fondarox.ci (ou l'adresse .onrender.com)
         sync: false
       - key: ALERT_EMAILS          # qui reçoit les alertes (erreurs, sauvegardes) ; sinon les super-admins
         sync: false

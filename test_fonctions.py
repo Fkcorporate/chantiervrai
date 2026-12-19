@@ -47,7 +47,7 @@ def csrf(c, url):
 api = A.app.test_client()
 tok = lambda e: api.post("/api/v1/connexion", json=dict(email=e, password=PW)).json["token"]
 H = lambda t: {"Authorization": f"Bearer {t}"}
-AMI = "aminata@demo.chantiervrai.ci"
+AMI = "aminata@demo.fondarox.ci"
 vid = s.execute("SELECT id FROM projects WHERE name LIKE 'Villa%'").fetchone()[0]
 P = f"/chantiers/{vid}"
 labels = lambda groups: [i["label"] for g in groups for i in g["items"]]
@@ -97,7 +97,7 @@ if co:
     own.post(f"{P}/avenants", data={"id": co[0], "action": "accept", "next": P + "?onglet=valider", "csrf": csrf(own, P + "?onglet=valider")})
     check(s.execute("SELECT COUNT(*) FROM steps WHERE project_id = ?", (vid,)).fetchone()[0] == n_steps + 1,
           "travaux supplémentaires acceptés depuis « À valider » : nouvelle étape")
-chef_c = web("koffi@demo.chantiervrai.ci")
+chef_c = web("koffi@demo.fondarox.ci")
 check(chef_c.get(P + "?onglet=valider").status_code == 200 and "attendent votre accord" not in chef_c.get(P + "?onglet=valider").get_data(as_text=True),
       "le chef n'a pas l'onglet « À valider » du propriétaire")
 
@@ -140,7 +140,7 @@ j = api.get(f"/api/v1{P}", headers=H(t)).json["project"]
 check(not any(g["collapsed"] for g in j["functions"]), "API : tout allumer, plus rien de masqué")
 check(api.post("/api/v1/compte/fonctions", json={"features": ["stock"]}).status_code == 401, "API : refusé sans connexion")
 api.post("/api/v1/compte/fonctions", json={"features": []}, headers=H(t))
-chef = api.get(f"/api/v1{P}", headers=H(tok("koffi@demo.chantiervrai.ci"))).json["project"]
+chef = api.get(f"/api/v1{P}", headers=H(tok("koffi@demo.fondarox.ci"))).json["project"]
 check(chef["features"] is None and not any(g["collapsed"] for g in chef["functions"]), "chef : tout visible, pas de modules")
 s.execute("UPDATE users SET role = 'pro', profession = 'architecte', features = NULL WHERE email = ?", (AMI,)); s.commit()
 pro = api.get(f"/api/v1{P}", headers=H(tok(AMI))).json["project"]

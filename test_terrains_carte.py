@@ -149,7 +149,7 @@ post(buyer, u4, {"action": "official", "kind": "etat_foncier", "date": A.datetim
                  "owner": "Diallo Sali", "result": "libre"})
 page = html(buyer.get(u4))
 check('class="done now"' in page and "Confirmé par l" in page, "état foncier récent et libre : niveau 3")
-check("ChantierVrai ne certifie aucun titre" in page, "rappel : pas de certification")
+check("Fondarox ne certifie aucun titre" in page, "rappel : pas de certification")
 
 print("Rattachement à un chantier")
 data = dict(name="Villa Assinie", address="Assinie", lat="5.1331", lng="-3.2829", radius="100", pay_mode="manuel",
@@ -189,7 +189,7 @@ for i, (n, w, d) in enumerate(plan):
 post(buyer, "/chantiers/nouveau", data)
 pr = s.execute("SELECT * FROM projects WHERE name = 'Villa Cocody'").fetchone()
 check(pr["building_type"] == "immeuble" and pr["levels"] == 2 and pr["surface_floor"] == 240, "type, niveaux et surface enregistrés")
-check(s.execute("SELECT COUNT(*) FROM steps WHERE project_id = ?", (pr["id"],)).fetchone()[0] == len(plan) == 9, "R+2 : 9 étapes proposées")
+check(s.execute("SELECT COUNT(*) FROM steps WHERE project_id = ?", (pr["id"],)).fetchone()[0] == len(plan) == 22, "R+2 : 22 étapes proposées, du terrassement à la remise des clés")
 check(abs(sum(w for _n, w, _d in plan) - 1) < 0.001, "les parts des étapes font 100 %")
 check(s.execute("SELECT SUM(amount) FROM steps WHERE project_id = ?", (pr["id"],)).fetchone()[0] > 29000000, "montants avec espaces lus")
 check(s.execute("SELECT project_id FROM plots WHERE id = ?", (p5,)).fetchone()[0] == pr["id"], "terrain rattaché au nouveau chantier")

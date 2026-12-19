@@ -193,10 +193,10 @@ print("suppression du compte depuis l'application ok")
 r = A.app.test_cli_runner().invoke(args=["compte-revue"])
 pws = re.findall(r"mot de passe : (\S+)", r.output)
 from werkzeug.security import check_password_hash
-hashes = {x["email"]: x["password_hash"] for x in s.execute("SELECT email, password_hash FROM users WHERE email LIKE '%@demo.chantiervrai.ci'")}
-assert len(pws) == 2 and check_password_hash(hashes["aminata@demo.chantiervrai.ci"], pws[0])
+hashes = {x["email"]: x["password_hash"] for x in s.execute("SELECT email, password_hash FROM users WHERE email LIKE '%@demo.fondarox.ci'")}
+assert len(pws) == 2 and check_password_hash(hashes["aminata@demo.fondarox.ci"], pws[0])
 assert not any(check_password_hash(h, "Demo-Chantier-2026") for h in hashes.values())
-assert api("post", "/api/v1/connexion", json=dict(email="koffi@demo.chantiervrai.ci", password=pws[1])).json["ok"]
+assert api("post", "/api/v1/connexion", json=dict(email="koffi@demo.fondarox.ci", password=pws[1])).json["ok"]
 print("comptes de revue des stores ok")
 shutil.rmtree(inst, ignore_errors=True)
 print("TOUT OK")

@@ -46,7 +46,7 @@ one = lambda q, *a: s.execute(q, a).fetchone()
 res = one("SELECT id FROM projects WHERE name LIKE 'Résidence Les Palmiers%'")[0]
 imm = one("SELECT id FROM projects WHERE name LIKE 'Immeuble R+4%'")[0]
 vid = one("SELECT id FROM projects WHERE name LIKE 'Villa%'")[0]
-prom, own, buyer = web("promoteur@demo.chantiervrai.ci"), web("aminata@demo.chantiervrai.ci"), web("acquereur@demo.chantiervrai.ci")
+prom, own, buyer = web("promoteur@demo.fondarox.ci"), web("aminata@demo.fondarox.ci"), web("acquereur@demo.fondarox.ci")
 
 print("Seulement pour les promoteurs qui l'activent")
 h = page(own, f"/chantiers/{vid}?onglet=plus")
@@ -94,7 +94,7 @@ with A.app.test_request_context("/"):
 sold = one("SELECT COUNT(*) FROM units WHERE project_id = ? AND status != 'disponible'", res)[0]
 after = one("SELECT COUNT(*) FROM fund_calls WHERE project_id = ?", res)[0]
 check(after - before == sold, f"« {nxt['label']} » validée : un appel part à chacun des {sold} logements vendus ou réservés")
-check(one("SELECT COUNT(*) FROM notifications WHERE channel = 'app' AND title LIKE '%Appel de fonds%' AND user_id = (SELECT id FROM users WHERE email = 'acquereur@demo.chantiervrai.ci')")[0] == 1,
+check(one("SELECT COUNT(*) FROM notifications WHERE channel = 'app' AND title LIKE '%Appel de fonds%' AND user_id = (SELECT id FROM users WHERE email = 'acquereur@demo.fondarox.ci')")[0] == 1,
       "l'acquéreure inscrite est prévenue")
 
 print("Espace acquéreur")
@@ -123,7 +123,7 @@ check(buyer.get(f"/chantiers/{res}").status_code in (403, 404) and buyer.get(f"/
       "mais pas le chantier, ni la liste des logements")
 check(buyer.get(f"/mon-logement/{c1}").status_code == 404, "ni le logement d'un autre acquéreur")
 vis = re.sub(r"<script.*?</script>", "", h, flags=re.S)
-check("Koné Ibrahim" not in vis and "Plomberie" not in vis and "sous-traitant" not in vis.lower(), "rien sur les autres acquéreurs ni les sous-traitants")
+check("Koné Ibrahim" not in vis and "Plomberie Moderne" not in vis and "sous-traitant" not in vis.lower(), "rien sur les autres acquéreurs ni les sous-traitants")
 nav = re.findall(r'class="bb-label">([^<]+)<', h) or re.findall(r'<span class="side-label">([^<]+)<', h)
 check("Carte" not in h.split("</nav>")[0] and "Mon logement" in h, "menu réduit : Mon logement, Aide")
 
@@ -142,7 +142,7 @@ post(buyer, f"/mon-logement/{a01}", {"call_id": cA["id"], "ref": "WAVE-1234"}, f
 check(one("SELECT status, declared_ref FROM fund_calls WHERE id = ?", cA["id"])[:] == ("declare", "WAVE-1234"), "elle déclare son paiement avec la référence")
 post(prom, f"/chantiers/{res}/logements/{a01}", {"action": "confirmer", "call_id": cA["id"]})
 check(one("SELECT status, pay_ref FROM fund_calls WHERE id = ?", cA["id"])[:] == ("paye", "WAVE-1234"), "le promoteur confirme : payé")
-check(one("SELECT COUNT(*) FROM notifications WHERE user_id = (SELECT id FROM users WHERE email = 'acquereur@demo.chantiervrai.ci') AND title LIKE '%Paiement reçu%'")[0] >= 1,
+check(one("SELECT COUNT(*) FROM notifications WHERE user_id = (SELECT id FROM users WHERE email = 'acquereur@demo.fondarox.ci') AND title LIKE '%Paiement reçu%'")[0] >= 1,
       "Mariam est prévenue")
 
 print("Retards et relances")

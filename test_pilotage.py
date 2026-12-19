@@ -39,9 +39,9 @@ def check(cond, label):
 
 assert "Propriétaire" in A.app.test_cli_runner().invoke(args=["demo"]).output
 cli = A.app.test_cli_runner()
-cli.invoke(args=["creer-admin", "awa@demo.chantiervrai.ci"])                       # fondateur
-cli.invoke(args=["creer-admin", "architecte@demo.chantiervrai.ci", "--role", "finance"])
-cli.invoke(args=["creer-admin", "quincaillerie@demo.chantiervrai.ci", "--role", "verification"])
+cli.invoke(args=["creer-admin", "awa@demo.fondarox.ci"])                       # fondateur
+cli.invoke(args=["creer-admin", "architecte@demo.fondarox.ci", "--role", "finance"])
+cli.invoke(args=["creer-admin", "quincaillerie@demo.fondarox.ci", "--role", "verification"])
 
 
 def login(email):
@@ -52,16 +52,16 @@ def login(email):
 
 
 print("Accès")
-check(login("aminata@demo.chantiervrai.ci").get("/admin/pilotage").status_code == 403, "propriétaire : refusé")
-check(login("quincaillerie@demo.chantiervrai.ci").get("/admin/pilotage").status_code == 403, "équipe vérification : refusé")
-check(login("architecte@demo.chantiervrai.ci").get("/admin/pilotage").status_code == 200, "équipe finance : autorisé")
-boss = login("awa@demo.chantiervrai.ci")
+check(login("aminata@demo.fondarox.ci").get("/admin/pilotage").status_code == 403, "propriétaire : refusé")
+check(login("quincaillerie@demo.fondarox.ci").get("/admin/pilotage").status_code == 403, "équipe vérification : refusé")
+check(login("architecte@demo.fondarox.ci").get("/admin/pilotage").status_code == 200, "équipe finance : autorisé")
+boss = login("awa@demo.fondarox.ci")
 check('href="/admin/pilotage"' in boss.get("/admin").get_data(as_text=True), "lien vers le pilotage en tête de l'administration")
 
 print("Calculs")
 s = A.connect()
 now = datetime.now(timezone.utc)
-uid = s.execute("SELECT id FROM users WHERE email = 'aminata@demo.chantiervrai.ci'").fetchone()[0]
+uid = s.execute("SELECT id FROM users WHERE email = 'aminata@demo.fondarox.ci'").fetchone()[0]
 pid = s.execute("SELECT id FROM projects LIMIT 1").fetchone()[0]
 before = {t["key"]: t["cur"] for t in KPI.tiles(s, 30, A.plan_prices(s))}
 d5 = (now - timedelta(days=5)).isoformat(timespec="seconds")
@@ -100,7 +100,7 @@ check(h.count('class="card pl-tile"') == 6 and h.count('class="card pl-chart"') 
 check(len(re.findall(r'class="pl-col[ "]', h)) == 48 and h.count("data-tip=") == 48, "chaque mois a son info-bulle")
 check(h.count("Voir les chiffres") == 4, "chaque graphique a sa vue en tableau")
 check('aria-current="true"' in h and "T4" in h, "période choisie signalée ; facture en retard listée")
-e = login("awa@demo.chantiervrai.ci")
+e = login("awa@demo.fondarox.ci")
 h = e.get("/admin/pilotage?lang=en").get_data(as_text=True)
 check("Business dashboard" in h and "Revenue collected" in h, "page traduite en anglais")
 print(f"\n{ok} contrôles réussis{' (PostgreSQL)' if PG else ''}.")

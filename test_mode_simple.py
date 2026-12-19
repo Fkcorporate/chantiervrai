@@ -48,7 +48,7 @@ def csrf(c, url):
 api = A.app.test_client()
 tok = lambda e: api.post("/api/v1/connexion", json=dict(email=e, password=PW)).json["token"]
 H = lambda t: {"Authorization": f"Bearer {t}"}
-AMI = "aminata@demo.chantiervrai.ci"
+AMI = "aminata@demo.fondarox.ci"
 vid = s.execute("SELECT id FROM projects WHERE name LIKE 'Villa%'").fetchone()[0]
 P = f"/chantiers/{vid}"
 labels = lambda groups: [i["label"] for g in groups for i in g["items"]]
@@ -102,7 +102,7 @@ check(api.post("/api/v1/compte/mode", json={"mode": "complet"}).status_code == 4
 check(own.post("/compte/mode", data={"mode": "complet"}).status_code == 400, "site : bascule refusée sans jeton CSRF")
 
 print("Les autres profils ne changent pas")
-chef = api.get(f"/api/v1{P}", headers=H(tok("koffi@demo.chantiervrai.ci"))).json["project"]
+chef = api.get(f"/api/v1{P}", headers=H(tok("koffi@demo.fondarox.ci"))).json["project"]
 check(chef["simple_mode"] is None and not any(g["collapsed"] for g in chef["functions"]), "chef : tout visible, pas de bascule")
 check(labels(chef["functions"]).count("Drone et caméra") <= 1, "chef : plus de « Drone et caméra » en double")
 s.execute("UPDATE users SET role = 'pro', profession = 'architecte' WHERE email = ?", (AMI,)); s.commit()

@@ -144,7 +144,7 @@ durl = f"/chantiers/{pid}/financement/dossier"
 h = html(own.get(durl))
 check(re.search(r"pièces? obligatoires? manquantes?", h) and "Pièce d'identité ou passeport" in h, "pièces manquantes listées")
 check("Titre de séjour" in h, "pièce propre à la diaspora demandée")
-check("Budget détaillé par étape" in h and "Fourni par ChantierVrai" in h, "budget et planning fournis par ChantierVrai")
+check("Budget détaillé par étape" in h and "Fourni par Fondarox" in h, "budget et planning fournis par Fondarox")
 r = post(own, durl, dict(kind="identite", file=(io.BytesIO(b"%PDF-1.4 passeport"), "passeport.pdf")), durl, files=True)
 check("Pièce ajoutée" in html(r), "pièce ajoutée")
 doc = one("SELECT id FROM fin_documents")[0]

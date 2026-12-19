@@ -1,4 +1,4 @@
-"""Test des acces equipe ChantierVrai : roles, sections visibles, actions autorisees, 2FA obligatoire, journal.
+"""Test des acces equipe Fondarox : roles, sections visibles, actions autorisees, 2FA obligatoire, journal.
 Lancement : python3 test_equipe.py
 """
 import os, re, sys, tempfile
@@ -83,7 +83,7 @@ assert "Aucun compte avec cet e-mail" in html(post(boss, "/admin/equipe", dict(a
 for k in staff:
     assert "a rejoint l&#39;équipe" in html(post(boss, "/admin/equipe", dict(action="add", email=f"{k}@cv.ci", role=k),
                                                    "/admin/equipe"))
-    assert one("SELECT COUNT(*) FROM notifications WHERE user_id=? AND title LIKE '%Accès équipe ChantierVrai%' AND channel='app'",
+    assert one("SELECT COUNT(*) FROM notifications WHERE user_id=? AND title LIKE '%Accès équipe Fondarox%' AND channel='app'",
                ids[f"{k}@cv.ci"])[0] == 1
     assert staff[k].get("/admin").status_code == 302          # pas encore de 2FA
     enable_2fa(staff[k])
