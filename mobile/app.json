@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "ChantierVrai",
-    "slug": "chantiervrai",
+    "name": "Fondarox",
+    "slug": "fondarox",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "scheme": "chantiervrai",
+    "scheme": "fondarox",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
@@ -17,19 +17,19 @@
       "en": "./locales/en.json"
     },
     "ios": {
-      "bundleIdentifier": "ci.chantiervrai.app",
+      "bundleIdentifier": "ci.fondarox.app",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "fr",
         "CFBundleAllowMixedLocalizations": true,
-        "NSCameraUsageDescription": "ChantierVrai utilise la caméra pour photographier l'avancement du chantier.",
-        "NSMicrophoneUsageDescription": "ChantierVrai utilise le micro pour les vidéos et les notes vocales du chantier.",
-        "NSLocationWhenInUseUsageDescription": "ChantierVrai vérifie que chaque photo est prise sur le terrain du chantier.",
+        "NSCameraUsageDescription": "Fondarox utilise la caméra pour photographier l'avancement du chantier.",
+        "NSMicrophoneUsageDescription": "Fondarox utilise le micro pour les vidéos et les notes vocales du chantier.",
+        "NSLocationWhenInUseUsageDescription": "Fondarox vérifie que chaque photo est prise sur le terrain du chantier.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "ci.chantiervrai.app",
+      "package": "ci.fondarox.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0E5A3A"
@@ -52,15 +52,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "ChantierVrai utilise la caméra pour photographier l'avancement du chantier.",
-          "microphonePermission": "ChantierVrai utilise le micro pour les vidéos et les notes vocales du chantier.",
+          "cameraPermission": "Fondarox utilise la caméra pour photographier l'avancement du chantier.",
+          "microphonePermission": "Fondarox utilise le micro pour les vidéos et les notes vocales du chantier.",
           "recordAudioAndroid": true
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "ChantierVrai vérifie que chaque photo est prise sur le terrain du chantier."
+          "locationWhenInUsePermission": "Fondarox vérifie que chaque photo est prise sur le terrain du chantier."
         }
       ],
       [
@@ -74,19 +74,19 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "ChantierVrai utilise le micro pour les notes vocales du chantier."
+          "microphonePermission": "Fondarox utilise le micro pour les notes vocales du chantier."
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "ChantierVrai utilise la caméra pour envoyer une photo dans la conversation du chantier.",
+          "cameraPermission": "Fondarox utilise la caméra pour envoyer une photo dans la conversation du chantier.",
           "photosPermission": false
         }
       ]
     ],
     "extra": {
-      "apiUrl": "https://chantiervrai.ci",
+      "apiUrl": "https://fondarox.ci",
       "eas": {
         "projectId": ""
       },

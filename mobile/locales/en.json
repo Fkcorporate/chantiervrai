@@ -1,8 +1,8 @@
 {
   "ios": {
-    "CFBundleDisplayName": "ChantierVrai",
-    "NSCameraUsageDescription": "ChantierVrai uses the camera to photograph the progress of the construction site.",
-    "NSMicrophoneUsageDescription": "ChantierVrai uses the microphone for site videos and voice notes.",
-    "NSLocationWhenInUseUsageDescription": "ChantierVrai checks that each photo is taken on the construction site."
+    "CFBundleDisplayName": "Fondarox",
+    "NSCameraUsageDescription": "Fondarox uses the camera to photograph the progress of the construction site.",
+    "NSMicrophoneUsageDescription": "Fondarox uses the microphone for site videos and voice notes.",
+    "NSLocationWhenInUseUsageDescription": "Fondarox checks that each photo is taken on the construction site."
   }
 }

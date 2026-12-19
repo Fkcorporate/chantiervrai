@@ -254,7 +254,7 @@ export function BrandHeader({ pitch }) {
     <View style={s.brand}>
       <View style={s.brandRow}>
         <View style={s.brandLogo}><Ionicons name="home" size={20} color="#fff" /></View>
-        <Text style={s.brandName}>ChantierVrai</Text>
+        <Text style={s.brandName}>Fondarox</Text>
       </View>
       {pitch ? <Text style={s.brandPitch}>{pitch}</Text> : null}
     </View>

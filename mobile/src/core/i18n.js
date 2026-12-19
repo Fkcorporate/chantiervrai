@@ -220,7 +220,7 @@ const EN = {
   'Cette version de l\'application est trop ancienne. Mettez-la à jour depuis le store.':
     'This version of the app is too old. Update it from the store.',
   'Paiements': 'Payments',
-  'ChantierVrai ne touche pas l\'argent : le payeur paie directement, puis le bénéficiaire confirme.': 'ChantierVrai never handles the money: the payer pays directly, then the recipient confirms.',
+  'Fondarox ne touche pas l\'argent : le payeur paie directement, puis le bénéficiaire confirme.': 'Fondarox never handles the money: the payer pays directly, then the recipient confirms.',
   'À confirmer': 'To confirm',
   'À payer': 'To pay',
   'Historique': 'History',

@@ -1,6 +1,6 @@
-# ChantierVrai – application Android et iPhone
+# Fondarox – application Android et iPhone
 
-Application native construite avec Expo (React Native) : un seul code pour Android et iPhone. Elle parle au serveur ChantierVrai par son API (`/api/v1`).
+Application native construite avec Expo (React Native) : un seul code pour Android et iPhone. Elle parle au serveur Fondarox par son API (`/api/v1`).
 
 ## Ce que fait l'application
 
@@ -89,8 +89,8 @@ C'est le principal intérêt d'une application native contre la fraude : prouver
    ```bash
    npx expo install @expo/app-integrity
    ```
-2. **Android (Play Integrity)** : activer l'API Play Integrity dans Google Cloud, lier l'application dans la Play Console, puis renseigner le numéro du projet Google Cloud dans `app.json` → `expo.extra.playIntegrityCloudProject`. Côté serveur : `PLAY_INTEGRITY_PACKAGE=ci.chantiervrai.app` et `PLAY_INTEGRITY_SERVICE_ACCOUNT`.
-3. **iPhone (App Attest)** : activer la capacité « App Attest » sur l'identifiant `ci.chantiervrai.app` dans le compte Apple Developer. Côté serveur : `APP_ATTEST_APP_ID=<identifiant d'équipe>.ci.chantiervrai.app`, et déposer le certificat racine d'Apple dans `services/certs/Apple_App_Attestation_Root_CA.pem` (téléchargé sur <https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem>). Pour les versions installées depuis Xcode ou TestFlight interne : `APP_ATTEST_DEV=1`.
+2. **Android (Play Integrity)** : activer l'API Play Integrity dans Google Cloud, lier l'application dans la Play Console, puis renseigner le numéro du projet Google Cloud dans `app.json` → `expo.extra.playIntegrityCloudProject`. Côté serveur : `PLAY_INTEGRITY_PACKAGE=ci.fondarox.app` et `PLAY_INTEGRITY_SERVICE_ACCOUNT`.
+3. **iPhone (App Attest)** : activer la capacité « App Attest » sur l'identifiant `ci.fondarox.app` dans le compte Apple Developer. Côté serveur : `APP_ATTEST_APP_ID=<identifiant d'équipe>.ci.fondarox.app`, et déposer le certificat racine d'Apple dans `services/certs/Apple_App_Attestation_Root_CA.pem` (téléchargé sur <https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem>). Pour les versions installées depuis Xcode ou TestFlight interne : `APP_ATTEST_DEV=1`.
 
 Déroulé sur iPhone : au premier envoi, l'application crée une clé dans la puce sécurisée et la fait attester par Apple ; le serveur vérifie l'attestation et garde la clé publique (`/api/v1/attestation/cle`). Ensuite chaque photo est signée avec cette clé, et le serveur vérifie la signature et le compteur (une signature rejouée est refusée).
 
@@ -101,7 +101,7 @@ Sans configuration, ou si le service Apple/Google ne répond pas, les preuves pa
 ## Tests
 
 ```bash
-npm test          # traductions, file hors ligne, et parcours complet contre un vrai serveur ChantierVrai
+npm test          # traductions, file hors ligne, et parcours complet contre un vrai serveur Fondarox
 npm run check     # vérification de la syntaxe
 ```
 

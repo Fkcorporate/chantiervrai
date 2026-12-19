@@ -1,4 +1,4 @@
-// Client de l'API ChantierVrai (/api/v1). Sans dependance a React Native : teste avec Node.
+// Client de l'API Fondarox (/api/v1). Sans dependance a React Native : teste avec Node.
 
 export class ApiError extends Error {
   constructor(message, status, body) {

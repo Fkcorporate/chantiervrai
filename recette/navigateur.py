@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     # --- Propriétaire : mots expliqués, message qui se ferme, hors ligne
     ctx = br.new_context(**mob); p = ctx.new_page(); errs = []
     p.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
-    login(p, "aminata@demo.chantiervrai.ci")
+    login(p, "aminata@demo.fondarox.ci")
     ok(p.locator(".flash").count() == 0 or p.locator(".flash .flash-close").count() > 0, "messages : bouton de fermeture")
     p.goto(srv.url + "/"); p.wait_for_load_state("networkidle")
     ok(p.locator(".bottombar").is_visible() and p.locator(".appbar").is_visible() and not p.locator("header nav.top").is_visible(),
@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     # --- Chef : guide des autorisations, puis photo envoyée par réseau faible
     ctx = br.new_context(**mob, geolocation={"latitude": 5.3521, "longitude": -3.8892}); p = ctx.new_page(); errs = []
     p.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
-    login(p, "koffi@demo.chantiervrai.ci")
+    login(p, "koffi@demo.fondarox.ci")
     p.goto(srv.url + f"/chantiers/{pid}"); p.wait_for_load_state("networkidle"); p.wait_for_timeout(400)
     ok(p.locator("#perm-guide").is_visible(), "premier envoi : guide des autorisations affiché")
     p.locator("#proof-form").scroll_into_view_if_needed()

@@ -1,5 +1,5 @@
 // Tests de la logique de l'application mobile (sans telephone) : traductions, file hors ligne,
-// et parcours complet contre le vrai serveur ChantierVrai avec le meme client API que l'application.
+// et parcours complet contre le vrai serveur Fondarox avec le meme client API que l'application.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -215,7 +215,7 @@ test('conversation et accueil des métiers contre le serveur (données de démon
     const as = async (who) => {
       let tok = null;
       const c = createApi({ baseUrl: base, getToken: async () => tok, lang: 'fr' });
-      tok = (await c.login(`${who}@demo.chantiervrai.ci`, 'Demo-Chantier-2026')).token;
+      tok = (await c.login(`${who}@demo.fondarox.ci`, 'Demo-Chantier-2026')).token;
       return c;
     };
     const own = await as('aminata');

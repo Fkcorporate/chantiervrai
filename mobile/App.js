@@ -1,4 +1,4 @@
-// Application ChantierVrai (Android et iPhone).
+// Application Fondarox (Android et iPhone).
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, BackHandler, Platform, View } from 'react-native';
 import Constants from 'expo-constants';

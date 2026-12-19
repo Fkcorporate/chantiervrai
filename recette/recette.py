@@ -1,4 +1,4 @@
-"""Recette de ChantierVrai en conditions reelles, puis mesure d'efficacite.
+"""Recette de Fondarox en conditions reelles, puis mesure d'efficacite.
 
   python3 recette/recette.py            # resultats dans recette/sortie/ (resultats.json + captures)
 
@@ -51,22 +51,22 @@ def scenario(srv):
     base = srv.url
     from playwright.sync_api import sync_playwright
 
-    # --- Equipe ChantierVrai ---
-    boss = Web(base).register("fondateur@chantiervrai.ci", name="Fondateur")
-    srv.flask("creer-admin", "fondateur@chantiervrai.ci")
+    # --- Equipe Fondarox ---
+    boss = Web(base).register("fondateur@fondarox.ci", name="Fondateur")
+    srv.flask("creer-admin", "fondateur@fondarox.ci")
     check(S, "Admin : la 2FA est exigée avant l'administration",
           boss.get("/admin", allow_redirects=False).headers.get("Location", "").endswith("/compte/securite"))
-    totp_login(boss, srv, "fondateur@chantiervrai.ci")
+    totp_login(boss, srv, "fondateur@fondarox.ci")
     check(S, "Admin : accès après activation de la 2FA", boss.get("/admin").status_code == 200)
     boss.form("/admin/abonnements", dict(action="prices", price_essentiel="15000", price_pro="45000", vat_rate="18",
                                          inspection_price="50000", inspection_payout="35000",
-                                         seller="ChantierVrai SAS\nAbidjan, Cocody\nRCCM CI-ABJ-2026-B-0001",
+                                         seller="Fondarox SAS\nAbidjan, Cocody\nRCCM CI-ABJ-2026-B-0001",
                                          bank="Banque X - IBAN CI00 0000"), "/admin")
     team = {}
     for role in ("verification", "support", "finance"):
-        w = Web(base).register(f"{role}@chantiervrai.ci", name=role.title())
-        boss.form("/admin/equipe", dict(action="add", email=f"{role}@chantiervrai.ci", role=role), "/admin/equipe")
-        totp_login(w, srv, f"{role}@chantiervrai.ci")
+        w = Web(base).register(f"{role}@fondarox.ci", name=role.title())
+        boss.form("/admin/equipe", dict(action="add", email=f"{role}@fondarox.ci", role=role), "/admin/equipe")
+        totp_login(w, srv, f"{role}@fondarox.ci")
         team[role] = w
     check(S, "Équipe : 3 membres avec rôle et 2FA", srv.one("SELECT COUNT(*) n FROM users WHERE is_admin=1 AND totp_on=1")["n"] == 4)
 
@@ -132,6 +132,14 @@ def scenario(srv):
     j = chef.call("POST", "/api/v1/rejoindre", json={"code": code}).json()
     check(S, "Chef : rejoint le chantier depuis l'application", j.get("ok"), j)
     steps = [dict(r) for r in srv.sql("SELECT id, name, amount FROM steps WHERE project_id=? ORDER BY position", pid)]
+    # Le plan commence par l'installation et le terrassement, déjà faits et réglés : le scénario démarre aux fondations
+    crit = ("fondation", "semelle", "radier", "pieux")
+    k0 = next(i for i, x in enumerate(steps) if any(w in x["name"].lower() for w in crit))
+    for x in steps[:k0]:
+        srv.sql("UPDATE steps SET status='paye' WHERE id=?", x["id"])
+    if k0:
+        srv.sql("UPDATE steps SET status='en_cours' WHERE id=?", steps[k0]["id"])
+    steps = steps[k0:]
 
     # Fondations : 6 photos sur 2 semaines (heure du serveur), toutes sur le terrain
     t0 = time.time()
@@ -177,7 +185,7 @@ def scenario(srv):
     inv = int(r.headers["Location"].split("/")[-1])
     own.form(f"/compte/factures/{inv}", {}, f"/compte/factures/{inv}")
     rid = srv.one("SELECT id, status FROM inspection_requests")
-    check(S, "Inspection : payée à ChantierVrai, en attente d'attribution", rid["status"] == "a_attribuer")
+    check(S, "Inspection : payée à Fondarox, en attente d'attribution", rid["status"] == "a_attribuer")
     team["verification"].form("/admin/inspections", dict(action="assign", id=rid["id"], inspector_id=insp_uid), "/admin")
     iid = srv.one("SELECT id FROM inspections")["id"]
     insp = Api(base).login("awa@inspection.ci")
@@ -190,7 +198,7 @@ def scenario(srv):
                                                                                      "ferraillage HA12 vérifié."), f"/chantiers/{pid}")
     check(S, "Inspection : rapport conforme déposé", srv.one("SELECT verdict FROM inspections WHERE id=?", iid)["verdict"] == "conforme")
     team["finance"].form("/admin/inspections", dict(action="payout", id=iid, reference="WAVE-INSP-001"), "/admin")
-    check(S, "Finance : inspectrice payée par ChantierVrai", srv.one("SELECT paid FROM inspections WHERE id=?", iid)["paid"] == 1)
+    check(S, "Finance : inspectrice payée par Fondarox", srv.one("SELECT paid FROM inspections WHERE id=?", iid)["paid"] == 1)
 
     # Contrôles de l'étape faits, validation, bon à payer, paiement déclaré, confirmé par le chef
     srv.sql("UPDATE step_checks SET status='conforme', checked_at=? WHERE step_id=? AND required=1", ago(0), st1["id"])

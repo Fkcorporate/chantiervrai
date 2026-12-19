@@ -10,7 +10,7 @@ import { createQueue } from '../core/queue';
 import { setLang, getLang } from '../core/i18n';
 
 const DEFAULT_URL = (Constants.expoConfig && Constants.expoConfig.extra && Constants.expoConfig.extra.apiUrl)
-  || 'https://chantiervrai.ci';
+  || 'https://fondarox.ci';
 const QUEUE_DIR = `${FileSystem.documentDirectory}envois/`;
 
 const state = { serverUrl: DEFAULT_URL, token: null, user: null, counts: { unread: 0, toConfirm: 0 }, listeners: new Set() };

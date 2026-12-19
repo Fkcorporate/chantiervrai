@@ -1,4 +1,4 @@
-// Paiements suivis : ChantierVrai ne touche pas l'argent.
+// Paiements suivis : Fondarox ne touche pas l'argent.
 // Le beneficiaire (chef, fournisseur, inspecteur) confirme ou conteste ; le payeur declare ce qu'il a paye.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -45,7 +45,7 @@ export default function PaymentsScreen({ back }) {
   return (
     <Screen large={!back} title={t('Paiements')} onBack={back} refreshing={loading} onRefresh={load}>
       <Banner text={msg.text} tone={msg.tone === 'error' ? 'error' : undefined} />
-      <T muted>{t('ChantierVrai ne touche pas l\'argent : le payeur paie directement, puis le bénéficiaire confirme.')}</T>
+      <T muted>{t('Fondarox ne touche pas l\'argent : le payeur paie directement, puis le bénéficiaire confirme.')}</T>
 
       {data.a_confirmer.length ? <T bold>{t('À confirmer')}</T> : null}
       {data.a_confirmer.map((p) => (

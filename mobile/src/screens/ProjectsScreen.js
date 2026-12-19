@@ -83,7 +83,7 @@ export default function ProjectsScreen({ go }) {
   const night = user.role === 'proprio' && projects.length > 0;
   return (
     <Screen large dark={night}
-      title={night || home ? '' : user.role === 'fournisseur' ? t('Mes commandes') : user.role === 'proprio' ? `${hello()}, ${(user.name || '').split(' ')[0]}` : 'ChantierVrai'}
+      title={night || home ? '' : user.role === 'fournisseur' ? t('Mes commandes') : user.role === 'proprio' ? `${hello()}, ${(user.name || '').split(' ')[0]}` : 'Fondarox'}
       refreshing={loading} onRefresh={load}>
       {night ? <NightGreeting name={user.name} hello={`${hello()} · ${todayLabel()}`} onPress={() => go('settings')} /> : null}
       <Banner text={error} tone="error" />

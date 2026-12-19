@@ -15,13 +15,13 @@ SITE = (5.3521, -3.8892)          # terrain du chantier, Bingerville
 # Serveur
 # --------------------------------------------------------------------------
 class Serveur:
-    """Lance ChantierVrai comme en production : pas de mode test, facturation appliquee, 2FA de l'equipe exigee."""
+    """Lance Fondarox comme en production : pas de mode test, facturation appliquee, 2FA de l'equipe exigee."""
 
     def __init__(self, port=None):
         self.port = port or self._free_port()
         self.instance = tempfile.mkdtemp(prefix="cv_recette_")
         self.env = dict(os.environ, CV_INSTANCE=self.instance, SECRET_KEY="recette-" + "x" * 40,
-                        COMPANY_NAME="ChantierVrai SAS", CONTACT_EMAIL="contact@chantiervrai.ci")
+                        COMPANY_NAME="Fondarox SAS", CONTACT_EMAIL="contact@fondarox.ci")
         self.env.pop("CV_SYNC", None)
         self.url = f"http://127.0.0.1:{self.port}"
         self.proc = None
