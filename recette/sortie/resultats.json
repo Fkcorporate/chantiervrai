@@ -1,5 +1,5 @@
 {
- "debut": "2026-12-17T13:19:23",
+ "debut": "2026-12-20T17:41:07",
  "controles": [
   {
    "section": "Scénario réel",
@@ -353,7 +353,7 @@
    "signalees": 3,
    "acceptees": 0,
    "taux_bon": 100,
-   "motif_exemple": "Image quasi identique à la preuve du 17/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 20/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'écran plein cadre d'une preuve",
@@ -363,7 +363,7 @@
    "signalees": 10,
    "acceptees": 0,
    "taux_bon": 100,
-   "motif_exemple": "Image quasi identique à la preuve du 17/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 20/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'écran avec le bord de l'écran visible",
@@ -373,7 +373,7 @@
    "signalees": 4,
    "acceptees": 1,
    "taux_bon": 90,
-   "motif_exemple": "Image quasi identique à la preuve du 17/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 20/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Recadrage d'une preuve avec la lumière modifiée (ancien « même endroit »)",
@@ -403,7 +403,7 @@
    "signalees": 15,
    "acceptees": 4,
    "taux_bon": 80,
-   "motif_exemple": "Image quasi identique à la preuve du 17/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 20/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'un autre chantier prise sur le terrain (sans IA)",
@@ -421,95 +421,95 @@
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 55,
-   "p95_ms": 68,
+   "mediane_ms": 57,
+   "p95_ms": 81,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 55,
-   "p95_ms": 88,
+   "mediane_ms": 59,
+   "p95_ms": 85,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 62,
-   "p95_ms": 91,
+   "mediane_ms": 64,
+   "p95_ms": 83,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 45,
-   "p95_ms": 65,
+   "mediane_ms": 41,
+   "p95_ms": 64,
    "erreurs": 0
   },
   {
    "page": "API : chantier du chef (application)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 28,
-   "p95_ms": 42,
+   "mediane_ms": 26,
+   "p95_ms": 48,
    "erreurs": 0
   },
   {
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 277,
-   "p95_ms": 549,
+   "mediane_ms": 292,
+   "p95_ms": 577,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 315,
-   "p95_ms": 570,
+   "mediane_ms": 328,
+   "p95_ms": 633,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 303,
-   "p95_ms": 513,
+   "mediane_ms": 321,
+   "p95_ms": 592,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 207,
-   "p95_ms": 370,
+   "mediane_ms": 223,
+   "p95_ms": 390,
    "erreurs": 0
   },
   {
    "page": "API : chantier du chef (application)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 107,
-   "p95_ms": 302,
+   "mediane_ms": 121,
+   "p95_ms": 358,
    "erreurs": 0
   },
   {
    "page": "Tâche quotidienne (120 chantiers)",
    "utilisateurs_simultanes": 1,
    "requetes": 1,
-   "mediane_ms": 1393,
-   "p95_ms": 1393,
+   "mediane_ms": 1287,
+   "p95_ms": 1287,
    "erreurs": 0
   }
  ],
  "parcours": [
   {
    "parcours": "Inscription du propriétaire et création du chantier (navigateur)",
-   "secondes": 6.3,
+   "secondes": 7.1,
    "clics": 14,
    "champs_saisis": 7
   },
@@ -533,5 +533,5 @@
   "etapes": 741
  },
  "erreurs_serveur": [],
- "fin": "2026-12-17T13:25:48"
+ "fin": "2026-12-20T17:47:34"
 }
