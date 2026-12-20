@@ -72,17 +72,21 @@ check('id="np-precise"' in h and "Préciser mon projet" in h and 'name="x_founda
 check("Piscine" in h and "Espaces verts" in h and "Cour pavée" in h, "piscine, cour, espaces verts parmi les options")
 tok = re.search(r'name="csrf" value="([^"]+)"', h).group(1)
 r = ami.post("/chantiers/plan-propose", data={"csrf": tok, "budget": "60000000", "levels": "1", "x_roof": "dalle", "x_hvac": "split",
-                                              "x_foundation": "radier", "opt_piscine": "1", "standing": "haut"})
+                                              "x_foundation": "radier", "opt_piscine": "1", "standing": "haut", "x_soil": "a_faire"})
 prop = r.get_json()
 check(r.status_code == 200 and any("radier" in x["name"] for x in prop["steps"]) and any(x["name"] == "Piscine" for x in prop["steps"]),
       "la proposition tient compte des précisions et de la piscine")
 check(all(x.get("trade") in PG.TRADE and x.get("trade_label") for x in prop["steps"]), "chaque étape proposée a son corps d'état")
 check(sum(x["amount"] for x in prop["steps"]) == 60_000_000, "montants = budget")
 check(next(x for x in prop["steps"] if x["name"] == "Piscine")["trade"] == "exterieurs", "la piscine va dans les extérieurs")
+check(prop["steps"][0]["name"].startswith("Étude de sol") and prop["steps"][0]["family"] == "go", "étude de sol à faire : première étape du plan")
+check('name="x_land"' in h and 'name="x_soil"' in h and 'name="x_architect"' in h and 'id="np-fam"' in h,
+      "surfaces, étude de sol, architecte, budget par corps d'état dans le formulaire")
 data = {"name": "Villa Riviera test", "address": "Riviera", "lat": "5.36", "lng": "-3.96", "radius": "80", "pay_mode": "suivi",
         "start_date": A.date.today().isoformat(), "levels": "1", "building_type": "maison", "x_foundation": "radier", "x_roof": "dalle",
         "x_hvac": "split", "x_rooms": "6", "x_baths": "3", "x_end": "2028-03-31", "x_permit": "PC 2026-0412", "x_crawl": "1",
-        "x_control": "bureau.controle@exemple.ci"}
+        "x_control": "bureau.controle@exemple.ci", "x_land": "600", "surface_floor": "240", "x_title": "TF 4521", "x_soil": "a_faire",
+        "x_architect": "archi@exemple.ci"}
 for i, st in enumerate(prop["steps"]):
     data[f"step_name_{i}"], data[f"step_amount_{i}"], data[f"step_days_{i}"], data[f"step_trade_{i}"] = st["name"], str(st["amount"]), str(st["days"]), st["trade"]
 post(ami, "/chantiers/nouveau", data)
@@ -92,6 +96,14 @@ check(one("SELECT COUNT(*) FROM steps WHERE project_id = ?", pr["id"])[0] == len
 check(tuple(pr[k] for k in ("foundation", "roof", "hvac", "rooms", "bathrooms", "crawl_space")) == ("radier", "dalle", "split", 6, 3, 1),
       "précisions enregistrées")
 check(pr["contract_end"] == "2028-03-31" and pr["permit_ref"] == "PC 2026-0412", "fin souhaitée et permis enregistrés")
+check((pr["surface_land"], pr["surface_floor"], pr["land_title"], pr["soil_study"]) == (600, 240, "TF 4521", "a_faire"), "surfaces, titre foncier et étude de sol enregistrés")
+check(one("SELECT 1 FROM invites WHERE email = 'archi@exemple.ci' AND project_id = ? AND role = 'architecte'", pr["id"]) is not None, "architecte invité par e-mail")
+code, h = page(ami, f"/chantiers/{pr['id']}/fiche")
+check("Caractéristiques techniques" in h and "Radier" in h and "À faire avant les fondations" in h, "fiche du projet : caractéristiques techniques")
+post(ami, f"/chantiers/{pr['id']}/fiche", {"x_tech": "1", "x_soil": "faite", "x_foundation": "radier", "x_roof": "dalle", "x_hvac": "centrale", "x_rooms": "7", "x_baths": "3",
+                                        "building_type": "maison", "levels": "1", "surface_land": "600", "surface_floor": "240", "permit_ref": "PC 2026-0412"})
+pr = one("SELECT * FROM projects WHERE id = ?", pr["id"])
+check((pr["soil_study"], pr["hvac"], pr["rooms"]) == ("faite", "centrale", 7), "caractéristiques modifiables dans la fiche")
 check(one("SELECT COUNT(*) FROM steps WHERE project_id = ? AND trade IS NULL", pr["id"])[0] == 0, "chaque étape porte son corps d'état")
 check(one("SELECT COUNT(*) FROM lots WHERE project_id = ?", pr["id"])[0] == 0, "aucun lot imposé à la création : la page Lots reste vide")
 import html as _html

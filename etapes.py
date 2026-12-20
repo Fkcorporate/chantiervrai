@@ -13,7 +13,7 @@ Le plan suit l'ordre d'un vrai chantier :
 La création reste rapide : tout ce qui suit est facultatif, rangé dans « Préciser mon projet ». Chaque étape garde son
 corps d'état ; les corps d'état du chantier sont créés tout seuls, avec leur montant et leurs dates.
 """
-from flask import flash, has_request_context, jsonify, request
+from flask import g, flash, has_request_context, jsonify, request
 
 from services.i18n import L, _
 
@@ -30,7 +30,8 @@ EXTRA_OPTIONS = {   # s'ajoutent aux options de ia_chantier (clôture, fosse, fo
     "jardin": (L("Espaces verts"), 0.015, 7, ("jardin", "gazon", "espaces verts")),
 }
 MIGRATIONS = {"projects": [("foundation", "TEXT"), ("crawl_space", "INTEGER NOT NULL DEFAULT 0"), ("roof", "TEXT"), ("hvac", "TEXT"),
-                           ("rooms", "INTEGER"), ("bathrooms", "INTEGER")]}
+                           ("rooms", "INTEGER"), ("bathrooms", "INTEGER"), ("soil_study", "TEXT")]}
+SOIL = {"faite": L("Faite"), "a_faire": L("À faire avant les fondations"), "non": L("Non prévue")}
 
 
 def opts_from(form):
@@ -40,15 +41,18 @@ def opts_from(form):
             "roof": f.get("x_roof") if f.get("x_roof") in ROOFS else "tole",
             "hvac": f.get("x_hvac") if f.get("x_hvac") in HVAC else "non",
             "baths": max(0, min(M.to_int(f.get("x_baths"), 2) or 0, 20)) if str(f.get("x_baths") or "").strip() else 2,
-            "standing": f.get("standing") if f.get("standing") in ("economique", "standard", "haut") else "standard"}
+            "standing": f.get("standing") if f.get("standing") in ("economique", "standard", "haut") else "standard",
+            "soil": f.get("x_soil") == "a_faire"}
 
 
-def plan(levels, foundation="semelles", crawl=False, roof="tole", hvac="non", baths=2, standing="standard"):
+def plan(levels, foundation="semelles", crawl=False, roof="tole", hvac="non", baths=2, standing="standard", soil=False):
     """Étapes types : (nom, part du budget, jours, corps d'état). Les parts font 100 %."""
     levels = max(0, min(int(levels or 0), 10))
     fin = {"economique": 0.85, "standard": 1.0, "haut": 1.3}[standing]
     st = []
     a = st.append
+    if soil:
+        a((_("Étude de sol (géotechnique)"), 0.6, 10, "terrassement"))
     a((_("Installation de chantier, implantation et terrassement"), 2.5, 10, "terrassement"))
     a((_("Fouilles et réseaux d'assainissement enterrés"), 2.5, 10, "terrassement"))
     a(({"semelles": _("Fondations : semelles et longrines"), "radier": _("Fondations : radier"),
@@ -139,9 +143,17 @@ def after_create(d, pid):
               (o["foundation"] if f.get("x_foundation") else None, 1 if o["crawl"] else 0, o["roof"] if f.get("x_roof") else None,
                o["hvac"] if f.get("x_hvac") else None, M.to_int(f.get("x_rooms"), None) if (f.get("x_rooms") or "").strip() else None,
                o["baths"] if (f.get("x_baths") or "").strip() else None, end, (f.get("x_permit") or "").strip()[:80] or None, pid))
+    area = lambda k: (lambda v: v if v and 0 < v < 1e7 else None)(M.to_float((f.get(k) or "").replace(" ", "")))
+    d.execute("UPDATE projects SET surface_land = COALESCE(?, surface_land), "
+              "land_title = COALESCE(?, land_title), soil_study = ? WHERE id = ?",
+              (area("x_land"), (f.get("x_title") or "").strip()[:80] or None,
+               f.get("x_soil") if f.get("x_soil") in SOIL else None, pid))
     email = (f.get("x_control") or "").strip().lower()
     if email:
         invite_control(d, p, email, me)
+    email = (f.get("x_architect") or "").strip().lower()
+    if email:
+        invite_architect(d, p, email, me)
 
 
 def invite_control(d, p, email, me):
@@ -162,6 +174,38 @@ def invite_control(d, p, email, me):
         flash(_("Ce compte n'est pas un bureau de contrôle vérifié : ajoutez-le plus tard dans le dossier du chantier."), "error")
 
 
+def invite_architect(d, p, email, me):
+    """Architecte donné à la création : ajouté s'il a un compte d'architecte, invité par e-mail sinon (accès plans et maquette)."""
+    if "@" not in email or "." not in email.split("@")[-1]:
+        flash(_("Adresse de l'architecte invalide : ajoutez-le plus tard dans Intervenants."), "error")
+        return
+    u = d.execute("SELECT * FROM users WHERE email = ? AND deleted = 0", (email,)).fetchone()
+    if u is None:
+        M.ENT.invite_project_member(p, email, "architecte", me)
+        flash(_("Invitation envoyée à l'architecte (%(e)s).", e=email), "ok")
+    elif u["role"] == "pro" and u["profession"] == "architecte":
+        d.execute("INSERT INTO project_members (project_id, user_id, role, created_at) VALUES (?,?,?,?)", (p["id"], u["id"], "architecte", M.now_iso()))
+        M.notify(p["id"], [u["id"]], L("Vous suivez un nouveau chantier"),
+                 L("%(name)s vous a ajouté au chantier « %(name2)s » : %(role)s.", name=me["name"], name2=p["name"], role=L("Architecte")),
+                 M.url_for("project", project_id=p["id"]), db=d)
+    else:
+        flash(_("Ce compte n'est pas un compte d'architecte : ajoutez-le plus tard dans Intervenants."), "error")
+
+
+def save_sheet(project_id):
+    """Fiche du projet (propriétaire) : caractéristiques techniques enregistrées en même temps que le reste."""
+    f = request.form
+    if "x_tech" not in f:
+        return
+    d = M.get_db()
+    pick = lambda k, ref: f.get(k) if f.get(k) in ref else None
+    num = lambda k, hi: (lambda v: max(0, min(v, hi)) if v is not None else None)(M.to_int(f.get(k), None))
+    d.execute("UPDATE projects SET soil_study = ?, foundation = ?, crawl_space = ?, roof = ?, hvac = ?, rooms = ?, bathrooms = ? WHERE id = ?",
+              (pick("x_soil", SOIL), pick("x_foundation", FOUNDATIONS), 1 if f.get("x_crawl") else 0, pick("x_roof", ROOFS),
+               pick("x_hvac", HVAC), num("x_rooms", 60), num("x_baths", 30), project_id))
+    d.commit()
+
+
 def init(module, pilotage):
     global M, PG
     M, PG = module, pilotage
@@ -170,6 +214,15 @@ def init(module, pilotage):
         M.MIGRATIONS.setdefault(t, []).extend(cols)
     M.step_plan = step_plan
     M.IACH.OPTIONS.update(EXTRA_OPTIONS)
+    app.jinja_env.globals.update(X_SOIL=SOIL)
+    base_sheet = app.view_functions["project_sheet"]
+
+    def project_sheet(project_id):
+        r = base_sheet(project_id)
+        if request.method == "POST" and g.get("project_role") == "owner":
+            save_sheet(project_id)
+        return r
+    app.view_functions["project_sheet"] = project_sheet
     app.jinja_env.globals["PLAN_OPTIONS"] = {k: v[0] for k, v in M.IACH.OPTIONS.items()}
     app.view_functions["plan_propose"] = M.role_required("proprio", "pro")(plan_propose_view)
     orig = M.create_project

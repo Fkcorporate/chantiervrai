@@ -570,6 +570,30 @@ def steps_view(d, p):
     return rows
 
 
+def steps_families(p):
+    """Étapes rangées en Gros œuvre, Second œuvre, Finitions et extérieurs, Réception : % réel et prévu de chaque famille."""
+    rows = steps_view(db(), p)
+    out = {}
+    for i, r in enumerate(rows, 1):
+        fam = FAMILY_OF.get(r["trade"], "fin" if r["trade"] == "autre" else "go")
+        out.setdefault(fam, []).append((i, r))
+    fams = []
+    for key, name, desc in FAMILIES:
+        if key not in out:
+            continue
+        items = out[key]
+        w = [max(1, r["st"]["amount"] or 0) for _i, r in items]
+        tw = sum(w)
+        real = sum(x * r["real"] for x, (_i, r) in zip(w, items)) / tw
+        planned = sum(x * r["planned"] for x, (_i, r) in zip(w, items)) / tw
+        done = all(r["tone"] == "done" for _i, r in items)
+        gap = real - planned
+        tone = "done" if done else ("late" if gap < -15 and planned > 0 else ("watch" if gap < -5 and planned > 0 else "ok"))
+        fams.append({"key": key, "name": name, "desc": desc, "real": real, "planned": planned, "tone": tone,
+                     "items": items, "amount": sum(r["st"]["amount"] or 0 for _i, r in items)})
+    return fams
+
+
 def set_step_progress(d, st, pct, src, user_id=None):
     pct = round(max(0.0, min(100.0, float(pct))), 1)
     d.execute("UPDATE steps SET progress = ?, progress_src = ?, progress_at = ?, progress_by = ? WHERE id = ?",
@@ -1319,7 +1343,7 @@ def init(module):
     app.add_url_rule("/chantiers/<int:project_id>/reunions", "meetings_page", lr(meetings_page), methods=["GET", "POST"])
     app.add_url_rule("/chantiers/<int:project_id>/reunions/<int:mid>", "meeting_page", lr(meeting_page), methods=["GET", "POST"])
     app.add_url_rule("/chantiers/<int:project_id>/etapes/<int:step_id>/rouvrir", "step_reopen", lr(step_reopen), methods=["POST"])
-    app.jinja_env.globals.update(steps_pct=lambda p: {r["st"]["id"]: r for r in steps_view(db(), p)}, FAMILY=FAMILY,
+    app.jinja_env.globals.update(steps_families=steps_families, steps_pct=lambda p: {r["st"]["id"]: r for r in steps_view(db(), p)}, FAMILY=FAMILY,
                                  pilot_card=project_card, step_reopenable=step_reopenable, change_cap=lambda p: change_cap(db(), p),
                                  money=money, TRADE=TRADE, fmt_qty=qf, qin=lambda x: f"{float(x or 0):g}".replace('.', ','))
 
