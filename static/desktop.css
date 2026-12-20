@@ -1,4 +1,4 @@
-/* ChantierVrai — ordinateur (≥ 1100 px) : interface de travail claire et dense, façon outil de gestion.
+/* Fondarox — ordinateur (≥ 1100 px) : interface de travail claire et dense, façon outil de gestion.
    Le téléphone garde son style « social » ; ce fichier n'est chargé qu'au-dessus de 1100 px (attribut media). */
 body{--dk-bg:#F7F6F3;--dk-panel:#FFFFFF;--dk-side:#FBFAF8;--dk-line:#E7E4DD;--dk-line2:#EFEDE8;--dk-ink:#14201A;--dk-ink2:#3A453F;
   --dk-mut:#6E7570;--dk-hover:#F3F1EC;--dk-on:#ECEAE3;--dk-forest:#0F3324;--dk-gold:#C9A46A;--dk-goldbg:#F7F0E1;--dk-goldtx:#7A5C22;
@@ -17,7 +17,7 @@ body.night main::before{display:none}
 .wrap,.wrap.wide{grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"side top" "side tabs" "side main"}
 body.has-app>.wrap>header{background:var(--dk-side);color:var(--dk-ink);border-right:1px solid var(--dk-line);padding:18px 12px;gap:14px}
 body.has-app>.wrap>header .brand{color:var(--dk-ink);font-size:16px;font-weight:750;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;padding:2px 8px 8px}
-body.has-app>.wrap>header .brand::before{content:"CV";width:28px;height:28px;border-radius:8px;background:var(--t-bg-0f3324,#0F3324);color:#E3C48E;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:0}
+body.has-app>.wrap>header .brand::before{content:"F";width:28px;height:28px;border-radius:8px;background:var(--t-bg-0f3324,#0F3324);color:#E3C48E;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:0}
 body.has-app nav.top{font-size:14px;gap:1px}
 body.has-app nav.top a{padding:8px 10px;border-radius:8px;color:var(--dk-ink2);font-weight:520;gap:10px;justify-content:flex-start}
 body.has-app nav.top a svg{width:17px;height:17px;opacity:.75}

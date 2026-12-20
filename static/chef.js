@@ -1,4 +1,4 @@
-/* ChantierVrai : capture des preuves sur le chantier.
+/* Fondarox : capture des preuves sur le chantier.
    - Photo : camera integree a l'application (pas de galerie). Repli sur l'appareil photo du telephone
      si la camera n'est pas accessible et si le chantier l'autorise.
    - Video : filmee dans l'application (camera + MediaRecorder, 90 s max), avec le meme jeton que les photos.
@@ -167,7 +167,7 @@
     camMode = mode === 'video' ? 'video' : 'photo';
     var accept = camMode === 'video' ? 'video/*' : 'image/*';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || (camMode === 'video' && !canRecord())) {
-      if (required) { status.textContent = T('Caméra non disponible dans ce navigateur. Ouvrez ChantierVrai dans Chrome ou Safari à jour.'); return; }
+      if (required) { status.textContent = T('Caméra non disponible dans ce navigateur. Ouvrez Fondarox dans Chrome ou Safari à jour.'); return; }
       return openFilePicker(accept);
     }
     var video = camMode === 'video' ? { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }

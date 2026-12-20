@@ -1,4 +1,4 @@
-/* ChantierVrai : confort d'utilisation, sur toutes les pages.
+/* Fondarox : confort d'utilisation, sur toutes les pages.
    - Mots techniques expliqués au toucher (glossaire fourni par le serveur, dans la langue de la page).
    - Formulaires : le bouton indique l'envoi en cours et empêche le double envoi.
    - Messages de confirmation qui s'effacent seuls ; messages d'erreur gardés jusqu'à fermeture.
