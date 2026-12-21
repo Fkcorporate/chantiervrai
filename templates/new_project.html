@@ -73,13 +73,28 @@
 <label>{{ _("Niveaux") }}<select name="levels" id="levels">{% for n in range(0, 6) %}<option value="{{ n }}"{% if n == 1 %} selected{% endif %}>{{ _("Plain-pied (R+0)") if n == 0 else 'R+' ~ n }}</option>{% endfor %}</select></label>
 <label>{{ _("Surface habitable (m², facultatif)") }}<input name="surface_floor" inputmode="decimal" placeholder="{{ _("ex.") }} 180"></label>
 </div>
+<div class="np-road" id="np-road" hidden>
+<div class="grid3">
+<label>{{ _("Longueur de la route (km)") }}<input name="x_road_km" inputmode="decimal" placeholder="12,4" class="x-plan"></label>
+<label id="np-road-surf">{{ _("Revêtement") }}<select name="x_road_surface" class="x-plan">{% for k, v in ROAD_SURFACES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Largeur de chaussée (m, facultatif)") }}<input name="x_road_width" inputmode="decimal" placeholder="7"></label>
+</div>
+<span class="muted small">{{ _("Le plan proposé suit les couches de la chaussée. Après la création, dessinez l'axe sur la carte : l'avancement se suit au PK, tronçon par tronçon.") }}</span>
+</div>
 <label>{{ _("Date de début des travaux") }}<input type="date" name="start_date" value="{{ today }}"></label>
 <label>{{ _("Finition") }}<select id="standing">{% for k, v in PLAN_STANDING.items() %}<option value="{{ k }}"{% if k == 'standard' %} selected{% endif %}>{{ v|tr }}</option>{% endfor %}</select></label>
 <div class="np-opts"><span class="muted">{{ _("Aussi à construire :") }}</span>{% for k, v in PLAN_OPTIONS.items() %}<label class="check"><input type="checkbox" class="plan-opt" value="{{ k }}"> {{ v|tr }}</label>{% endfor %}</div>
 <label>{{ _("Ce que vous voulez, en quelques mots (facultatif)") }}<textarea id="wish" rows="2" maxlength="1500" placeholder="{{ _("Ex. villa R+1 avec 4 chambres, une terrasse sur le toit et une petite piscine") }}"></textarea></label>
 
-<details class="np-precise" id="np-precise"><summary><b>{{ _("Préciser mon projet") }}</b><span class="muted">{{ _("Facultatif : fondations, toiture, pièces, climatisation, extérieurs, fin, permis, bureau de contrôle. Le plan s'adapte ; vous pouvez aussi le faire plus tard.") }}</span></summary>
+<details class="np-precise" id="np-precise"><summary><b>{{ _("Préciser mon projet") }}</b><span class="muted">{{ _("Facultatif : surfaces, étude de sol, fondations, toiture, pièces, climatisation, fin, permis, architecte, bureau de contrôle. Le plan s'adapte ; vous pouvez aussi le faire plus tard.") }}</span></summary>
 <div class="np-precise-body">
+<b class="np-pt">{{ _("Le terrain") }}</b>
+<div class="grid2">
+<label>{{ _("Surface du terrain (m²)") }}<input name="x_land" inputmode="decimal" placeholder="500"></label>
+<label>{{ _("Titre foncier ou ACD") }}<input name="x_title" maxlength="80" placeholder="TF 12345 / ACD n°…"></label>
+</div>
+<label>{{ _("Étude de sol") }}<select name="x_soil" class="x-plan"><option value="">{{ _("Je ne sais pas encore") }}</option>{% for k, v in X_SOIL.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select><small class="muted">{{ _("Elle dit quelles fondations faire. « À faire » ajoute une étape au début du plan.") }}</small></label>
+<b class="np-pt">{{ _("La construction") }}</b>
 <div class="grid3">
 <label>{{ _("Fondations") }}<select name="x_foundation" class="x-plan"><option value="">{{ _("Je ne sais pas encore") }}</option>{% for k, v in X_FOUNDATIONS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
 <label>{{ _("Toiture") }}<select name="x_roof" class="x-plan"><option value="">{{ _("Je ne sais pas encore") }}</option>{% for k, v in X_ROOFS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
@@ -91,8 +106,10 @@
 <label>{{ _("Fin des travaux souhaitée") }}<input type="date" name="x_end"></label>
 </div>
 <label class="check"><input type="checkbox" name="x_crawl" value="1" class="x-plan"> {{ _("Vide sanitaire sous la maison (terrain humide ou en pente)") }}</label>
-<div class="grid2">
+<b class="np-pt">{{ _("Le dossier et les intervenants") }}</b>
+<div class="grid3">
 <label>{{ _("Permis de construire (référence)") }}<input name="x_permit" maxlength="80" placeholder="{{ _('Ex. PC n° 2026-0412') }}"></label>
+<label>{{ _("Architecte (e-mail)") }}<input name="x_architect" type="email" maxlength="120" placeholder="{{ _('Il verra les plans et la maquette') }}"></label>
 <label>{{ _("Bureau de contrôle (e-mail)") }}<input name="x_control" type="email" maxlength="120" placeholder="{{ _('Il certifiera les travaux avant paiement') }}"></label>
 </div>
 </div>
@@ -116,6 +133,7 @@
 <div class="np-list" id="steps"></div>
 <button type="button" class="linkish" id="add-step">+ {{ _("Ajouter une étape") }}</button>
 <div class="np-total" id="total" aria-live="polite"></div>
+<div class="np-fam" id="np-fam" hidden><b>{{ _("Budget par corps d'état") }}</b><span class="muted small">{{ _("Changez le montant d'une famille : ses étapes suivent, au prorata.") }}</span><div class="np-fam-rows" id="np-fam-rows"></div></div>
 </div>
 <div class="card stack plan-tips" id="plan-tips" hidden></div>
 <details class="card fold-upload" id="quote-box">
@@ -307,12 +325,13 @@
 
   /* --- Étapes : liste libre, montants lisibles, total contrôlé --- */
   var list = document.getElementById('steps');
-  function row(n, a, d, t, tl) {
+  var FAM = {{ [['go', _('Gros œuvre')], ['so', _('Second œuvre')], ['fin', _('Finitions et extérieurs')], ['rec', _('Réception')]]|tojson }};
+  function row(n, a, d, t, tl, f) {
     var r = document.createElement('div'); r.className = 'np-row';
     r.innerHTML = '<span class="np-num"></span><span class="np-nw"><input class="n" aria-label="' + T.step + '"><input type="hidden" class="t"><small class="np-tr"></small></span><span class="money"><input class="a" inputmode="numeric" aria-label="' + T.amount +
       '"><em>FCFA</em></span><span class="days"><input class="d" inputmode="numeric" aria-label="' + T.days + '"><em>' + T.days + '</em></span><button type="button" class="np-del" aria-label="' + T.remove + '">×</button>';
     r.querySelector('.n').value = n || ''; r.querySelector('.a').value = a ? fmt(a) : ''; r.querySelector('.d').value = d || '';
-    r.querySelector('.t').value = t || ''; r.querySelector('.np-tr').textContent = tl || '';
+    r.querySelector('.t').value = t || ''; r.querySelector('.np-tr').textContent = tl || ''; r.dataset.fam = f || '';
     r.querySelector('.n').addEventListener('change', function () { r.querySelector('.t').value = ''; r.querySelector('.np-tr').textContent = ''; });
     r.querySelector('.a').addEventListener('input', function () { var v = num(this.value); this.value = v ? fmt(v) : ''; total(); });
     r.querySelector('.n').addEventListener('input', total);
@@ -333,6 +352,30 @@
     if (b) out += t === b ? ' <span class="tag green">' + T.match + '</span>'
                           : ' <span class="tag amber">' + fmt(Math.abs(t - b)) + ' FCFA ' + (t > b ? T.gap_more : T.gap_less) + '</span>';
     document.getElementById('total').innerHTML = out;
+    fams();
+  }
+  /* Budget par famille : la somme des étapes de chaque famille, modifiable */
+  function fams() {
+    var box = document.getElementById('np-fam'), rows = document.getElementById('np-fam-rows'), sums = {}, n = 0, t = 0;
+    list.querySelectorAll('.np-row').forEach(function (r) { var f = r.dataset.fam; if (f && r.querySelector('.n').value.trim()) { sums[f] = (sums[f] || 0) + num(r.querySelector('.a').value); n++; } t += num(r.querySelector('.a').value); });
+    if (!n || document.activeElement && document.activeElement.closest && document.activeElement.closest('#np-fam')) { box.hidden = !n; return; }
+    box.hidden = false; rows.innerHTML = '';
+    FAM.forEach(function (fk) {
+      var k = fk[0];
+      if (!(k in sums)) return;
+      var d = document.createElement('label'); d.className = 'np-fam-r';
+      d.innerHTML = '<span>' + fk[1] + '<small>' + (t ? Math.round(100 * sums[k] / t) : 0) + ' %</small></span><span class="money"><input inputmode="numeric" data-fam="' + k + '"><em>FCFA</em></span>';
+      var inp = d.querySelector('input'); inp.value = fmt(sums[k]);
+      inp.addEventListener('input', function () { var v = num(this.value); this.value = v ? fmt(v) : ''; });
+      inp.addEventListener('change', function () {
+        var v = num(this.value), old = sums[k]; if (!v || !old) return;
+        var rs = [].filter.call(list.querySelectorAll('.np-row'), function (r) { return r.dataset.fam === k && r.querySelector('.n').value.trim(); });
+        var left = v;
+        rs.forEach(function (r, i) { var a = i === rs.length - 1 ? left : Math.round(num(r.querySelector('.a').value) * v / old / 1000) * 1000; left -= a; r.querySelector('.a').value = fmt(a); });
+        this.blur(); total();
+      });
+      rows.appendChild(d);
+    });
   }
   function proposeLocal(b, lv) {
     var plan = PLANS[lv] || PLANS[1];
@@ -361,11 +404,13 @@
     fd.append('start_date', (form.querySelector('[name=start_date]') || {}).value || '');
     fd.append('standing', document.getElementById('standing').value); fd.append('wish', document.getElementById('wish').value);
     document.querySelectorAll('.plan-opt:checked').forEach(function (o) { fd.append('opt_' + o.value, '1'); });
-    document.querySelectorAll('#np-precise [name^=x_]').forEach(function (x) { if (x.type === 'checkbox') { if (x.checked) fd.append(x.name, '1'); } else if (x.value) fd.append(x.name, x.value); });
+    fd.append('building_type', document.getElementById('btype').value);
+    if (ROAD[document.getElementById('btype').value]) document.querySelectorAll('#np-road [name^=x_]').forEach(function (x) { if (x.value) fd.append(x.name, x.value); });
+    else document.querySelectorAll('#np-precise [name^=x_]').forEach(function (x) { if (x.type === 'checkbox') { if (x.checked) fd.append(x.name, '1'); } else if (x.value) fd.append(x.name, x.value); });
     var btn = document.getElementById('split'); btn.classList.add('is-busy');
     fetch({{ url_for('plan_propose')|tojson }}, {method: 'POST', body: fd, credentials: 'same-origin'})
       .then(function (r) { if (!r.ok) throw r; return r.json(); })
-      .then(function (r) { list.innerHTML = ''; r.steps.forEach(function (s) { row(s.name, s.amount, s.days, s.trade, s.trade_label); }); total(); tips(r); })
+      .then(function (r) { list.innerHTML = ''; r.steps.forEach(function (s) { row(s.name, s.amount, s.days, s.trade, s.trade_label, s.family); }); total(); tips(r); })
       .catch(function () { proposeLocal(b, lv); })
       .then(function () { btn.classList.remove('is-busy'); });
   }
@@ -392,6 +437,19 @@
   /* Les étapes proposées s'affichent tout de suite sur leur page */
   document.getElementById('split').addEventListener('click', function () { if (cur === 2 && check(2)) show(3); });
   document.getElementById('levels').addEventListener('change', function () { if (num(document.getElementById('budget').value)) propose(); });
+  /* Route : champs de la route à la place de ceux du bâtiment */
+  var ROAD = {{ ROAD_TYPES.keys()|list|tojson }}.reduce(function (o, k) { o[k] = 1; return o; }, {});
+  function roadMode() {
+    var on = !!ROAD[document.getElementById('btype').value];
+    document.getElementById('np-road').hidden = !on;
+    document.getElementById('np-road-surf').hidden = document.getElementById('btype').value === 'route_terre';
+    ['levels', 'standing'].forEach(function (id) { var e = document.getElementById(id); if (e) e.closest('label').hidden = on; });
+    var sf = form.querySelector('[name=surface_floor]'); if (sf) sf.closest('label').hidden = on;
+    ['np-precise'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = on; });
+    var op = document.querySelector('.np-opts'); if (op) op.hidden = on;
+  }
+  document.getElementById('btype').addEventListener('change', function () { roadMode(); if (num(document.getElementById('budget').value)) propose(); });
+  roadMode();
   document.querySelectorAll('.x-plan, .plan-opt, #standing').forEach(function (x) { x.addEventListener('change', function () { if (num(document.getElementById('budget').value)) propose(); }); });
   document.getElementById('add-step').addEventListener('click', function () { row('', '', '').querySelector('.n').focus(); });
   DEFAULT.forEach(function (s) { row(s[0], s[1], s[2]); });

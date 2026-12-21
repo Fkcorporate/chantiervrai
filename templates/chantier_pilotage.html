@@ -15,7 +15,7 @@
 <div class="pg-m"><span>{{ _("Prévu à ce jour") }}</span><b>{{ (ov.planned or 0)|round|int }}<small>%</small></b><em>{{ _("selon le planning") }}</em></div>
 {% set gp = ov.gap or 0 %}
 <div class="pg-m gap {{ 'late' if gp < -8 else ('watch' if gp < -3 else 'ok') }}"><span>{{ _("Écart") }}</span><b>{{ '+' if gp > 0 }}{{ gp|round|int }}<small>{{ _("pts") }}</small></b><em>{{ _("en retard") if gp < -3 else (_("en avance") if gp > 3 else _("dans les temps")) }}</em></div>
-<div class="pg-m est"><span>{{ _("Estimation photo") }}</span><b>{% if ov.est is not none %}{{ ov.est|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{% if ov.est_day %}{{ _("photos du %(d)s", d=ov.est_day.strftime('%d/%m')) }}{% elif ov.est is not none %}{{ _("d'après le % de chaque étape") }}{% else %}{{ _("pas encore") }}{% endif %}</em></div>
+<div class="pg-m est"><span>{{ _("Estimation photo") if ov.est_day else _("Avancement estimé") }}</span><b>{% if ov.est is not none %}{{ ov.est|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{% if ov.est_day %}{{ _("photos du %(d)s", d=ov.est_day.strftime('%d/%m')) }}{% elif ov.est is not none %}{{ _("d'après le % de chaque étape") }}{% else %}{{ _("pas encore") }}{% endif %}</em></div>
 </div>
 <div class="pg-hero-bar" aria-hidden="true"><i style="width:{{ (ov.real or 0)|round(1) }}%"></i><u style="left:{{ (ov.planned or 0)|round(1) }}%"></u>{% if ov.est is not none %}<s style="left:{{ ov.est|round(1) }}%"></s>{% endif %}</div>
 {% endif %}
