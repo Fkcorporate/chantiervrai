@@ -1,5 +1,5 @@
 {
- "debut": "2026-12-20T17:41:07",
+ "debut": "2026-12-20T19:40:40",
  "controles": [
   {
    "section": "Scénario réel",
@@ -421,32 +421,32 @@
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 57,
-   "p95_ms": 81,
+   "mediane_ms": 52,
+   "p95_ms": 61,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 59,
-   "p95_ms": 85,
+   "mediane_ms": 51,
+   "p95_ms": 70,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 64,
-   "p95_ms": 83,
+   "mediane_ms": 55,
+   "p95_ms": 73,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 41,
-   "p95_ms": 64,
+   "mediane_ms": 43,
+   "p95_ms": 55,
    "erreurs": 0
   },
   {
@@ -454,62 +454,62 @@
    "utilisateurs_simultanes": 5,
    "requetes": 30,
    "mediane_ms": 26,
-   "p95_ms": 48,
+   "p95_ms": 35,
    "erreurs": 0
   },
   {
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 292,
-   "p95_ms": 577,
+   "mediane_ms": 291,
+   "p95_ms": 554,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 328,
-   "p95_ms": 633,
+   "mediane_ms": 312,
+   "p95_ms": 544,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 321,
-   "p95_ms": 592,
+   "mediane_ms": 312,
+   "p95_ms": 521,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 223,
-   "p95_ms": 390,
+   "mediane_ms": 211,
+   "p95_ms": 396,
    "erreurs": 0
   },
   {
    "page": "API : chantier du chef (application)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 121,
-   "p95_ms": 358,
+   "mediane_ms": 126,
+   "p95_ms": 271,
    "erreurs": 0
   },
   {
    "page": "Tâche quotidienne (120 chantiers)",
    "utilisateurs_simultanes": 1,
    "requetes": 1,
-   "mediane_ms": 1287,
-   "p95_ms": 1287,
+   "mediane_ms": 1275,
+   "p95_ms": 1275,
    "erreurs": 0
   }
  ],
  "parcours": [
   {
    "parcours": "Inscription du propriétaire et création du chantier (navigateur)",
-   "secondes": 7.1,
+   "secondes": 7.3,
    "clics": 14,
    "champs_saisis": 7
   },
@@ -533,5 +533,5 @@
   "etapes": 741
  },
  "erreurs_serveur": [],
- "fin": "2026-12-20T17:47:34"
+ "fin": "2026-12-20T19:47:06"
 }
