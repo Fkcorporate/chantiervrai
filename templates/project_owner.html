@@ -400,11 +400,14 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {% if tab == 'etapes' %}
 <h1>{{ _("Étapes et paiements") }}</h1>
 <button type="button" class="fn-cta" data-sheet="fn-drawer" aria-haspopup="dialog"><span class="fn-cta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="fn-cta-txt"><b>{{ _("Toutes les fonctions du chantier") }}</b><span>{{ _("Décompte, confiance, qualité, financement, notes, plan et réalité…") }}</span></span><span class="fn-cta-chev" aria-hidden="true">›</span></button>
+{% set fams = steps_families(p) %}{% set smap = {} %}{% for st in s.steps %}{% if smap.update({st.id: st}) %}{% endif %}{% endfor %}
+{% if fams|length > 1 %}<div class="fam-sum">{% for fm in fams %}<a href="#fam-{{ fm.key }}" class="fam-k fam-{{ fm.tone }}"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><span class="pg-bar sm"><i style="width:{{ fm.real|round(1) }}%"></i>{% if fm.tone != 'done' %}<u style="left:{{ fm.planned|round(1) }}%"></u>{% endif %}</span><small>{{ pl(fm['items']|length, "%(k)s étape(s)", k=fm['items']|length) }}{% if fm.tone != 'done' %} · {{ _("prévu %(p)s %%", p=fm.planned|round|int) }}{% endif %}</small></a>{% endfor %}</div>{% endif %}
 <div class="steps-list">{% set svmap = steps_pct(p) %}
-{% for st in s.steps %}
+{% for fm in fams %}<section class="fam-grp" id="fam-{{ fm.key }}">{% if fams %}<div class="fam-h"><div><b>{{ fm.name }}</b><small class="muted">{{ fm.desc }}</small></div><span class="fam-pct fam-{{ fm.tone }}">{{ fm.real|round|int }} %</span></div>{% endif %}
+{% for idx, r in fm['items'] %}{% set st = smap.get(r.st.id, r.st) %}
 {% set okc = ok_by_step.get(st.id, 0) %}{% set sv = svmap.get(st.id) %}
 <div class="step{% if st.status == 'declare' %} decl{% elif st.status == 'en_cours' %} cur{% endif %}">
-<div class="row"><b>{{ loop.index }}. {{ st.name }}</b><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
+<div class="row"><b>{{ idx }}. {{ st.name }}</b><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
 <div class="muted">{{ fcfa(st.amount) }} {{ _("FCFA ·") }} {{ okc }} {{ pl(okc, "preuve(s) vérifiée(s)") }}{% if schedule.get(st.id) %} {{ _("· fin prévue") }} {{ d(schedule[st.id]) }}{% endif %}{% if st.pay_ref %} {{ _("· Réf.") }} {{ st.pay_ref }}{% endif %}</div>
 {% if sv %}<div class="st-prog {{ sv.tone }}"><span class="pg-bar sm"><i style="width:{{ sv.real|round(1) }}%"></i>{% if sv.tone != 'done' %}<u style="left:{{ sv.planned|round(1) }}%"></u>{% endif %}</span><b>{{ sv.real|round|int }} %</b>{% if sv.tone != 'done' and st.status != 'declare' %}<small>{{ _("prévu %(p)s %%", p=sv.planned|round|int) }}</small>{% endif %}</div>{% endif %}
 {% set cs = checks_by_step.get(st.id) %}
@@ -444,6 +447,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 </form>
 {% endif %}
 </div>
+{% endfor %}</section>
 {% endfor %}
 </div>
 

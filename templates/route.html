@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Route") }} · {{ p.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block content %}
+{% set tw = fams|sum(attribute='amount') or 1 %}
+{% set ns = namespace(v=0) %}{% for fm in fams %}{% set ns.v = ns.v + fm.real * fm.amount %}{% endfor %}
+<section class="rd-hero">
+<a class="rd-back" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<span class="rd-eye">{{ ROAD_KINDS.get(p.road_kind, '') }}{% if p.road_surface %} · {{ SURFACES.get(p.road_surface) }}{% endif %}{% if p.road_width %} · {{ p.road_width|qte }} m{% endif %}</span>
+<h1>{{ _("Route : avancement au PK") }}</h1>
+<div class="rd-top">
+<div class="rd-big"><b>{{ (ns.v / tw)|round|int }}<small>%</small></b><span>{{ _("avancement global") }}</span></div>
+<div class="rd-len"><b>{{ (length / 1000)|qte }} <small>km</small></b><span>PK {{ pk(0, p) }} → PK {{ pk(length, p) }}</span><span>{{ pl(secs|length, "%(k)s tronçon(s)", k=secs|length) }} {{ _("de %(m)s m", m=p.road_section_m or 1000) }}</span></div>
+</div>
+<div class="rd-fams">{% for fm in fams %}<a href="#rd-schema" class="rd-fam"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><i style="--v:{{ fm.real|round(1) }}"></i></a>{% endfor %}</div>
+</section>
+
+<section class="card rd-map-card" id="rd-carte">
+<div class="rd-h"><b>{{ _("Tracé et photos au PK") }}</b><span class="muted">{% if pts %}{{ _("Photos contrôlées à %(c)s m de l'axe au plus.", c=p.road_corridor or 60) }}{% else %}{{ _("Dessinez l'axe de la route : les photos seront contrôlées le long du tracé et recevront leur PK.") }}{% endif %}</span></div>
+<div id="rd-map"></div>
+<div class="rd-legend"><span><i class="lg-none"></i>{{ _("pas commencé") }}</span>
+<span><i style="background:#8A6A3B"></i>{{ _("Terrassements") }}</span><span><i style="background:#9AA39E"></i>{{ _("Couches de chaussée") }}</span><span><i style="background:#1E2421"></i>{{ _("Revêtement fait") }}</span><span><i class="lg-ph"></i>{{ _("Photo") }}</span></div>
+{% if can_edit %}<form method="post" class="rd-axis-form" id="rd-axis-form">{{ csrf() }}<input type="hidden" name="action" value="axis"><input type="hidden" name="anchor" value="#rd-carte"><input type="hidden" name="axis" id="rd-axis">
+<button type="button" class="btn ghost small" id="rd-draw">{{ _("Redessiner l'axe") if pts else _("Dessiner l'axe") }}</button>
+<span class="rd-draw-tools" id="rd-tools" hidden><span class="muted small">{{ _("Touchez la carte le long de la route, du début à la fin.") }}</span><button type="button" class="btn ghost small" id="rd-undo">{{ _("Retirer le dernier point") }}</button><button class="btn small" type="submit">{{ _("Enregistrer le tracé") }}</button></span>
+</form>{% endif %}
+</section>
+
+<section class="card rd-schema" id="rd-schema">
+<div class="rd-h"><b>{{ _("Schéma itinéraire") }}</b><span class="muted">{{ _("Chaque couche, tronçon par tronçon. Une étape validée par le propriétaire compte pour 100 %.") }}</span></div>
+{% if secs %}
+<div class="rd-scroll"><table class="rd-tbl no-cards">
+<thead><tr><th class="rd-sticky">{{ _("Étape") }}</th>{% for i, a, b in secs %}<th>{{ pk(a, p) }}</th>{% endfor %}<th class="num">%</th></tr></thead>
+<tbody>{% for r in rows %}<tr class="{{ 'lin' if r.linear else 'pon' }}">
+<th class="rd-sticky" scope="row"><a href="{{ url_for('step_page', project_id=p.id, step_id=r.st.id) }}">{{ r.st.name }}</a></th>
+{% for c in r.cells %}<td><span class="rd-c" style="--v:{{ c.pct|round|int }}" title="{{ r.st.name }} · PK {{ pk(secs[c.sec][1], p) }} → {{ pk(secs[c.sec][2], p) }} : {{ c.pct|round|int }} %">{% if c.pct >= 99.9 %}✓{% elif c.pct > 0 %}{{ c.pct|round|int }}{% endif %}</span></td>{% endfor %}
+<td class="num"><b>{{ r.pct|round|int }} %</b></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="muted">{{ _("Indiquez la longueur de la route ou dessinez son axe pour découper les tronçons.") }}</p>{% endif %}
+{% if can_declare and secs %}
+<form method="post" class="rd-decl">{{ csrf() }}<input type="hidden" name="action" value="declare"><input type="hidden" name="anchor" value="#rd-schema">
+<b>{{ _("Déclarer l'avancement d'une couche") }}</b>
+<div class="rd-decl-row">
+<label class="w2">{{ _("Étape") }}<select name="step_id">{% for r in rows %}{% if r.st.status in ('attente', 'en_cours') %}<option value="{{ r.st.id }}"{% if r.st.status == 'en_cours' and loop.first %} selected{% endif %}>{{ r.st.name }}</option>{% endif %}{% endfor %}</select></label>
+<label>{{ _("Du PK") }}<input name="pk_from" placeholder="3+000" required inputmode="decimal"></label>
+<label>{{ _("Au PK") }}<input name="pk_to" placeholder="5+000" required inputmode="decimal"></label>
+<label>{{ _("Fait (%)") }}<input name="pct" value="100" inputmode="numeric" required></label>
+</div>
+<div class="rd-decl-act"><button class="btn" type="submit">{{ _("Enregistrer") }}</button><span class="muted small">{{ _("Le % de l'étape = longueur faite / longueur de la route. Les paiements restent à l'étape, après contrôle.") }}</span></div>
+</form>{% endif %}
+</section>
+
+<div class="rd-two">
+<section class="card rd-ph"><b>{{ _("Dernières photos au PK") }}</b>
+{% if proofs %}<ul>{% for ph in proofs[:10] %}<li><span class="rd-pk">PK {{ ph.pk }}</span><span>{{ d(ph.at) }}</span><span class="tag {{ 'green' if ph.in else 'bad' }}">{% if ph.in %}{{ _("sur la route") }}{% else %}{{ _("à %(m)s m de l'axe", m=ph.off) }}{% endif %}</span></li>{% endfor %}</ul>
+{% elif pts %}<p class="muted">{{ _("Pas encore de photo localisée.") }}</p>{% else %}<p class="muted">{{ _("Les photos auront leur PK dès que l'axe sera dessiné.") }}</p>{% endif %}
+</section>
+<section class="card rd-mp"><b>{{ _("Marché public") }}</b>
+<div class="row"><span class="muted">{{ _("Maître d'ouvrage") }}</span><span>{{ p.road_moa or '–' }}</span></div>
+<div class="row"><span class="muted">{{ _("Maître d'ouvrage délégué") }}</span><span>{{ p.road_moad or '–' }}</span></div>
+<div class="row"><span class="muted">{{ _("Mission de contrôle") }}</span><span>{{ p.road_control or '–' }}</span></div>
+<div class="row"><span class="muted">{{ _("Financement") }}</span><span>{{ p.road_funder or '–' }}</span></div>
+{% if is_owner %}<details class="rd-set"><summary>{{ _("Réglages de la route") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="settings">
+<div class="grid2">
+{% if not pts %}<label>{{ _("Longueur (km)") }}<input name="length_km" inputmode="decimal" value="{{ ((p.road_length_m or 0) / 1000)|qte }}"></label>{% endif %}
+<label>{{ _("Tronçons de") }}<select name="section_m">{% for v in SECTION_LENGTHS %}<option value="{{ v }}"{% if (p.road_section_m or 1000) == v %} selected{% endif %}>{{ v }} m</option>{% endfor %}</select></label>
+<label>{{ _("Couloir des photos (m)") }}<input name="corridor" inputmode="numeric" value="{{ p.road_corridor or 60 }}"></label>
+<label>{{ _("PK de départ") }}<input name="pk0" value="{{ pk(0, p) }}"></label>
+<label>{{ _("Revêtement") }}<select name="surface"><option value="">–</option>{% for k, v in SURFACES.items() %}<option value="{{ k }}"{% if p.road_surface == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Largeur de chaussée (m)") }}<input name="width" inputmode="decimal" value="{{ p.road_width|qte if p.road_width else '' }}"></label>
+<label>{{ _("Maître d'ouvrage") }}<input name="moa" maxlength="120" value="{{ p.road_moa or '' }}"></label>
+<label>{{ _("Maître d'ouvrage délégué") }}<input name="moad" maxlength="120" value="{{ p.road_moad or '' }}"></label>
+<label>{{ _("Mission de contrôle") }}<input name="control" maxlength="120" value="{{ p.road_control or '' }}"></label>
+<label>{{ _("Financement") }}<input name="funder" maxlength="120" value="{{ p.road_funder or '' }}"></label>
+</div>
+<button class="btn ghost" type="submit">{{ _("Enregistrer les réglages") }}</button></form></details>{% endif %}
+</section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+  var el = document.getElementById('rd-map');
+  if (!window.L || !el) { if (el) el.classList.add('rd-nomap'); return; }
+  var pts = {{ pts|tojson }}, secs = {{ sec_state|tojson }}, photos = {{ proofs|tojson }}, colors = {{ TRADE_COLORS|tojson }};
+  var map = L.map(el, {scrollWheelZoom: false}).setView([{{ p.lat }}, {{ p.lng }}], 13);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+              {maxZoom: 20, attribution: 'Esri, Maxar, Earthstar'}).addTo(map);
+  var colorOf = function (t) { return t === 'r_chau' ? '#9AA39E' : (t === 'r_terr' ? '#8A6A3B' : (t ? (colors[t] || '#9AA39E') : '#F4F1EA')); };
+  if (pts.length >= 2) {
+    L.polyline(pts, {color: '#0C2A1E', weight: 11, opacity: .55}).addTo(map);
+    secs.forEach(function (s) {
+      if (s.coords.length < 2) return;
+      var done = s.label && /revêtement|bicouche|monocouche|enrobé/i.test(s.label);
+      L.polyline(s.coords, {color: done ? '#1E2421' : colorOf(s.last), weight: 6, opacity: 1})
+        .bindTooltip('PK ' + (s.a / 1000).toFixed(1).replace('.', ',') + ' → ' + (s.b / 1000).toFixed(1).replace('.', ',') + ' km · ' + s.label).addTo(map);
+    });
+    photos.forEach(function (ph) {
+      L.circleMarker([ph.lat, ph.lng], {radius: 5, color: '#fff', weight: 2, fillColor: ph.in ? '#E7A93B' : '#B4501F', fillOpacity: 1})
+        .bindTooltip('PK ' + ph.pk).addTo(map);
+    });
+    map.fitBounds(L.polyline(pts).getBounds(), {padding: [24, 24]});
+  }
+  var drawBtn = document.getElementById('rd-draw');
+  if (!drawBtn) return;
+  var drawing = false, np = [], line = null;
+  drawBtn.addEventListener('click', function () {
+    drawing = true; np = []; document.getElementById('rd-tools').hidden = false; drawBtn.hidden = true; el.classList.add('drawing');
+  });
+  function redraw() { if (line) line.remove(); line = L.polyline(np, {color: '#E7A93B', weight: 4, dashArray: '6 6'}).addTo(map); document.getElementById('rd-axis').value = JSON.stringify(np); }
+  map.on('click', function (e) { if (!drawing) return; np.push([+e.latlng.lat.toFixed(7), +e.latlng.lng.toFixed(7)]); redraw(); });
+  document.getElementById('rd-undo').addEventListener('click', function () { np.pop(); redraw(); });
+})();
+</script>
+{% endblock %}

@@ -22,12 +22,21 @@
 </div>
 
 <div class="card">
+<b>{{ _("Caractéristiques techniques") }}</b>
+<div class="row"><span class="muted">{{ _("Étude de sol") }}</span><span>{{ X_SOIL.get(p.soil_study, '–') if p.soil_study else '–' }}</span></div>
+<div class="row"><span class="muted">{{ _("Fondations") }}</span><span>{{ X_FOUNDATIONS.get(p.foundation) if p.foundation else '–' }}{% if p.crawl_space %} · {{ _("vide sanitaire") }}{% endif %}</span></div>
+<div class="row"><span class="muted">{{ _("Toiture") }}</span><span>{{ X_ROOFS.get(p.roof) if p.roof else '–' }}</span></div>
+<div class="row"><span class="muted">{{ _("Climatisation") }}</span><span>{{ X_HVAC.get(p.hvac) if p.hvac else '–' }}</span></div>
+<div class="row"><span class="muted">{{ _("Pièces · salles d'eau") }}</span><span>{{ p.rooms or '–' }} · {{ p.bathrooms if p.bathrooms is not none else '–' }}</span></div>
+</div>
+
+<div class="card">
 <b>{{ _("Budget et calendrier") }}</b>
 <div class="row"><span class="muted">{{ _("Budget prévisionnel") }}</span><span>{{ fcfa(p.montant_marche or s.total) }} FCFA</span></div>
 <div class="row"><span class="muted">{{ _("Payé") }}</span><span>{{ fcfa(s.paid) }} FCFA</span></div>
 <div class="row"><span class="muted">{{ _("Début") }}</span><span>{{ d(p.start_date) if p.start_date else '–' }}</span></div>
 {% if pred %}<div class="row"><span class="muted">{{ _("Fin prévue") }}</span><span>{{ d(pred.planned_end|string) }}</span></div><div class="row"><span class="muted">{{ _("Fin estimée") }}</span><span>{{ d(pred.predicted_end|string) }}</span></div>{% endif %}
-{% for st in s.steps %}<div class="row"><span>{{ loop.index }}. <a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{{ st.name }}</a></span><span class="muted">{% if schedule and schedule.get(st.id) %}{{ d(schedule[st.id]|string) }} · {% endif %}{{ STATUS[st.status] }}</span></div>{% endfor %}
+{% for st in s.steps %}<div class="row ps-st"><span>{{ loop.index }}. <a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{{ st.name }}</a></span><span class="muted">{% if schedule and schedule.get(st.id) %}{{ d(schedule[st.id]|string) }} · {% endif %}{{ STATUS[st.status] }}</span></div>{% endfor %}
 </div>
 
 <div class="card">
@@ -73,6 +82,16 @@
 <label>{{ _("Commune") }}<input name="commune" value="{{ p.commune or '' }}"></label>
 <label>{{ _("Permis de construire") }}<input name="permit_ref" value="{{ p.permit_ref or '' }}"></label>
 </div>
+<input type="hidden" name="x_tech" value="1">
+<div class="grid2">
+<label>{{ _("Étude de sol") }}<select name="x_soil"><option value="">–</option>{% for k, v in X_SOIL.items() %}<option value="{{ k }}"{% if p.soil_study == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Fondations") }}<select name="x_foundation"><option value="">–</option>{% for k, v in X_FOUNDATIONS.items() %}<option value="{{ k }}"{% if p.foundation == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Toiture") }}<select name="x_roof"><option value="">–</option>{% for k, v in X_ROOFS.items() %}<option value="{{ k }}"{% if p.roof == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Climatisation") }}<select name="x_hvac"><option value="">–</option>{% for k, v in X_HVAC.items() %}<option value="{{ k }}"{% if p.hvac == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Pièces (chambres et séjour)") }}<input name="x_rooms" inputmode="numeric" value="{{ p.rooms or '' }}"></label>
+<label>{{ _("Salles d'eau") }}<input name="x_baths" inputmode="numeric" value="{{ p.bathrooms if p.bathrooms is not none else '' }}"></label>
+</div>
+<label class="check"><input type="checkbox" name="x_crawl" value="1"{% if p.crawl_space %} checked{% endif %}> {{ _("Vide sanitaire") }}</label>
 <label>{{ _("Description") }}<textarea name="description" maxlength="2000">{{ p.description or '' }}</textarea></label>
 <button class="btn">{{ _("Enregistrer la fiche") }}</button>
 </form>
