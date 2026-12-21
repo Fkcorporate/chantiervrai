@@ -631,3 +631,21 @@ body.theme-nuit .np-pt{color:#93A69D}
 body.theme-nuit .np-fam{border-top-color:rgba(255,255,255,.1)}
 body.theme-nuit .np-fam-r{background:#101B16;color:#ECE8DD}
 body.theme-nuit .np-fam-r small{color:#74DBA8}
+body.theme-nuit .og-del{background:#101B16;color:#F3A188;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .og-del:hover{background:#101B16;color:#ECE8DD}
+body.theme-nuit .rd-fam{border-color:rgba(255,255,255,.1)}
+body.theme-nuit #rd-map{background:#101B16;color:#ECE8DD}
+body.theme-nuit .rd-legend{color:#ECE8DD}
+body.theme-nuit .rd-legend .lg-none{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .rd-legend .lg-ph{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .rd-scroll{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .rd-tbl th,body.theme-nuit .rd-tbl td{border-bottom-color:rgba(255,255,255,.1)}
+body.theme-nuit .rd-tbl thead th{background:#101B16;color:#93A69D}
+body.theme-nuit .rd-sticky{background:#101B16;color:#ECE8DD}
+body.theme-nuit thead .rd-sticky{background:#101B16;color:#ECE8DD}
+body.theme-nuit .rd-sticky a{color:#ECE8DD}
+body.theme-nuit .rd-tbl tr.pon .rd-sticky a{color:#93A69D}
+body.theme-nuit .rd-decl{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .rd-ph li{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .rd-set>summary{color:#74DBA8}
+body.theme-nuit .np-road{background:#101B16;color:#ECE8DD}
