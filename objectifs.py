@@ -254,12 +254,15 @@ def goals_page(project_id):
     subs = SUB.options(d, steps) if can_plan(p) else {}
     all_subs = {st["id"]: SUB.subs_of(d, st["id"]) for st in open_steps}
     subnames = {r["id"]: r["name"] for r in d.execute("SELECT id, name FROM substeps WHERE project_id = ?", (project_id,))}
+    first = open_steps[0] if open_steps else None
+    def_step = first["id"] if first else None
+    def_sub = next((x["id"] for x in subs.get(def_step, [])), None) if first else None
     prev_open = d.execute("SELECT COUNT(*) FROM daily_goals WHERE project_id = ? AND result IN ('partiel', 'non_fait') "
                           "AND day = (SELECT MAX(day) FROM daily_goals WHERE project_id = ? AND day < ?)",
                           (project_id, project_id, day.isoformat())).fetchone()[0]
     return render_template("daily_goals.html", p=p, day=day, today=today(), goals=goals, closed=closed, steps=steps,
                            open_steps=open_steps, proofs=proofs, names=names, sm=summary(d, project_id), rate=day_rate(goals) if closed else None,
-                           can_plan=can_plan(p), can_close=can_close(p), RESULTS=RESULTS, prev_open=prev_open, subs=subs, all_subs=all_subs, subnames=subnames,
+                           can_plan=can_plan(p), can_close=can_close(p), RESULTS=RESULTS, prev_open=prev_open, subs=subs, all_subs=all_subs, subnames=subnames, def_step=def_step, def_sub=def_sub,
                            step_pct=PG.step_pct, timedelta=timedelta)
 
 

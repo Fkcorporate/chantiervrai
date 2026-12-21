@@ -328,6 +328,15 @@ Page `/chantiers/<id>/pilotage`, dans « Plus » → « Pilotage du chantier »,
 - **Sous-étapes** (module soustaches.py) : chaque étape se découpe en 3 à 6 tâches pondérées selon son type (ex. fondations : fouilles, béton de propreté, ferraillage, coffrage, coulage, remblai), avec quantité prévue facultative (m³, m², ml, u). Le chef coche et saisit les quantités ; le % de l'étape se calcule tout seul (l'IA ne le remplace pas). Un coulage reste bloqué tant que le contrôle du ferraillage de l'étape n'est pas conforme. Le chef peut ajouter, retirer ou repondérer ; le propriétaire voit le détail replié, sans le modifier. Le paiement reste à l'étape.
 - **Objectifs du jour** (`/chantiers/<id>/objectifs`) : le chef fixe le matin ce qui doit être fini (quantité, étape), clôt le soir (fait / en partie / pas fait, raison), coche les sous-étapes (les quantités des objectifs liés à une sous-étape s'ajoutent toutes seules) ; le propriétaire est prévenu. Taux de tenue sur 7 et 14 jours, alerte après 3 jours sous 70 %.
 
+### Infrastructure routière (module routes.py)
+
+- **Types de projet Route** à la création : construction ou bitumage, réhabilitation, reprofilage de route en terre ; longueur, revêtement (enduit bicouche, monocouche, enrobé), largeur. Plan d'étapes de chaussée : préparatoires, terrassements et couche de forme, couches de fondation et de base, imprégnation, revêtement, assainissement (fossés), ouvrages hydrauliques (buses, dalots), signalisation et équipements, réception ; durées proportionnelles à la longueur. Familles : Travaux préparatoires, Terrassements, Chaussée, Assainissement et ouvrages, Signalisation et sécurité, Réception.
+- **Tracé au PK** (`/chantiers/<id>/route`) : l'axe se dessine sur la carte ; les photos sont contrôlées dans un couloir autour de l'axe (60 m par défaut) au lieu du cercle, et chaque preuve reçoit son PK. PK de départ réglable.
+- **Schéma itinéraire** : avancement de chaque couche par tronçon (500 m, 1 km ou 2 km). Le chef, le conducteur ou la mission de contrôle déclare « couche de base faite du PK 3+000 au PK 5+000 » ; le % de l'étape = longueur faite / longueur totale (ni l'IA ni une saisie globale ne le remplacent). Le paiement reste à l'étape, validée par le propriétaire.
+- **Essais de la route** en contrôles : compactage (densité en place ≥ 95 % de l'OPM), épaisseurs et profil en travers, dosage du liant, épaisseur du revêtement (carottage), ouvrages hydrauliques, pente des fossés, signalisation. Les contrôles du bâtiment (ferraillage des fondations…) ne s'appliquent pas aux couches de chaussée.
+- **Marché public** : maître d'ouvrage, maître d'ouvrage délégué, mission de contrôle, financement.
+- Démo : réhabilitation de 12,4 km entre Bingerville et Anyama (organismes fictifs).
+
 ### Promotion immobilière (module promotion.py)
 
 Pour les promoteurs, activé par l'entreprise (page Entreprise → « Promotion immobilière ») ; invisible pour tous les autres.
@@ -524,6 +533,7 @@ python3 recette/navigateur.py          # dans un vrai navigateur (Playwright) : 
 python3 test_production.py             # mise en production : signature S3, copie distante, restauration, santé, tâches, alertes
 python3 test_pilotage.py               # tableau de pilotage : accès, calculs, rendu
 python3 test_pilotage_chantier.py      # pilotage par corps d'état : avancement, attachements, décomptes, avenants plafonnés, réunions
+python3 test_routes.py                 # routes : plans de chaussée, PK, schéma itinéraire, couloir des photos
 python3 test_commercialisation.py      # plan de vente, options, grille des prix, ajustements, historique, export
 python3 test_etapes_objectifs.py       # plan détaillé, « Préciser mon projet », sous-étapes, % par étape, objectifs du jour du chef
 python3 test_securite.py               # attaques jouées : fichier piégé, image « bombe », CSRF, redirection, force brute, IP falsifiée

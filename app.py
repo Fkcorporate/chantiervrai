@@ -13238,6 +13238,7 @@ def demo_cli(force):
         PILOTAGE.demo(db, ago, lambda e: (db.execute("SELECT id FROM users WHERE email = ?", (e,)).fetchone() or [None])[0])   # corps d'état, attachements, réunions
         OBJECTIFS.demo(db, ago)      # étapes rangées par corps d'état, % de l'étape en cours, objectifs du chef sur 12 jours
         SOUSTACHES.demo(db, ago)     # l'étape en cours suivie par sous-étapes
+        ROUTES.demo(db, ago, own, chef)   # réhabilitation de route : axe, tronçons, rôles du marché public
         db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
         db.close()
@@ -14196,6 +14197,7 @@ VISITE.init(sys.modules[__name__])
 import promotion as PROMOTION  # noqa: E402
 PROMOTION.init(sys.modules[__name__])
 import commercialisation as COMMERCIALISATION  # noqa: E402
+import routes as ROUTES  # noqa: E402
 COMMERCIALISATION.init(sys.modules[__name__], PROMOTION)
 # Pilotage par corps d'état : avancement réel et prévu, attachements et décomptes, avenants plafonnés, réunions
 import pilotage as PILOTAGE  # noqa: E402
@@ -14208,6 +14210,7 @@ import etapes as ETAPES  # noqa: E402
 ETAPES.init(sys.modules[__name__], PILOTAGE)
 import soustaches as SOUSTACHES  # noqa: E402
 SOUSTACHES.init(sys.modules[__name__], PILOTAGE, OBJECTIFS)
+ROUTES.init(sys.modules[__name__], PILOTAGE, ETAPES, SOUSTACHES)
 
 init_db()
 
