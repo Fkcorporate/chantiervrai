@@ -103,6 +103,7 @@
 <h2 class="section-title q-home-h">{{ _("À faire sur vos chantiers") }}</h2>
 {{ todo_list(qin, show_project=True) }}
 {% endif %}{% endif %}
+{% set nets = my_networks() %}{% if nets %}<section class="er-homecard">{% for prog, rl in nets %}<a href="{{ url_for('road_home', programme=prog.id) }}" class="card"><span class="er-eye">{{ _("Entretien routier") }} · {{ rl }}</span><b>{{ prog.name }}</b><small>{{ _("Vos marchés, vos tronçons, vos interventions et décomptes") }} →</small></a>{% endfor %}</section>{% endif %}
 {% if not (pro and not cards) %}<h1 class="section-title" id="chantiers">{{ _("Vos chantiers") if me.role == 'proprio' else _("Mes chantiers") }}</h1>
 {% if onboarding %}
 <section class="card onboard" aria-labelledby="onboard-title">

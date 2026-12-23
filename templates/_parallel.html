@@ -1,0 +1,25 @@
+{# Travaux en parallèle : étapes ouvertes en même temps, démarrer la suivante. Variables : p, pc_, cur_id (étape montrée en tête, côté chef). #}
+{% set n_open = pc_.open|length %}
+{% if n_open > 1 or pc_.can_start %}
+<section class="card par-card" id="parallele">
+<div class="par-h"><span class="par-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h11M4 12h16M4 17h8"/></svg></span>
+<div><b>{{ _("Travaux en parallèle") }}</b><small class="muted">{% if n_open > 1 %}{{ pl(n_open, "%(k)s étape(s) ouverte(s) en même temps", k=n_open) }}{% else %}{{ _("Démarrez une autre étape sans attendre la fin de celle-ci") }}{% endif %}</small></div></div>
+{% if n_open > 1 %}<ul class="par-list">
+{% for st in pc_.open %}{% set k = pc_.ok.get(st.id, 0) %}
+<li class="par-it{% if st.status == 'declare' %} decl{% endif %}{% if cur_id is defined and st.id == cur_id %} here{% endif %}">
+<a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}"><b>{{ st.name }}</b><small>{% if st.status == 'declare' %}{{ _("Déclarée terminée, en attente de la validation du propriétaire") if pc_.role == 'chef' else _("Déclarée terminée : à vous de valider") }}{% else %}{{ STATUS[st.status] }}{% endif %} · {{ pl(k, "%(k)s preuve(s) vérifiée(s)", k=k) }}</small></a>
+{% if pc_.role == 'chef' and st.status == 'en_cours' and not (cur_id is defined and st.id == cur_id) %}
+<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=st.id) }}">{{ csrf() }}<button class="btn ghost small" type="submit"{% if not k %} disabled title="{{ _("Il faut au moins une preuve vérifiée") }}"{% endif %}>{{ _("Déclarer terminée") }}</button></form>
+{% elif cur_id is defined and st.id == cur_id %}<span class="tag grey">{{ _("ci-dessus") }}</span>{% endif %}
+</li>{% endfor %}
+</ul>{% endif %}
+{% if pc_.can_start %}
+<form method="post" action="{{ url_for('start_step_form', project_id=p.id) }}" class="par-start">{{ csrf() }}
+<input type="hidden" name="back" value="{{ request.path }}{{ '?onglet=' ~ request.args.get('onglet') if request.args.get('onglet') else '' }}">
+<label>{{ _("Démarrer aussi") }}<select name="step_id">{% for st in pc_.startable %}<option value="{{ st.id }}">{{ st.name }}</option>{% endfor %}</select></label>
+<button class="btn ghost" type="submit">{{ _("Démarrer") }}</button>
+</form>
+<small class="muted">{{ _("Chaque étape garde ses preuves, son % et son paiement. La réception démarre quand tous les travaux sont terminés.") }}{% if pc_.role == 'chef' %} {{ _("Le propriétaire est prévenu.") }}{% endif %}</small>
+{% endif %}
+</section>
+{% endif %}

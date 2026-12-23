@@ -1,7 +1,7 @@
 {# Avancement par corps d'état, en un coup d'œil (accueil du chantier). pc = pilot_card(p) #}
 <a class="card pgc" href="{{ url_for('site_pilot', project_id=p.id) }}">
-<div class="pgc-h"><b>{{ _("Avancement par corps d'état") }}</b>
-<span class="pgc-g {{ 'late' if (pc.gap or 0) < -8 else ('watch' if (pc.gap or 0) < -3 else 'ok') }}">{{ _("réel %(r)s %% · prévu %(p)s %%", r=(pc.real or 0)|round|int, p=(pc.planned or 0)|round|int) }}</span></div>
+<div class="pgc-h"><b>{{ _("Avancement") }}</b>
+<span class="pgc-g {{ 'late' if (pc.gap or 0) < -8 else ('watch' if (pc.gap or 0) < -3 else 'ok') }}">{{ _("validé %(r)s %% · prévu %(p)s %%", r=(pc.real or 0)|round|int, p=(pc.planned or 0)|round|int) }}</span></div>
 <ul>{% for f in pc.figs %}<li style="--tc:{{ f.color }}"><span>{{ f.short }}</span><span class="pg-bar sm"><i style="width:{{ f.real|round(1) }}%"></i>{% if f.planned is not none %}<u style="left:{{ f.planned|round(1) }}%"></u>{% endif %}</span><b>{{ f.real|round|int }} %</b></li>{% endfor %}</ul>
 {% set gsum = goals_summary(p) %}{% if gsum.has_any %}<span class="pgc-goals">{{ _("Objectifs du chef") }} : <b>{% if gsum.avg7 is not none %}{{ _("%(r)s %% tenus sur 7 jours", r=gsum.avg7|round|int) }}{% else %}{{ _("en cours") }}{% endif %}</b></span>{% endif %}
 <span class="pgc-more">{{ _("Courbe, budget, décomptes, réunions") }} →</span>

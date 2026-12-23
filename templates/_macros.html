@@ -7,6 +7,7 @@
 {% endif %}
 {% set v = proof_verdict(pr) %}
 <div class="row"><b>{{ pr.step_name }}</b>{% if public %}<span class="pill">{{ _('Vidéo vérifiée') if pr.kind == 'video' else _('vérifiée') }}</span>{% else %}<span class="pill verdict-{{ v.level }}{% if v.level == 'refus' %} warn{% elif v.level == 'doute' %} amber{% endif %}">{{ (_('Vidéo') ~ ' · ' if pr.kind == 'video' else '') ~ v.label }}</span>{% endif %}</div>
+{% if pr.substep_id %}{% set sn = substep_name(pr.substep_id) %}{% if sn %}<div class="sub-of">↳ {{ sn }}</div>{% endif %}{% endif %}
 {% if pr.note %}<div>{{ pr.note }}</div>{% endif %}
 {% if not public %}
 {# Ce que voit l'IA, en mots simples (cadre Standard) ; son conseil au chef quand une photo est à reprendre. #}

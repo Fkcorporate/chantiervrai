@@ -30,6 +30,9 @@
 <button class="btn">{{ _("Enregistrer le journal") }}</button>
 </form>
 {% endif %}
+{% set jps = journal_photos(p, 24) %}{% if jps %}
+<section class="card"><div class="jp-h"><b>{{ _("Photos du jour") }}</b><small class="muted">{{ _("Livraisons, problèmes, vues d'ensemble : envoyées par le chef, position et date vérifiées") }}</small></div>
+{% include "_jp_grid.html" %}</section>{% endif %}
 <div class="j-list">
 {% for r in rows %}
 <article class="card j-day{% if r.stopped %} stopped{% endif %}">

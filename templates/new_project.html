@@ -129,10 +129,12 @@
 <section class="np-step" data-step="3">
 <div class="card stack">
 <b>{{ _("Étapes du chantier") }}</b>
-<span class="muted">{{ _("Chaque étape est payée quand elle est terminée et vérifiée sur photo.") }}</span>
+<span class="muted">{{ _("Rangées par famille de travaux, dans l'ordre du chantier. Chaque étape est payée quand elle est terminée et vérifiée sur photo ; ses sous-étapes servent à suivre l'avancement.") }}</span>
+<span class="np-hint" id="np-hint">{{ _("Indiquez votre budget à l'étape précédente : il se répartit tout seul entre les étapes.") }}</span>
 <div class="np-list" id="steps"></div>
 <button type="button" class="linkish" id="add-step">+ {{ _("Ajouter une étape") }}</button>
 <div class="np-total" id="total" aria-live="polite"></div>
+<div class="np-pilot"><b>{{ _("Tout au long du chantier") }}</b><span>{{ _("Réunions de chantier, contrôles qualité, coordination des entreprises, validation des situations : ce ne sont pas des étapes payées, ils se gèrent dans Pilotage.") }}</span></div>
 <div class="np-fam" id="np-fam" hidden><b>{{ _("Budget par corps d'état") }}</b><span class="muted small">{{ _("Changez le montant d'une famille : ses étapes suivent, au prorata.") }}</span><div class="np-fam-rows" id="np-fam-rows"></div></div>
 </div>
 <div class="card stack plan-tips" id="plan-tips" hidden></div>
@@ -325,14 +327,24 @@
 
   /* --- Étapes : liste libre, montants lisibles, total contrôlé --- */
   var list = document.getElementById('steps');
-  var FAM = {{ [['go', _('Gros œuvre')], ['so', _('Second œuvre')], ['fin', _('Finitions et extérieurs')], ['rec', _('Réception')]]|tojson }};
-  function row(n, a, d, t, tl, f) {
+  var FAM = {{ [['go', _('Gros œuvre')], ['so', _('Second œuvre')], ['fin', _('Finitions et extérieurs')], ['rec', _('Réception et repli')],
+                ['rp', _('Travaux préparatoires')], ['rt', _('Terrassements')], ['rc', _('Chaussée')], ['ra', _('Assainissement et ouvrages')], ['rs', _('Signalisation et sécurité')]]|tojson }};
+  var FAMD = {{ {'go': _("Structure porteuse : terrassement, fondations, élévation, jusqu'au hors d'eau, hors d'air"), 'so': _('Lots techniques (électricité, plomberie, ventilation), cloisons, isolation, menuiseries intérieures'),
+                 'fin': _('Revêtements, peinture, cour, clôture, VRD, espaces verts'), 'rec': _('Visite de réception, procès-verbal, levée des réserves, nettoyage, remise des clés')}|tojson }};
+  var SUBS_T = {{ _('%(k)s sous-étapes')|tojson }};
+  function row(n, a, d, t, tl, f, subs) {
     var r = document.createElement('div'); r.className = 'np-row';
     r.innerHTML = '<span class="np-num"></span><span class="np-nw"><input class="n" aria-label="' + T.step + '"><input type="hidden" class="t"><small class="np-tr"></small></span><span class="money"><input class="a" inputmode="numeric" aria-label="' + T.amount +
       '"><em>FCFA</em></span><span class="days"><input class="d" inputmode="numeric" aria-label="' + T.days + '"><em>' + T.days + '</em></span><button type="button" class="np-del" aria-label="' + T.remove + '">×</button>';
     r.querySelector('.n').value = n || ''; r.querySelector('.a').value = a ? fmt(a) : ''; r.querySelector('.d').value = d || '';
     r.querySelector('.t').value = t || ''; r.querySelector('.np-tr').textContent = tl || ''; r.dataset.fam = f || '';
-    r.querySelector('.n').addEventListener('change', function () { r.querySelector('.t').value = ''; r.querySelector('.np-tr').textContent = ''; });
+    if (subs && subs.length) {
+      var dd = document.createElement('details'); dd.className = 'np-subs';
+      dd.innerHTML = '<summary></summary><ol></ol>'; dd.querySelector('summary').textContent = SUBS_T.replace('%(k)s', subs.length);
+      subs.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; dd.querySelector('ol').appendChild(li); });
+      r.querySelector('.np-nw').appendChild(dd);
+    }
+    r.querySelector('.n').addEventListener('change', function () { r.querySelector('.t').value = ''; r.querySelector('.np-tr').textContent = ''; var sd = r.querySelector('.np-subs'); if (sd) sd.remove(); });
     r.querySelector('.a').addEventListener('input', function () { var v = num(this.value); this.value = v ? fmt(v) : ''; total(); });
     r.querySelector('.n').addEventListener('input', total);
     r.querySelector('.np-del').addEventListener('click', function () { r.remove(); renumber(); total(); });
@@ -344,7 +356,7 @@
       r.querySelector('.n').name = 'step_name_' + i; r.querySelector('.a').name = 'step_amount_' + i; r.querySelector('.d').name = 'step_days_' + i;
       r.querySelector('.t').name = 'step_trade_' + i;
     });
-    document.getElementById('add-step').hidden = list.children.length >= 40;
+    document.getElementById('add-step').hidden = list.querySelectorAll('.np-row').length >= 40;
   }
   function total() {
     var t = 0; list.querySelectorAll('.np-row').forEach(function (r) { if (r.querySelector('.n').value.trim()) t += num(r.querySelector('.a').value); });
@@ -352,7 +364,25 @@
     if (b) out += t === b ? ' <span class="tag green">' + T.match + '</span>'
                           : ' <span class="tag amber">' + fmt(Math.abs(t - b)) + ' FCFA ' + (t > b ? T.gap_more : T.gap_less) + '</span>';
     document.getElementById('total').innerHTML = out;
-    fams();
+    document.getElementById('np-hint').hidden = !!b;
+    heads(); fams();
+  }
+  /* Une en-tête par famille de travaux, avec son montant */
+  function heads() {
+    list.querySelectorAll('.np-fh').forEach(function (h) { h.remove(); });
+    var prev = null, names = {}; FAM.forEach(function (f) { names[f[0]] = f[1]; });
+    var sums = {}; list.querySelectorAll('.np-row').forEach(function (r) { var f = r.dataset.fam; if (f) sums[f] = (sums[f] || 0) + num(r.querySelector('.a').value); });
+    list.querySelectorAll('.np-row').forEach(function (r) {
+      var f = r.dataset.fam || '';
+      if (f && f !== prev) {
+        var h = document.createElement('div'); h.className = 'np-fh';
+        h.innerHTML = '<b></b><span class="muted"></span><em></em>';
+        h.querySelector('b').textContent = names[f] || f; h.querySelector('span').textContent = FAMD[f] || '';
+        h.querySelector('em').textContent = sums[f] ? fmt(sums[f]) + ' FCFA' : '';
+        list.insertBefore(h, r);
+      }
+      prev = f;
+    });
   }
   /* Budget par famille : la somme des étapes de chaque famille, modifiable */
   function fams() {
@@ -410,7 +440,7 @@
     var btn = document.getElementById('split'); btn.classList.add('is-busy');
     fetch({{ url_for('plan_propose')|tojson }}, {method: 'POST', body: fd, credentials: 'same-origin'})
       .then(function (r) { if (!r.ok) throw r; return r.json(); })
-      .then(function (r) { list.innerHTML = ''; r.steps.forEach(function (s) { row(s.name, s.amount, s.days, s.trade, s.trade_label, s.family); }); total(); tips(r); })
+      .then(function (r) { list.innerHTML = ''; r.steps.forEach(function (s) { row(s.name, s.amount, s.days, s.trade, s.trade_label, s.family, s.subs); }); total(); tips(r); })
       .catch(function () { proposeLocal(b, lv); })
       .then(function () { btn.classList.remove('is-busy'); });
   }
@@ -434,6 +464,11 @@
   });
   document.getElementById('budget').addEventListener('input', function () { var v = num(this.value); this.value = v ? fmt(v) : ''; total(); });
   document.getElementById('split').addEventListener('click', propose);
+  /* En arrivant aux étapes avec un budget, les montants se répartissent tout seuls */
+  document.querySelectorAll('[data-next="3"]').forEach(function (b) { b.addEventListener('click', function () {
+    var any = [].some.call(list.querySelectorAll('.np-row .a'), function (x) { return num(x.value) > 0; });
+    if (!any && num(document.getElementById('budget').value)) propose();
+  }); });
   /* Les étapes proposées s'affichent tout de suite sur leur page */
   document.getElementById('split').addEventListener('click', function () { if (cur === 2 && check(2)) show(3); });
   document.getElementById('levels').addEventListener('change', function () { if (num(document.getElementById('budget').value)) propose(); });
@@ -452,7 +487,7 @@
   roadMode();
   document.querySelectorAll('.x-plan, .plan-opt, #standing').forEach(function (x) { x.addEventListener('change', function () { if (num(document.getElementById('budget').value)) propose(); }); });
   document.getElementById('add-step').addEventListener('click', function () { row('', '', '').querySelector('.n').focus(); });
-  DEFAULT.forEach(function (s) { row(s[0], s[1], s[2]); });
+  DEFAULT.forEach(function (s) { row(s[0], s[1], s[2], s[3], s[4], s[5], s[6]); });
   total();
 
   function recap() {
