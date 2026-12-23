@@ -32,10 +32,10 @@ from services.i18n import L, _
 
 M = None
 
-FAMILIES = [("go", L("Gros œuvre"), L("Structure et stabilité, jusqu'au hors d'eau, hors d'air")),
-            ("so", L("Second œuvre"), L("Réseaux techniques, cloisons, menuiseries intérieures")),
+FAMILIES = [("go", L("Gros œuvre"), L("Structure porteuse : terrassement, fondations, élévation, jusqu'au hors d'eau, hors d'air")),
+            ("so", L("Second œuvre"), L("Lots techniques (électricité, plomberie, ventilation), cloisons, isolation, menuiseries intérieures")),
             ("fin", L("Finitions et extérieurs"), L("Revêtements, peinture, cour, clôture, VRD, espaces verts")),
-            ("rec", L("Réception"), L("Nettoyage, visite de réception, réserves, remise des clés"))]
+            ("rec", L("Réception et repli"), L("Visite de réception, procès-verbal, levée des réserves, nettoyage, remise des clés"))]
 FAMILY = {k: (n, d) for k, n, d in FAMILIES}
 # clé, nom complet, nom court, couleur, famille. Les clés « gros_oeuvre », « menuiserie », « vrd » restent valables
 # (lots créés avant le découpage en familles) ; STANDARD est la liste proposée aux nouveaux chantiers.
@@ -589,7 +589,8 @@ def steps_families(p):
         done = all(r["tone"] == "done" for _i, r in items)
         gap = real - planned
         tone = "done" if done else ("late" if gap < -15 and planned > 0 else ("watch" if gap < -5 and planned > 0 else "ok"))
-        fams.append({"key": key, "name": name, "desc": desc, "real": real, "planned": planned, "tone": tone,
+        validated = sum(x for x, (_i, r) in zip(w, items) if r["st"]["status"] in VALIDATED) / tw * 100
+        fams.append({"key": key, "name": name, "desc": desc, "real": real, "planned": planned, "tone": tone, "validated": validated,
                      "items": items, "amount": sum(r["st"]["amount"] or 0 for _i, r in items)})
     return fams
 
@@ -707,6 +708,10 @@ def pilot_page(project_id):
     d = db()
     if request.method == "POST":
         return pilot_post(p, acc)
+    # les corps d'état se rangent tout seuls à partir des étapes : pas de bouton à trouver
+    if not d.execute("SELECT 1 FROM lots WHERE project_id = ? LIMIT 1", (p["id"],)).fetchone():
+        if group_steps(d, p, M.current_user()["id"]):
+            d.commit()
     ov = overview(d, p)
     tl = timeline(d, p, ov["figs"])
     kind = request.args.get("periode", "semaine")
@@ -1367,7 +1372,7 @@ def init(module):
         G = base_fn(p, role, advanced, features)
         role = role or g.get("project_role") or M.project_role(p)
         if role in ("owner", "chef", "inspecteur", "intervenant", "admin"):
-            items = [{"label": _("Avancement par corps d'état"), "desc": _("Réel, prévu, écart ; VRD, gros œuvre, électricité, plomberie…"),
+            items = [{"label": _("Avancement"), "desc": _("Réel et prévu par famille, corps d'état et étape ; d'où vient chaque %"),
                       "url": url_for("site_pilot", project_id=p["id"]), "ic": "chart"},
                      {"label": _("Réunions de chantier"), "desc": _("Ordre du jour prêt, présents, décisions, actions"),
                       "url": url_for("meetings_page", project_id=p["id"]), "ic": "people"}]

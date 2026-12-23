@@ -524,6 +524,11 @@ def init(module, pilotage, etapes, soustaches):
 
     def project_functions(p, role=None, advanced=None, features=None):
         G = base_fn(p, role, advanced, features)
+        # un promoteur trouve la promotion juste après le pilotage, pas au fond du menu
+        promo = next((grp for grp in G if grp.get("key") == "promotion"), None)
+        if promo is not None:
+            G.remove(promo)
+            G.insert(1 if G and G[0].get("key") == "pilotage" else 0, promo)
         if is_road(p):
             for grp in G:
                 if grp.get("key") == "pilotage":

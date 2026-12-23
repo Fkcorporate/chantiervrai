@@ -98,6 +98,11 @@ DOC_EXT = {"pdf", "doc", "docx", "xls", "xlsx", "odt", "ods", "jpg", "jpeg", "pn
 M3D_EXT = {"glb", "gltf"}
 INVOICE_EXT = {"pdf", "jpg", "jpeg", "png", "webp"}
 
+def default_plan():
+    """Étapes affichées à l'ouverture du formulaire (remplacé par le plan détaillé d'etapes.py)."""
+    return [(_(n), a, d) for n, a, d in DEFAULT_STEPS]
+
+
 DEFAULT_STEPS = [
     ("Fondations", 3000000, 30),
     ("Soubassement", 2500000, 20),
@@ -3478,7 +3483,7 @@ def new_project():
                       "lat": c[0] if c else None, "lng": c[1] if c else None, "poly": ev["poly"], "level": ev["vlevel"],
                       "level_label": LAND.label(LAND.LEVELS[ev["vlevel"]], g.lang), "alert": bool(ev["conflicts"])})
     plans = {n: step_plan(n) for n in range(0, 6)}
-    return render_template("new_project.html", default_steps=[(_(n), a, d) for n, a, d in DEFAULT_STEPS], plans=plans, plots=plots,
+    return render_template("new_project.html", default_steps=default_plan(), plans=plans, plots=plots,
                            BUILDING_TYPES=tr(BUILDING_TYPES), COMMUNES=COMMUNES, pre_plot=to_int(request.args.get("terrain"), None),
                            default_total=sum(a for _n, a, _d in DEFAULT_STEPS),
                            default_inspection=bool(sub and sub["plan"] == "entreprise"), insp_price=inspection_prices()[0],
@@ -13238,7 +13243,17 @@ def demo_cli(force):
         PILOTAGE.demo(db, ago, lambda e: (db.execute("SELECT id FROM users WHERE email = ?", (e,)).fetchone() or [None])[0])   # corps d'état, attachements, réunions
         OBJECTIFS.demo(db, ago)      # étapes rangées par corps d'état, % de l'étape en cours, objectifs du chef sur 12 jours
         SOUSTACHES.demo(db, ago)     # l'étape en cours suivie par sous-étapes
-        ROUTES.demo(db, ago, own, chef)   # réhabilitation de route : axe, tronçons, rôles du marché public
+        PARALLELE.demo(db, ago)      # une deuxième étape en cours en parallèle, photos du jour
+        mo = user("Agence routière (démo)", "maitre.ouvrage@demo.fondarox.ci", "proprio", "07 00 00 00 21")
+        ROUTES.demo(db, ago, mo, chef)    # réhabilitation de route : axe, tronçons, rôles du marché public
+        fr = user("Fonds routier (démo)", "fonds.routier@demo.fondarox.ci", "proprio", "07 00 00 00 31")
+        db.execute("UPDATE users SET account_kind = 'reseau' WHERE id = ?", (fr,))
+        pa = user("Kanga Travaux (démo)", "pme.kanga@demo.fondarox.ci", "pro", "07 00 00 00 32")
+        pb = user("Bâtir Centre (démo)", "pme.batir@demo.fondarox.ci", "pro", "07 00 00 00 33")
+        cr = user("Bureau de contrôle routier (démo)", "controle.routier@demo.fondarox.ci", "pro", "07 00 00 00 34")
+        db.execute("UPDATE users SET profession = 'entrepreneur' WHERE id IN (?, ?)", (pa, pb))
+        db.execute("UPDATE users SET profession = 'bureau_controle', verified = 1 WHERE id = ?", (cr,))
+        ENTRETIEN.demo(db, ago, (fr, pa, pb, cr))   # programme d'entretien routier : marchés, tronçons, interventions, décomptes, urgences
         db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
         db.close()
@@ -13844,10 +13859,16 @@ def api_upload_proof(project_id):
         st = st or project_stats(project_id)["current"]
         ok, reasons = process_proof(p, st, user, source="inspecteur", inspection_id=iid)
     else:
-        st = project_stats(project_id)["current"]
+        sid = to_int(request.form.get("step_id"), None)   # travaux en parallèle : l'application peut viser une étape
+        st = get_db().execute("SELECT * FROM steps WHERE id = ? AND project_id = ?", (sid, project_id)).fetchone() if sid else None
+        st = st or next((s for s in project_stats(project_id)["steps"] if s["status"] == "en_cours"), None)
         if st is None or st["status"] != "en_cours":
             return api_error(L("Aucune étape en cours n'accepte de preuve."), 409)
         ok, reasons = process_proof(p, st, user)
+        sub = to_int(request.form.get("substep_id"), None)
+        if ok is not None and sub and get_db().execute("SELECT 1 FROM substeps WHERE id = ? AND step_id = ?", (sub, st["id"])).fetchone():
+            get_db().execute("UPDATE proofs SET substep_id = ? WHERE id = ?", (sub, g.last_proof_id))
+            get_db().commit()
     if ok is None:
         return api_error(reasons)
     return jsonify(ok=bool(ok), proof_id=g.last_proof_id, reasons=[I18N.render(r) for r in reasons],
@@ -14211,6 +14232,11 @@ ETAPES.init(sys.modules[__name__], PILOTAGE)
 import soustaches as SOUSTACHES  # noqa: E402
 SOUSTACHES.init(sys.modules[__name__], PILOTAGE, OBJECTIFS)
 ROUTES.init(sys.modules[__name__], PILOTAGE, ETAPES, SOUSTACHES)
+import entretien as ENTRETIEN  # noqa: E402
+ENTRETIEN.init(sys.modules[__name__], ROUTES)
+# Plusieurs étapes en cours en même temps ; photo rattachée à une étape, une sous-étape, ou photo du jour
+import parallele as PARALLELE  # noqa: E402
+PARALLELE.init(sys.modules[__name__], PILOTAGE, SOUSTACHES)
 
 init_db()
 

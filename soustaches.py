@@ -80,7 +80,8 @@ TEMPLATES = [
     ((), "cloisons", T(("Cloisons", 40, "m²"), ("Isolation", 25, "m²"), ("Faux plafonds", 35, "m²"))),
     ((), "menuiserie_int", T(("Portes intérieures", 50, "u"), ("Escalier et garde-corps", 30), ("Serrurerie", 20))),
     ((), "exterieurs", T(("Clôture et portail", 30, "ml"), ("Cour et allées", 40, "m²"), ("Raccordements eau et électricité", 30))),
-    ((), "reception", T(("Nettoyage", 25), ("Visite de réception", 25), ("Levée des réserves", 35), ("Remise des clés", 15))),
+    ((), "reception", T(("Nettoyage et repli du chantier", 20), ("Visite de réception", 20), ("Procès-verbal de réception (avec ou sans réserves)", 15),
+                        ("Levée des réserves", 30), ("Remise des clés", 15))),
 ]
 DEFAULT = T(("Préparation", 20), ("Exécution", 60), ("Finitions et nettoyage", 20))
 

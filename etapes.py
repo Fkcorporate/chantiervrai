@@ -13,7 +13,7 @@ Le plan suit l'ordre d'un vrai chantier :
 La création reste rapide : tout ce qui suit est facultatif, rangé dans « Préciser mon projet ». Chaque étape garde son
 corps d'état ; les corps d'état du chantier sont créés tout seuls, avec leur montant et leurs dates.
 """
-from flask import g, flash, has_request_context, jsonify, request
+from flask import g, flash, has_request_context, jsonify, redirect, request, url_for
 
 from services.i18n import L, _
 
@@ -89,6 +89,8 @@ def plan(levels, foundation="semelles", crawl=False, roof="tole", hvac="non", ba
     a((_("Aménagements extérieurs : cour, VRD, raccordements"), 3, 12, "exterieurs"))
     a((_("Nettoyage, réception, levée des réserves et remise des clés"), 1, 10, "reception"))
     total = sum(w for _n, w, _d, _t in st)
+    order = {"go": 0, "so": 1, "fin": 2, "rec": 3}
+    st.sort(key=lambda x: order.get(PG.FAMILY_OF.get(x[3], "so"), 1))      # tri stable : l'ordre du chantier dans chaque famille
     return [(n, round(w / total, 4), d, t) for n, w, d, t in st]
 
 
@@ -116,7 +118,24 @@ def plan_propose_view():
         s["trade"] = trade_for(s["name"], lv, form)
         s["trade_label"] = str(PG.TRADE[s["trade"]][1])
         s["family"] = PG.FAMILY_OF.get(s["trade"], "so")
+        s["subs"] = sub_names(s["name"], s["trade"])
     return jsonify(r)
+
+
+def sub_names(name, trade):
+    """Sous-étapes standard d'une étape, pour les montrer dès la création."""
+    try:
+        return [n for n, *_r in M.SOUSTACHES.template_for({"name": name, "trade": trade})]
+    except Exception:
+        return []
+
+
+def default_plan():
+    """Plan détaillé proposé dès l'ouverture du formulaire (R+1, montants à remplir)."""
+    with_ctx = []
+    for n, _w, d, t in plan(1):
+        with_ctx.append((n, 0, d, t, str(PG.TRADE[t][1]), PG.FAMILY_OF.get(t, "so"), sub_names(n, t)))
+    return with_ctx
 
 
 def after_create(d, pid):
@@ -206,6 +225,52 @@ def save_sheet(project_id):
     d.commit()
 
 
+def can_upgrade(d, p):
+    """Un chantier créé avec l'ancien plan court, où rien n'a encore été fait ni payé, peut passer au plan détaillé."""
+    if not p or ("road_kind" in p.keys() and p["road_kind"]):
+        return False
+    steps = d.execute("SELECT * FROM steps WHERE project_id = ?", (p["id"],)).fetchall()
+    if not steps or len(steps) > 12 or all(st["trade"] for st in steps) and len(steps) >= 14:
+        return False
+    if any(st["status"] not in ("attente", "en_cours") or (st["progress"] or 0) > 0 for st in steps):
+        return False
+    if d.execute("SELECT 1 FROM proofs WHERE project_id = ? LIMIT 1", (p["id"],)).fetchone():
+        return False
+    if d.execute("SELECT 1 FROM payment_records WHERE project_id = ? LIMIT 1", (p["id"],)).fetchone():
+        return False
+    return True
+
+
+def upgrade_view(project_id):
+    p = M.load_project(project_id, roles=("owner",))
+    d = M.get_db()
+    if not can_upgrade(d, p):
+        flash(_("Ce chantier a déjà commencé : son plan ne se remplace plus. Ajoutez ou renommez les étapes une par une."), "error")
+        return redirect(url_for("project", project_id=project_id, onglet="etapes"))
+    old = d.execute("SELECT * FROM steps WHERE project_id = ? ORDER BY position", (project_id,)).fetchall()
+    total = sum(st["amount"] or 0 for st in old)
+    new = plan(p["levels"] or 0, foundation=p["foundation"] or "semelles", crawl=bool(p["crawl_space"]), roof=p["roof"] or "tole",
+               hvac=p["hvac"] or "non", baths=p["bathrooms"] if p["bathrooms"] is not None else 2, soil=p["soil_study"] == "a_faire")
+    d.execute("UPDATE daily_goals SET step_id = NULL, substep_id = NULL WHERE project_id = ?", (project_id,))
+    d.execute("DELETE FROM steps WHERE project_id = ?", (project_id,))
+    # corps d'état rangés depuis l'ancien plan, sans bordereau ni attachement : ils se refont tout seuls
+    d.execute("DELETE FROM lots WHERE project_id = ? AND COALESCE(company, '') = '' AND user_id IS NULL AND paid = 0 "
+              "AND id NOT IN (SELECT lot_id FROM bq_items) AND id NOT IN (SELECT lot_id FROM work_attachments)",
+              (project_id,))
+    left = total
+    for i, (n, w, days, t) in enumerate(new):
+        a = left if i == len(new) - 1 else int(round(total * w / 10000) * 10000)
+        left -= a
+        d.execute("INSERT INTO steps (project_id, position, name, amount, status, planned_days, started_at, trade) VALUES (?,?,?,?,?,?,?,?)",
+                  (project_id, i, n, a, "en_cours" if i == 0 else "attente", days, M.now_iso() if i == 0 else None, t))
+    M.seed_checks(d, project_id)
+    me = M.current_user()
+    M.log(project_id, L("Plan détaillé : %(a)s étapes remplacées par %(b)s, budget gardé", a=len(old), b=len(new)), d, me["id"])
+    d.commit()
+    flash(_("Plan détaillé en place : %(k)s étapes rangées par famille, même budget total.", k=len(new)), "ok")
+    return redirect(url_for("project", project_id=project_id, onglet="etapes"))
+
+
 def init(module, pilotage):
     global M, PG
     M, PG = module, pilotage
@@ -215,6 +280,9 @@ def init(module, pilotage):
     M.step_plan = step_plan
     M.IACH.OPTIONS.update(EXTRA_OPTIONS)
     app.jinja_env.globals.update(X_SOIL=SOIL)
+    M.default_plan = default_plan
+    app.add_url_rule("/chantiers/<int:project_id>/plan-detaille", "plan_upgrade", M.login_required(upgrade_view), methods=["POST"])
+    app.jinja_env.globals.update(can_upgrade_plan=lambda p: can_upgrade(M.get_db(), p))
     base_sheet = app.view_functions["project_sheet"]
 
     def project_sheet(project_id):

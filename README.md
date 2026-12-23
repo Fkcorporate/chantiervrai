@@ -191,6 +191,25 @@ Français et anglais. La langue est choisie d'après le navigateur ou le télép
 
 Traductions : `translations/en.json`. Après l'ajout d'un texte, `python3 tools_check_translations.py` liste ce qui manque.
 
+### Travaux en parallèle et photos du chef (module parallele.py)
+
+- Plusieurs étapes peuvent être en cours en même temps. Le propriétaire ou le chef en démarre une de plus (bloc « Travaux en parallèle ») ; le gros œuvre reste dans l'ordre et la réception attend que tous les travaux soient déclarés terminés. Chaque étape garde ses preuves, son % et son paiement.
+- Le chef choisit ce que montre sa photo : une étape en cours, une de ses sous-étapes, ou « Photo du jour ». L'API mobile accepte aussi `step_id` et `substep_id`.
+- Les photos du jour (livraison, problème, vue d'ensemble, sécurité, arrêt) passent les contrôles de lieu, de date et de doublon, vont au journal de chantier et à l'onglet Preuves ; elles ne comptent ni pour déclarer une étape ni pour un paiement. Un problème ou un arrêt prévient le propriétaire.
+
+### Entretien routier (module entretien.py)
+
+Profil dédié « Gestionnaire de réseau routier » (fonds routier, agence, collectivité), choisi à l'inscription ; il arrive directement sur `/reseau`.
+
+- **Rôles par programme** : gestionnaire, maître d'ouvrage délégué, mission de contrôle, PME d'entretien, lecture seule (bailleur, tutelle). L'accès se donne par e-mail ; chacun ne voit que ses marchés.
+- **Programme annuel** avec budget, tronçons (code, région, revêtue ou en terre, PK, coordonnées) saisis à la main ou importés en CSV, état noté de 1 à 5 avec historique.
+- **Marchés** d'entretien courant, périodique ou d'urgence : PME, contrôle, ordre de service, délai, bordereau des prix (bordereau type proposé et modifiable), alerte si une quantité dépasse le bordereau de plus de 10 %.
+- **Interventions** déclarées par la PME avec photos avant/après ; la position GPS de la photo (ou celle du téléphone) est vérifiée à 100 m du tronçon. Le contrôle certifie ou rejette, avec un constat obligatoire en cas de rejet.
+- **Décomptes** : préparés par la PME, certifiés par le contrôle, validés puis payés par le gestionnaire. Retenue de garantie, remboursement de l'avance, pénalités de retard en ‰ par jour (10 % au plus).
+- **Urgences** (route coupée, ouvrage emporté…) signalées avec photo, visibles tout de suite par le gestionnaire et la PME.
+- **Tableau de bord** : exécution physique et financière, à traiter, alertes (retards, tronçons sans preuve depuis 30 jours), carte du réseau, avancement par région, note des PME, export CSV.
+- Démo : `fonds.routier@demo.fondarox.ci` (gestionnaire), `pme.kanga@…`, `pme.batir@…`, `controle.routier@…` ; organismes fictifs.
+
 ## Installation
 
 Python 3.10 ou plus récent. ffmpeg est recommandé pour les vidéos (vignette, lecture fiable des métadonnées) : `apt install ffmpeg` ou `brew install ffmpeg`.
@@ -325,6 +344,8 @@ Page `/chantiers/<id>/pilotage`, dans « Plus » → « Pilotage du chantier »,
 - **Plan de chantier détaillé** : 18 à 22 étapes dans l'ordre réel du chantier, rangées en 4 familles — gros œuvre (terrassement et assainissement, fondations et soubassement, élévation et structure, charpente-couverture ou toit-terrasse, menuiseries extérieures), second œuvre (électricité, plomberie, climatisation, cloisons-isolation-faux plafonds, menuiseries intérieures), finitions et extérieurs (revêtements, peinture, cour, clôture, VRD, espaces verts), repli et réception (nettoyage, visite de réception, levée des réserves, remise des clés).
 - **Création** : toujours rapide ; une partie repliable « Préciser mon projet » en trois blocs — le terrain (surface, titre foncier ou ACD, étude de sol : « à faire » ajoute une étape au début du plan), la construction (fondations, toiture, climatisation, pièces, salles d'eau, vide sanitaire, fin souhaitée), le dossier et les intervenants (permis, architecte et bureau de contrôle invités par e-mail) — adapte le plan. Le budget se règle aussi par famille (gros œuvre, second œuvre, finitions, réception) : les étapes suivent au prorata. Les caractéristiques techniques se retrouvent et se modifient dans la Fiche du projet. Chaque étape porte son corps d'état ; les lots ne sont créés qu'à la demande (« Ranger mes étapes par corps d'état » sur la page Pilotage).
 - **% par étape** : réel et prévu à ce jour, écart, source (chef, IA d'après les photos, validation). Le % ne déclenche aucun paiement ; une étape validée par le propriétaire reste à 100 % et ne bouge plus.
+- **Création, étapes par famille** : le formulaire s'ouvre directement sur le plan détaillé (gros œuvre, second œuvre, finitions et extérieurs, réception et repli), une en-tête par famille avec son montant, les sous-étapes de chaque étape dépliables ; le budget se répartit tout seul en arrivant aux étapes. Les activités continues (réunions, contrôles, coordination, situations) sont rappelées à part : elles se gèrent dans Pilotage.
+- **Cohérence** : les corps d'état se rangent tout seuls à l'ouverture du Pilotage (plus de bouton) ; « Avancement » en tête du menu ; partout, deux chiffres distincts — « validé » (étapes validées par le propriétaire, comme sur l'accueil) et « réalisé » (avancement physique) ; chaque étape dit d'où vient son % (sous-étapes, tronçons au PK, chef, IA, validation) ; la promotion vient juste après le pilotage dans le menu ; un chantier créé avec l'ancien plan court, pas commencé, peut « passer au plan détaillé » en gardant son budget.
 - **Sous-étapes** (module soustaches.py) : chaque étape se découpe en 3 à 6 tâches pondérées selon son type (ex. fondations : fouilles, béton de propreté, ferraillage, coffrage, coulage, remblai), avec quantité prévue facultative (m³, m², ml, u). Le chef coche et saisit les quantités ; le % de l'étape se calcule tout seul (l'IA ne le remplace pas). Un coulage reste bloqué tant que le contrôle du ferraillage de l'étape n'est pas conforme. Le chef peut ajouter, retirer ou repondérer ; le propriétaire voit le détail replié, sans le modifier. Le paiement reste à l'étape.
 - **Objectifs du jour** (`/chantiers/<id>/objectifs`) : le chef fixe le matin ce qui doit être fini (quantité, étape), clôt le soir (fait / en partie / pas fait, raison), coche les sous-étapes (les quantités des objectifs liés à une sous-étape s'ajoutent toutes seules) ; le propriétaire est prévenu. Taux de tenue sur 7 et 14 jours, alerte après 3 jours sous 70 %.
 
@@ -335,7 +356,7 @@ Page `/chantiers/<id>/pilotage`, dans « Plus » → « Pilotage du chantier »,
 - **Schéma itinéraire** : avancement de chaque couche par tronçon (500 m, 1 km ou 2 km). Le chef, le conducteur ou la mission de contrôle déclare « couche de base faite du PK 3+000 au PK 5+000 » ; le % de l'étape = longueur faite / longueur totale (ni l'IA ni une saisie globale ne le remplacent). Le paiement reste à l'étape, validée par le propriétaire.
 - **Essais de la route** en contrôles : compactage (densité en place ≥ 95 % de l'OPM), épaisseurs et profil en travers, dosage du liant, épaisseur du revêtement (carottage), ouvrages hydrauliques, pente des fossés, signalisation. Les contrôles du bâtiment (ferraillage des fondations…) ne s'appliquent pas aux couches de chaussée.
 - **Marché public** : maître d'ouvrage, maître d'ouvrage délégué, mission de contrôle, financement.
-- Démo : réhabilitation de 12,4 km entre Bingerville et Anyama (organismes fictifs).
+- Démo : réhabilitation de 12,4 km entre Bingerville et Anyama (organismes fictifs), compte `maitre.ouvrage@demo.fondarox.ci`.
 
 ### Promotion immobilière (module promotion.py)
 
@@ -533,6 +554,8 @@ python3 recette/navigateur.py          # dans un vrai navigateur (Playwright) : 
 python3 test_production.py             # mise en production : signature S3, copie distante, restauration, santé, tâches, alertes
 python3 test_pilotage.py               # tableau de pilotage : accès, calculs, rendu
 python3 test_pilotage_chantier.py      # pilotage par corps d'état : avancement, attachements, décomptes, avenants plafonnés, réunions
+python3 test_parallele.py               # étapes en parallèle, photo par étape / sous-étape, photos du jour
+python3 test_entretien.py               # entretien routier : profil, marchés, photos GPS, contrôle, décomptes
 python3 test_routes.py                 # routes : plans de chaussée, PK, schéma itinéraire, couloir des photos
 python3 test_commercialisation.py      # plan de vente, options, grille des prix, ajustements, historique, export
 python3 test_etapes_objectifs.py       # plan détaillé, « Préciser mon projet », sous-étapes, % par étape, objectifs du jour du chef

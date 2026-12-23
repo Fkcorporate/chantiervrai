@@ -108,12 +108,11 @@ check(one("SELECT COUNT(*) FROM steps WHERE project_id = ? AND trade IS NULL", p
 check(one("SELECT COUNT(*) FROM lots WHERE project_id = ?", pr["id"])[0] == 0, "aucun lot imposé à la création : la page Lots reste vide")
 import html as _html
 h = _html.unescape(ami.get(f"/chantiers/{pr['id']}/pilotage").get_data(as_text=True))
-check("Ranger mes étapes par corps d'état" in h, "le pilotage propose de ranger les étapes d'un clic")
-post(ami, f"/chantiers/{pr['id']}/pilotage", {"action": "init_trades"})
+check("Gros œuvre" in h and "Second œuvre" in h, "le pilotage range les étapes tout seul, sans bouton")
 check(one("SELECT COUNT(*) FROM steps WHERE project_id = ? AND lot_id IS NULL", pr["id"])[0] == 0, "chaque étape rattachée à son corps d'état")
 lots = s.execute("SELECT * FROM lots WHERE project_id = ?", (pr["id"],)).fetchall()
 check({l["trade"] for l in lots} >= {"terrassement", "fondations", "structure", "toiture", "electricite", "plomberie", "cvc", "revetements", "exterieurs", "reception"},
-      f"corps d'état créés d'un clic ({len(lots)})")
+      f"corps d'état créés tout seuls à l'ouverture du pilotage ({len(lots)})")
 check(sum(l["amount"] for l in lots) == 60_000_000 and all(l["start_date"] and l["end_date"] for l in lots), "montants et dates repris des étapes")
 check(one("SELECT 1 FROM invites WHERE email = 'bureau.controle@exemple.ci' AND project_id = ?", pr["id"]) is not None, "bureau de contrôle invité par e-mail")
 code, h = page(ami, f"/chantiers/{pr['id']}/pilotage")
@@ -263,4 +262,22 @@ check("Objectifs du jour" in h, "chef : dans « Plus » → Pilotage du chantier
 code, h = page(ami, f"/chantiers/{villa['id']}")
 check("Objectifs du chef" in h, "propriétaire : le taux de tenue sur la carte d'avancement")
 
+
+print("Ancien chantier : passer au plan détaillé")
+AMI = one("SELECT id FROM users WHERE email = 'aminata@demo.fondarox.ci'")[0]
+with A.app.test_request_context():
+    old_pid = A.create_project(s, AMI, "Ancien chantier", "Cocody", 5.35, -3.99, 100, [(n, a, d) for n, a, d in A.DEFAULT_STEPS], A.date.today().isoformat())
+    s.commit()
+code, h = page(ami, f"/chantiers/{old_pid}?onglet=etapes")
+check("Passer au plan détaillé" in h, "un chantier à l'ancien plan, pas commencé : la mise à niveau est proposée")
+tot0 = one("SELECT SUM(amount) FROM steps WHERE project_id = ?", old_pid)[0]
+check(post(kof, f"/chantiers/{old_pid}/plan-detaille", {}, "/").status_code in (403, 404), "seul le propriétaire la fait")
+post(ami, f"/chantiers/{old_pid}/plan-detaille", {}, f"/chantiers/{old_pid}?onglet=etapes")
+n_new, tot1 = one("SELECT COUNT(*), SUM(amount) FROM steps WHERE project_id = ?", old_pid)
+check(n_new >= 16 and tot1 == tot0, f"plan détaillé : {n_new} étapes, même budget ({tot1} FCFA)")
+check(one("SELECT COUNT(*) FROM step_checks WHERE project_id = ?", old_pid)[0] > 0, "contrôles posés sur les nouvelles étapes")
+code, h = page(ami, f"/chantiers/{old_pid}?onglet=etapes")
+check("Passer au plan détaillé" not in h and "Second œuvre" in h, "plus de proposition ensuite, les familles s'affichent")
+code, h = page(ami, f"/chantiers/{villa['id']}?onglet=etapes")
+check("Passer au plan détaillé" not in h, "un chantier commencé ne se remplace pas")
 print(f"\n{ok} vérifications : étapes détaillées et objectifs du jour OK")

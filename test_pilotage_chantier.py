@@ -74,7 +74,7 @@ check(PG.scurve(PG.date(2026, 1, 1), PG.date(2026, 1, 11), PG.date(2026, 1, 3)) 
 f_go = next(f for f in ov["figs"] if f["trade"] == "gros_oeuvre")
 check(f_go["has_bq"] and f_go["n_items"] >= 4 and f_go["provision"] > 0, "bordereau avec postes et somme à valoir")
 code, h = page(promo, P)
-check('class="card pgc"' in h and "Avancement par corps d'état" in h, "carte sur l'accueil du chantier")
+check('class="card pgc"' in h and ">Avancement<" in h, "carte sur l'accueil du chantier")
 code, h = page(chef, P)
 check('class="card pgc"' in h, "et chez le chef")
 
@@ -240,10 +240,9 @@ s.execute("INSERT INTO payment_records (project_id, kind, ref_id, payer_id, paye
 post(ami, f"{SU}/rouvrir", {}, SU)
 check(one("SELECT status FROM steps WHERE id = ?", st)[0] == "versement", "plus de réouverture une fois un paiement déclaré")
 code, h = page(ami, f"/chantiers/{p2}/pilotage")
-check(code == 200 and "Ranger mes étapes par corps d'état" in h, "un chantier sans corps d'état propose de les créer")
-post(ami, f"/chantiers/{p2}/pilotage", {"action": "init_trades"})
 nl = one("SELECT COUNT(*) FROM lots WHERE project_id = ?", p2)[0]
-check(nl >= 2 and one("SELECT COUNT(*) FROM steps WHERE project_id = ? AND lot_id IS NULL", p2)[0] == 0, f"étapes rangées en {nl} corps d'état d'un clic")
+check(code == 200 and nl >= 2 and one("SELECT COUNT(*) FROM steps WHERE project_id = ? AND lot_id IS NULL", p2)[0] == 0,
+      f"en ouvrant le pilotage, les étapes se rangent toutes seules en {nl} corps d'état")
 check(post(chef, f"/chantiers/{p2}/pilotage", {"action": "init_trades"}).status_code == 403, "par le propriétaire seulement")
 
 print("Liens : jamais un lien qui finit en refus")
