@@ -649,3 +649,71 @@ body.theme-nuit .rd-decl{border-top-color:rgba(255,255,255,.1)}
 body.theme-nuit .rd-ph li{border-top-color:rgba(255,255,255,.1)}
 body.theme-nuit .rd-set>summary{color:#74DBA8}
 body.theme-nuit .np-road{background:#101B16;color:#ECE8DD}
+body.theme-nuit .np-fh b{color:#74DBA8}
+body.theme-nuit .np-fh em{color:#74DBA8}
+body.theme-nuit .np-subs summary{color:#74DBA8}
+body.theme-nuit .np-subs ol{color:#ECE8DD}
+body.theme-nuit .np-pilot{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .np-hint{background:#251F14;color:#E3C48E}
+body.theme-nuit .sp-src{background:#101B16;color:#93A69D}
+body.theme-nuit .np-upg{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-pf select{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-pf option{color:#ECE8DD}
+body.theme-nuit .er-k{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-li{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-li>a,body.theme-nuit .er-li>span{color:#ECE8DD}
+body.theme-nuit .er-li.k-urg>a{color:#F3A188}
+body.theme-nuit .er-li small{color:#93A69D}
+body.theme-nuit #er-map{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-legend{color:#ECE8DD}
+body.theme-nuit .er-legend .st-urg{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .st-pill{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-tbl th{background:#101B16;color:#93A69D}
+body.theme-nuit .er-tbl td{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-tbl td small{color:#93A69D}
+body.theme-nuit .er-tbl td a{color:#ECE8DD}
+body.theme-nuit .er-tbl tr.over td{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-kind{background:#101B16;color:#74DBA8}
+body.theme-nuit .er-kind.k-periodique{background:#101B16;color:#E3C48E}
+body.theme-nuit .er-kind.k-urgence{background:#101B16;color:#F3A188}
+body.theme-nuit .er-bar{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-pme li{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-pme small{color:#93A69D}
+body.theme-nuit .er-score.s-ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .er-score.s-watch{background:#251F14;color:#E3C48E}
+body.theme-nuit .er-score.s-bad{background:#101B16;color:#F3A188}
+body.theme-nuit .er-new>summary,body.theme-nuit .er-decl>summary{color:#74DBA8}
+body.theme-nuit .er-decl{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-tabs a{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-works>li{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-works>li.st-declare{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-works>li.st-rejete{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-note{background:#101B16;color:#F3A188}
+body.theme-nuit .er-ctrl{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .btn.danger{color:#F3A188;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-next{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-del{color:#F3A188}
+body.theme-nuit .er-segs a{color:#ECE8DD;border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-segs small{color:#93A69D}
+body.theme-nuit .er-segs em{color:#93A69D}
+body.theme-nuit .er-card{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-card small{color:#93A69D}
+body.theme-nuit .er-card .bad{color:#F3A188}
+body.theme-nuit .er-members li{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-members small{color:#93A69D}
+body.theme-nuit .er-file input{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-file small{color:#93A69D}
+body.theme-nuit .er-seg5 label{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-seg5 small{color:#93A69D}
+body.theme-nuit .er-seg5 label:has(input:checked){background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-incs>li{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-incs>li.sev-3:not(.st-resolu){background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-ctrl .btn.danger,body.theme-nuit .er-dec-act .btn.ghost{background:#101B16;color:#F3A188}
+body.theme-nuit .par-ic{background:#11271C;color:#74DBA8}
+body.theme-nuit .par-it{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .par-it a small{color:#93A69D}
+body.theme-nuit .par-it.decl{background:#101B16;color:#ECE8DD}
+body.theme-nuit .jtag span{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .jp-it{background:#101B16;color:#ECE8DD}
+body.theme-nuit .jp-it em{background:#101B16;color:#74DBA8}
+body.theme-nuit .proof .sub-of{color:#93A69D}
