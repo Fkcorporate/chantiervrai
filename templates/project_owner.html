@@ -33,7 +33,7 @@
 {# Les trois réponses, dès le premier écran du téléphone : ça avance ? mon argent ? que dois-je décider ? #}
 {% set n_todo = alerts|length if alerts else 0 %}{% set paid_pct = (100 * s.paid / s.total)|round|int if s.total else 0 %}
 <nav class="fp-answers{% if cover %} on-photo{% endif %}" aria-label="{{ _("En bref") }}">
-<a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><b>{{ s.verified_pct }}<i>%</i></b><small>{{ _("Avancement") }}</small><span class="fpa-bar" aria-hidden="true"><span style="width:{{ s.verified_pct }}%"></span></span></a>
+<a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><b>{{ s.verified_pct }}<i>%</i></b><small>{{ _("Avancement validé") }}</small><span class="fpa-bar" aria-hidden="true"><span style="width:{{ s.verified_pct }}%"></span></span></a>
 <a href="{{ url_for('payments_ledger', project_id=p.id) }}" title="{{ fcfa(s.paid) }} / {{ fcfa(s.total) }} FCFA"><b>{{ compact(s.paid) }}</b><small>{{ _("versés sur %(t)s", t=compact(s.total)) }}</small></a>
 {% set n_dec = pending_decisions(p.id) %}<a class="{{ 'todo' if n_dec else 'calm' }}" href="{{ url_for('project', project_id=p.id, onglet='valider') }}"><b>{% if n_dec %}{{ n_dec }}{% else %}{{ icon('check') }}{% endif %}</b><small>{{ _("à valider") if n_dec else _("Rien à valider") }}</small></a>
 </nav>
@@ -384,6 +384,7 @@
 {% for pr in okp %}{% if pr.kind != 'video' or pr.thumb %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" target="_blank" style="background-image:url('{{ url_for('proof_thumb', proof_id=pr.id) }}')" aria-label="{{ pr.step_name }}">{% if pr.kind == 'video' %}<span>▶︎</span>{% endif %}</a>{% endif %}{% endfor %}
 </div>
 {% endif %}
+{% set jps = journal_photos(p, 8) %}{% if jps %}<section class="card"><div class="row"><b>{{ _("Photos du jour") }}</b><a href="{{ url_for('journal_page', project_id=p.id) }}">{{ _("Journal de chantier") }} →</a></div><small class="muted">{{ _("Sans étape : elles informent, elles ne valident rien.") }}</small>{% include "_jp_grid.html" %}</section>{% endif %}
 <div class="proof-grid" id="pv-list"{% if okp %} hidden{% endif %}>{% for pr in proofs %}{{ proof_card(pr, p) }}{% else %}<div class="card muted">{{ _("Aucune preuve reçue.") }}</div>{% endfor %}</div>
 <script>
 document.querySelectorAll('[data-pv]').forEach(function (b) {
@@ -400,8 +401,12 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {% if tab == 'etapes' %}
 <h1>{{ _("Étapes et paiements") }}</h1>
 <button type="button" class="fn-cta" data-sheet="fn-drawer" aria-haspopup="dialog"><span class="fn-cta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="fn-cta-txt"><b>{{ _("Toutes les fonctions du chantier") }}</b><span>{{ _("Décompte, confiance, qualité, financement, notes, plan et réalité…") }}</span></span><span class="fn-cta-chev" aria-hidden="true">›</span></button>
+{% if can_upgrade_plan(p) %}<form method="post" action="{{ url_for('plan_upgrade', project_id=p.id) }}" class="card np-upg">{{ csrf() }}
+<div><b>{{ _("Passer au plan détaillé ?") }}</b><span class="muted">{{ _("Ce chantier a été créé avec un plan court. Le plan détaillé range les travaux en gros œuvre, second œuvre, finitions et réception, avec leurs sous-étapes et leurs contrôles. Votre budget total ne change pas.") }}</span></div>
+<button class="btn" type="submit">{{ _("Passer au plan détaillé") }}</button></form>{% endif %}
 {% set fams = steps_families(p) %}{% set smap = {} %}{% for st in s.steps %}{% if smap.update({st.id: st}) %}{% endif %}{% endfor %}
-{% if fams|length > 1 %}<div class="fam-sum">{% for fm in fams %}<a href="#fam-{{ fm.key }}" class="fam-k fam-{{ fm.tone }}"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><span class="pg-bar sm"><i style="width:{{ fm.real|round(1) }}%"></i>{% if fm.tone != 'done' %}<u style="left:{{ fm.planned|round(1) }}%"></u>{% endif %}</span><small>{{ pl(fm['items']|length, "%(k)s étape(s)", k=fm['items']|length) }}{% if fm.tone != 'done' %} · {{ _("prévu %(p)s %%", p=fm.planned|round|int) }}{% endif %}</small></a>{% endfor %}</div>{% endif %}
+{% if fams|length > 1 %}<div class="fam-sum">{% for fm in fams %}<a href="#fam-{{ fm.key }}" class="fam-k fam-{{ fm.tone }}"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><span class="pg-bar sm"><i style="width:{{ fm.real|round(1) }}%"></i>{% if fm.tone != 'done' %}<u style="left:{{ fm.planned|round(1) }}%"></u>{% endif %}</span><small>{% if fm.tone != 'done' %}{{ _("validé %(v)s %%", v=fm.validated|round|int) }} · {{ _("prévu %(p)s %%", p=fm.planned|round|int) }}{% else %}{{ pl(fm['items']|length, "%(k)s étape(s)", k=fm['items']|length) }}{% endif %}</small></a>{% endfor %}</div>{% endif %}
+{% set pc_ = parallel_ctx(p) %}{% include "_parallel.html" %}
 <div class="steps-list">{% set svmap = steps_pct(p) %}
 {% for fm in fams %}<section class="fam-grp" id="fam-{{ fm.key }}">{% if fams %}<div class="fam-h"><div><b>{{ fm.name }}</b><small class="muted">{{ fm.desc }}</small></div><span class="fam-pct fam-{{ fm.tone }}">{{ fm.real|round|int }} %</span></div>{% endif %}
 {% for idx, r in fm['items'] %}{% set st = smap.get(r.st.id, r.st) %}

@@ -5,6 +5,7 @@
 {% block content %}
 {% if tab == 'preuves' %}
 <h1>{{ _("Preuves envoyées") }}</h1>
+{% set jps = journal_photos(p, 12) %}{% if jps %}<section class="card"><div class="row"><b>{{ _("Photos du jour") }}</b><a href="{{ url_for('journal_page', project_id=p.id) }}">{{ _("Journal") }} →</a></div>{% include "_jp_grid.html" %}</section>{% endif %}
 <div class="proof-grid">{% for pr in proofs %}{{ proof_card(pr, p) }}{% else %}<div class="card muted">{{ _("Aucune preuve envoyée.") }}</div>{% endfor %}</div>
 
 {% elif tab == 'factures' %}
@@ -34,7 +35,7 @@
 {% if pending_pay %}<a class="card alert" href="{{ url_for('payments_received') }}" style="text-decoration:none;color:inherit"><b>{{ pending_pay|length }} {{ pl(pending_pay|length, "paiement(s) à confirmer") }}</b><span class="muted">{{ _("Le propriétaire déclare vous avoir payé. Vérifiez votre compte, puis confirmez la réception.") }}</span></a>{% endif %}
 {% if not me.phone and (s.sequestre or s.suivi) %}<div class="card alert"><b>{{ _("Ajoutez votre numéro Mobile Money") }}</b><span class="muted">{{ _("Sans lui, le paiement automatique ne peut pas vous être versé.") if s.sequestre else _("Il apparaît sur le bon à payer pour que le propriétaire vous paie au bon numéro.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>{% endif %}
 {% if desk_chef %}{% include "_desk_chef.html" %}{% endif %}
-{% set c = s.current %}
+{% set c = s.current %}{% if c %}{% set pc_ = parallel_ctx(p) %}{% if c.status == 'declare' and pc_.first %}{% set c = pc_.first %}{% endif %}{% endif %}
 {% if not c %}
 <h1>{{ p.name }}</h1>
 <div class="card green"><b>{{ _("Toutes les étapes sont terminées et validées.") }}</b></div>
@@ -50,7 +51,7 @@
 {% if schedule.get(c.id) %}<span class="ch-sub">{{ _("Fin prévue le") }} {{ d(schedule[c.id]) }}</span>{% endif %}
 
 <span class="ch-count"><b>{{ okc }}</b> {{ pl(okc, "preuve(s) vérifiée(s)") }} {{ _("pour cette étape") }}</span>
-{% if c.status == 'en_cours' %}
+{% if c %}
 <button type="button" class="shoot-big" onclick="var b=document.getElementById('shoot'); if (b) { b.scrollIntoView({block:'center'}); b.click(); }">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
 <span>{{ _("Photo") }}</span>
@@ -78,11 +79,34 @@
 </nav>
 {% endif %}
 
-{% if c.status == 'en_cours' %}
-{{ capture_form(url_for('upload_proof', project_id=p.id), _('Envoyer une preuve'),
+{% set _t0 = (pc_.first.id|string) if pc_.first else 'journal' %}
+{% call capture_form(url_for('upload_proof', project_id=p.id), _('Envoyer une photo'),
    _("Activez la localisation et la caméra. Une photo ancienne, prise hors du terrain ou déjà envoyée sera refusée."),
-   capture_token, p.require_app_capture, zones=zones, step=c.name) }}
-{% endif %}
+   capture_token, p.require_app_capture, zones=zones, step=pc_.first.name if pc_.first else _("Photo du jour")) %}
+<label class="tg-lab">{{ _("Ce que montre la photo") }}<select name="target" id="f-target">
+{% if pc_.targets %}<optgroup label="{{ _("Étape ou sous-étape (compte pour la valider)") }}">{% for v, label, depth in pc_.targets %}<option value="{{ v }}" data-label="{{ label }}"{% if v == _t0 %} selected{% endif %}>{{ '   ↳ ' if depth }}{{ label }}</option>{% endfor %}</optgroup>{% endif %}
+<optgroup label="{{ _("Sans étape") }}"><option value="journal" data-label="{{ _("Photo du jour") }}"{% if _t0 == 'journal' %} selected{% endif %}>{{ _("Photo du jour : livraison, problème, vue d'ensemble…") }}</option></optgroup>
+</select></label>
+<div class="jtag-row{% if _t0 != 'journal' %} hidden{% endif %}" id="f-jtags" role="radiogroup" aria-label="{{ _("Type de photo du jour") }}">
+{% for t in JTAGS %}<label class="jtag"><input type="radio" name="jtag" value="{{ t }}"{% if loop.first %} checked{% endif %}><span>{{ jtag_label(t) }}</span></label>{% endfor %}
+<small class="muted">{{ _("Va au journal de chantier ; ne compte pas pour valider une étape.") }}</small>
+</div>
+<script>
+(function () {
+  var s = document.getElementById('f-target'), j = document.getElementById('f-jtags');
+  if (!s) return;
+  function upd() {
+    var o = s.options[s.selectedIndex], jr = s.value === 'journal';
+    j.classList.toggle('hidden', !jr);
+    var b = document.querySelector('#camera .cam-step b'); if (b && o) b.textContent = o.dataset.label || o.textContent;
+    var send = document.getElementById('send'); if (send && !send.classList.contains('is-busy')) send.textContent = jr ? {{ _("Envoyer au journal")|tojson }} : {{ _("Envoyer la preuve")|tojson }};
+  }
+  s.addEventListener('change', upd);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upd); else setTimeout(upd, 0);
+})();
+</script>
+{% endcall %}
+{% set cur_id = c.id %}{% include "_parallel.html" %}
 
 <div class="card">
 <div class="row"><b>{{ _("Preuves de cette étape") }}</b><span class="pill">{{ okc }} {{ pl(okc, "vérifiée(s)") }}</span></div>

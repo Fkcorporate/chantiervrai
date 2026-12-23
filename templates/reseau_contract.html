@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ c.ref }} · {{ _("Marché d'entretien") }}{% endblock %}
+{% block content %}
+<section class="er-hero er-hero-sm">
+<a class="er-back" href="{{ url_for('road_program', program_id=prog.id) }}">← {{ prog.name }}</a>
+<span class="er-eye">{{ KINDS.get(c.kind) }}{% if c.region %} · {{ c.region }}{% endif %}{% if c.closed %} · {{ _("clos") }}{% endif %}</span>
+<h1>{{ c.ref }} — {{ c.name }}</h1>
+<p class="er-sub">{{ _("PME") }} : <b>{{ c.pme or '–' }}</b> · {{ _("Contrôle") }} : <b>{{ c.control or '–' }}</b>{% if c.os_date %} · {{ _("ordre de service le %(d)s", d=d(c.os_date)) }}{% endif %}{% if fg.end %} · {{ _("fin prévue le %(d)s", d=fg.end.strftime('%d/%m/%Y')) }}{% endif %}</p>
+<div class="er-kpis">
+<div class="er-k"><span>{{ _("Montant du marché") }}</span><b>{{ compact(c.amount) }}</b><small>FCFA</small></div>
+<div class="er-k er-k-ring"><div class="er-ring" style="--v:{{ fg.phys|round|int }}"><b>{{ fg.phys|round|int }}<i>%</i></b></div><span>{{ _("Exécution physique") }}<small>{% if fg.elapsed is not none %}{{ _("%(e)s %% du délai écoulé", e=fg.elapsed) }}{% endif %}</small></span></div>
+<div class="er-k er-k-ring"><div class="er-ring alt" style="--v:{{ fg.fin|round|int }}"><b>{{ fg.fin|round|int }}<i>%</i></b></div><span>{{ _("Exécution financière") }}<small>{{ compact(fg.paid) }} FCFA {{ _("payés") }}</small></span></div>
+<div class="er-k"><span>{{ _("Certifié") }}</span><b>{{ compact(fg.certified) }}</b><small>{% if fg.declared %}{{ _("+ %(v)s à contrôler", v=compact(fg.declared)) }}{% else %}FCFA{% endif %}</small></div>
+<div class="er-k"><span>{{ _("Délai") }}</span><b>{% if fg.late_days %}+{{ fg.late_days }} <small>{{ _("jours") }}</small>{% else %}{{ _("Dans les temps") }}{% endif %}</b><small>{% if fg.late_days %}{{ _("pénalités : %(p)s ‰ par jour, 10 %% au plus", p=c.penalty_permil|qte) }}{% else %}{{ c.duration_days or '–' }} {{ _("jours au marché") }}{% endif %}</small></div>
+</div>
+</section>
+
+<nav class="er-tabs"><a href="#interventions">{{ _("Interventions") }}{% if fg.to_control %} <em>{{ fg.to_control }}</em>{% endif %}</a><a href="#decomptes">{{ _("Décomptes") }}</a><a href="#bordereau">{{ _("Bordereau") }}</a><a href="#troncons">{{ _("Tronçons") }} <em>{{ segs|length }}</em></a></nav>
+
+<section class="card" id="interventions">
+<div class="er-h"><b>{{ _("Interventions") }}</b><span class="muted">{{ _("Déclarées par la PME avec photos avant et après sur le tronçon, certifiées ou rejetées par la mission de contrôle.") }}</span></div>
+{% if role in ('pme', 'gestionnaire', 'moad') and segs and fg.bq and not c.closed %}
+<details class="er-decl"{% if role == 'pme' %} open{% endif %}><summary>{{ _("Déclarer une intervention") }}</summary>
+<form method="post" enctype="multipart/form-data" class="stack er-decl-f" id="er-work">{{ csrf() }}<input type="hidden" name="action" value="work"><input type="hidden" name="anchor" value="#interventions">
+<input type="hidden" name="lat" id="er-lat"><input type="hidden" name="lng" id="er-lng">
+<div class="grid2">
+<label>{{ _("Tronçon") }}<select name="segment_id" required>{% for s in segs %}<option value="{{ s.id }}">{{ s.road_code or '' }} {{ s.name }} (PK {{ pkf(s.pk_from) }} → {{ pkf(s.pk_to) }})</option>{% endfor %}</select></label>
+<label>{{ _("Prix du bordereau") }}<select name="bq_id" required>{% for b in fg.bq %}<option value="{{ b.id }}">{{ b.code or '' }} {{ b.label }} ({{ b.unit }})</option>{% endfor %}</select></label>
+</div>
+<div class="grid3">
+<label>{{ _("Quantité faite") }}<input name="qty" inputmode="decimal" required placeholder="12"></label>
+<label>{{ _("Du PK") }}<input name="pk_from" inputmode="decimal" placeholder="3+000"></label>
+<label>{{ _("Au PK") }}<input name="pk_to" inputmode="decimal" placeholder="5+000"></label>
+</div>
+<div class="grid2 er-photos">
+<label class="er-file">{{ _("Photos avant") }}<input type="file" name="photo_avant" accept="image/*" capture="environment" multiple><small>{{ _("prises au même endroit que les photos après") }}</small></label>
+<label class="er-file">{{ _("Photos après travaux") }}<input type="file" name="photo_apres" accept="image/*" capture="environment" multiple required><small>{{ _("obligatoires : la position GPS est vérifiée sur le tronçon") }}</small></label>
+</div>
+<label>{{ _("Note (facultatif)") }}<input name="note" maxlength="500" placeholder="{{ _('Ex. fossé côté droit, curé et évacué') }}"></label>
+<div class="er-act"><button class="btn" type="submit">{{ _("Envoyer au contrôle") }}</button><span class="muted small" id="er-gps">{{ _("Position du téléphone : demandée à l'envoi, en secours si la photo n'a pas de GPS.") }}</span></div>
+</form></details>
+{% endif %}
+{% if works %}<ul class="er-works">{% for w in works %}<li class="st-{{ w.status }}">
+<div class="er-w-h"><span class="tag {{ 'green' if w.status == 'controle' else ('bad' if w.status == 'rejete' else 'watch') }}">{{ WORK_STATUS.get(w.status) }}</span>
+<b>{{ w.code or '' }} {{ w.label }}</b><span class="er-w-q">{{ fmt_qty(w.qty) }} {{ w.unit }} · {{ compact(w.qty * w.price) }} FCFA</span></div>
+<small class="muted">{{ w.road_code or '' }} {{ w.seg_name }}{% if w.pk_from is not none %} · PK {{ pkf(w.pk_from) }}{% if w.pk_to %} → {{ pkf(w.pk_to) }}{% endif %}{% endif %} · {{ d(w.created_at) }}{% if w.who %} · {{ w.who }}{% endif %}{% if w.decompte_id %} · {{ _("au décompte") }}{% endif %}</small>
+{% if w.flags %}<div class="er-flags">{% for fl in w.flags.split(',') %}<span class="tag bad">{{ {'photo_hors_troncon': _('photo prise loin du tronçon'), 'sans_photo_apres': _('pas de photo après travaux'), 'depassement_bordereau': _('quantité au-delà du bordereau')}.get(fl, fl) }}</span>{% endfor %}</div>{% endif %}
+{% if photos.get(w.id) %}<div class="er-ph">{% for ph in photos[w.id] %}<a href="{{ url_for('road_photo', photo_id=ph.id) }}" target="_blank" class="ph-{{ ph.kind }}{% if not ph.ok %} off{% endif %}"><img src="{{ url_for('road_photo', photo_id=ph.id) }}" alt="{{ ph.kind }}" loading="lazy"><span>{{ _("avant") if ph.kind == 'avant' else _("après") }}{% if ph.pk is not none %} · PK {{ pkf(ph.pk) }}{% endif %}{% if not ph.ok %} · {% if ph.offset_m is not none %}{{ _("à %(m)s m", m=ph.offset_m|int) }}{% else %}{{ _("sans GPS") }}{% endif %}{% endif %}</span></a>{% endfor %}</div>{% endif %}
+{% if w.control_note %}<p class="er-note">{{ _("Contrôle") }} : {{ w.control_note }}</p>{% endif %}
+{% if w.status == 'declare' and role in ('controle', 'gestionnaire', 'moad') %}
+<form method="post" class="er-ctrl">{{ csrf() }}<input type="hidden" name="work_id" value="{{ w.id }}"><input type="hidden" name="anchor" value="#interventions">
+<label>{{ _("Quantité constatée") }}<input name="qty" inputmode="decimal" value="{{ fmt_qty(w.qty) }}"></label>
+<label class="grow">{{ _("Constat") }}<input name="note" maxlength="500" placeholder="{{ _('Obligatoire en cas de rejet') }}"></label>
+<button class="btn small" name="action" value="certify" type="submit">{{ _("Certifier") }}</button><button class="btn ghost small danger" name="action" value="reject" type="submit">{{ _("Rejeter") }}</button>
+</form>{% endif %}
+</li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("Aucune intervention déclarée pour l'instant.") }}</p>{% endif %}
+</section>
+
+<section class="card" id="decomptes">
+<div class="er-h"><b>{{ _("Décomptes") }}</b><span class="muted">{{ _("Préparé par la PME, certifié par le contrôle, validé puis payé par le gestionnaire.") }}</span></div>
+{% if fg.decs %}<div class="er-scroll"><table class="er-tbl no-cards"><thead><tr><th>N°</th><th class="num">{{ _("Cumul certifié") }}</th><th class="num">{{ _("Période") }}</th><th class="num">{{ _("Retenue") }}</th><th class="num">{{ _("Avance") }}</th><th class="num">{{ _("Pénalités") }}</th><th class="num">{{ _("Net") }}</th><th>{{ _("Statut") }}</th><th></th></tr></thead>
+<tbody>{% for x in fg.decs %}<tr><td><b>{{ x.num }}</b><small>{{ d(x.period_end) }}</small></td><td class="num">{{ fcfa(x.cumul) }}</td><td class="num">{{ fcfa(x.gross) }}</td><td class="num">−{{ fcfa(x.retention) }}</td><td class="num">{% if x.advance %}−{{ fcfa(x.advance) }}{% else %}–{% endif %}</td><td class="num">{% if x.penalties %}−{{ fcfa(x.penalties) }}{% else %}–{% endif %}</td><td class="num"><b>{{ fcfa(x.net) }}</b></td>
+<td><span class="tag {{ 'green' if x.status == 'paye' else ('watch' if x.status in ('certifie', 'valide') else '') }}">{{ DEC_STATUS.get(x.status) }}</span>{% if x.paid_ref %}<small>{{ x.paid_ref }}</small>{% endif %}</td>
+<td class="er-dec-act">{% if x.status == 'prepare' and role == 'controle' %}<form method="post">{{ csrf() }}<input type="hidden" name="dec_id" value="{{ x.id }}"><input type="hidden" name="anchor" value="#decomptes"><button class="btn small" name="action" value="dec_certify">{{ _("Certifier") }}</button><button class="btn ghost small" name="action" value="dec_reject">{{ _("Renvoyer") }}</button></form>
+{% elif x.status == 'certifie' and is_manager(role) %}<form method="post">{{ csrf() }}<input type="hidden" name="dec_id" value="{{ x.id }}"><input type="hidden" name="anchor" value="#decomptes"><button class="btn small" name="action" value="dec_validate">{{ _("Valider") }}</button><button class="btn ghost small" name="action" value="dec_reject">{{ _("Renvoyer") }}</button></form>
+{% elif x.status == 'valide' and is_manager(role) %}<form method="post" class="er-pay">{{ csrf() }}<input type="hidden" name="dec_id" value="{{ x.id }}"><input type="hidden" name="anchor" value="#decomptes"><input name="ref" placeholder="{{ _('Réf. du virement') }}" maxlength="60"><button class="btn small" name="action" value="dec_pay">{{ _("Payé") }}</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="muted">{{ _("Aucun décompte pour l'instant.") }}</p>{% endif %}
+{% if nxt.gross > 0 %}<div class="er-next"><div><b>{{ _("Prochain décompte") }}</b><span class="muted">{{ _("Travaux certifiés non encore décomptés : %(g)s FCFA ; retenue de garantie %(r)s %% ; net %(n)s FCFA.", g=fcfa(nxt.gross), r=c.retention_pct|qte, n=fcfa(nxt.net)) }}{% if nxt.penalties %} {{ _("Pénalités de retard : %(p)s FCFA.", p=fcfa(nxt.penalties)) }}{% endif %}</span></div>
+{% if can_decompte %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="decompte"><input type="hidden" name="anchor" value="#decomptes"><button class="btn" type="submit">{{ _("Préparer le décompte") }}</button></form>{% endif %}</div>{% endif %}
+</section>
+
+<section class="card" id="bordereau">
+<div class="er-h"><b>{{ _("Bordereau des prix") }}</b><span class="muted">{{ _("Quantités prévues au marché, faites (déclarées non rejetées) et prix unitaires.") }}</span></div>
+<form method="post">{{ csrf() }}<input type="hidden" name="action" value="bq"><input type="hidden" name="anchor" value="#bordereau">
+<div class="er-scroll"><table class="er-tbl no-cards"><thead><tr><th>{{ _("Prix") }}</th><th>{{ _("Unité") }}</th><th class="num">{{ _("Prix unitaire") }}</th><th class="num">{{ _("Prévu") }}</th><th class="num">{{ _("Fait") }}</th><th>%</th>{% if is_manager(role) %}<th></th>{% endif %}</tr></thead>
+<tbody>{% for b in fg.bq %}{% set done = fg.done_by_bq.get(b.id, 0) %}{% set pc = (100 * done / b.qty) if b.qty else 0 %}<tr class="{{ 'over' if b.qty and done > b.qty * OVER_QTY else '' }}">
+<td><b>{{ b.code or '' }}</b> {{ b.label }}</td><td>{{ b.unit }}</td>
+<td class="num">{% if is_manager(role) %}<input class="er-in" name="p{{ b.id }}" value="{{ b.price }}" inputmode="numeric">{% else %}{{ fcfa(b.price) }}{% endif %}</td>
+<td class="num">{% if is_manager(role) %}<input class="er-in sm" name="q{{ b.id }}" value="{{ fmt_qty(b.qty) }}" inputmode="decimal">{% else %}{{ fmt_qty(b.qty) }}{% endif %}</td>
+<td class="num">{{ fmt_qty(done) }}</td><td><span class="er-bar sm{% if b.qty and done > b.qty * OVER_QTY %} over{% endif %}"><i style="width:{{ [pc, 100]|min|round(1) }}%"></i></span><small>{{ pc|round|int }} %</small></td>
+{% if is_manager(role) %}<td>{% if not done %}<label class="er-del"><input type="checkbox" name="del{{ b.id }}" value="1"> {{ _("retirer") }}</label>{% endif %}</td>{% endif %}</tr>{% endfor %}
+{% if is_manager(role) %}<tr class="er-newrow"><td><input name="new_code" placeholder="{{ _('Code') }}" class="er-in sm"> <input name="new_label" placeholder="{{ _('Nouveau prix : désignation') }}"></td><td><input name="new_unit" placeholder="km, ml, m², m³, u" class="er-in sm"></td>
+<td class="num"><input name="new_price" class="er-in" inputmode="numeric" placeholder="0"></td><td class="num"><input name="new_qty" class="er-in sm" inputmode="decimal" placeholder="0"></td><td colspan="3"></td></tr>{% endif %}
+</tbody></table></div>
+{% if is_manager(role) %}<div class="er-act"><button class="btn ghost" type="submit">{{ _("Enregistrer le bordereau") }}</button></div>{% endif %}
+</form>
+</section>
+
+<section class="card" id="troncons">
+<div class="er-h"><b>{{ _("Tronçons du marché") }}</b><span class="muted">{{ (segs|sum(attribute='pk_to') - segs|sum(attribute='pk_from')) / 1000 }} km</span></div>
+<ul class="er-segs">{% for s in segs %}<li><a href="{{ url_for('road_segment', segment_id=s.id) }}"><i class="st-dot st-{{ s.state or 'none' }}"></i><span><b>{{ s.road_code or '' }} {{ s.name }}</b><small>{{ SURFACES.get(s.surface) }} · PK {{ pkf(s.pk_from) }} → {{ pkf(s.pk_to) }} · {{ seg_len_km(s)|round(1) }} km{% if s.state %} · {{ STATES.get(s.state) }}{% endif %}</small></span>
+<em>{% if s.last_photo %}{{ _("preuve il y a %(d)s j", d=days_since(s.last_photo)) }}{% else %}{{ _("aucune preuve") }}{% endif %}</em></a></li>{% endfor %}</ul>
+{% if is_manager(role) %}<form method="post" class="er-act">{{ csrf() }}<input type="hidden" name="action" value="close"><button class="btn ghost small" type="submit">{{ _("Rouvrir le marché") if c.closed else _("Clore le marché (réception définitive)") }}</button></form>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var f = document.getElementById('er-work'); if (!f || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(function (p) {
+    document.getElementById('er-lat').value = prog.coords.latitude; document.getElementById('er-lng').value = prog.coords.longitude;
+    document.getElementById('er-gps').textContent = {{ _("Position du téléphone prise : elle sert si une photo n'a pas de GPS.")|tojson }};
+  }, function () {}, {enableHighAccuracy: true, timeout: 15000});
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ prog.name }}{% endblock %}
+{% block content %}
+{% set tot_amount = contracts|map(attribute='c')|sum(attribute='amount') %}
+<section class="er-hero er-hero-sm">
+<a class="er-back" href="{{ url_for('road_home') }}">← {{ _("Réseau routier") }}</a>
+<span class="er-eye">{{ _("Programme") }} {{ prog.year or '' }}{% if prog.funder %} · {{ prog.funder }}{% endif %}</span>
+<h1>{{ prog.name }}</h1>
+<div class="er-kpis">
+<div class="er-k"><span>{{ _("Budget") }}</span><b>{{ compact(prog.budget) }}</b><small>FCFA</small></div>
+<div class="er-k"><span>{{ _("Engagé") }}</span><b>{{ compact(tot_amount) }}</b><small>{{ pl(contracts|length, "%(k)s marché(s)", k=contracts|length) }}</small></div>
+<div class="er-k"><span>{{ _("Reste à engager") }}</span><b>{{ compact(prog.budget - tot_amount) }}</b><small>FCFA</small></div>
+<div class="er-k"><span>{{ _("Tronçons") }}</span><b>{{ segs|length }}</b><small>{{ (segs|sum(attribute='pk_to') - segs|sum(attribute='pk_from')) / 1000 }} km</small></div>
+</div>
+</section>
+
+<section class="card" id="marches"><div class="er-h"><b>{{ _("Marchés") }}</b></div>
+<div class="er-cards">{% for x in contracts %}{% set c, fg = x.c, x.fg %}<a class="er-card" href="{{ url_for('road_contract', contract_id=c.id) }}">
+<span class="er-kind k-{{ c.kind }}">{{ KINDS.get(c.kind) }}</span><b>{{ c.ref }}</b><span>{{ c.name }}</span><small>{{ c.pme or '–' }} · {{ c.region or '' }} · {{ compact(c.amount) }} FCFA</small>
+<span class="er-bar"><i style="width:{{ fg.phys|round(1) }}%"></i>{% if fg.elapsed is not none %}<u style="left:{{ fg.elapsed }}%"></u>{% endif %}</span><small>{{ _("physique %(p)s %% · financière %(f)s %%", p=fg.phys|round|int, f=fg.fin|round|int) }}{% if fg.late_days %} · <b class="bad">+{{ fg.late_days }} j</b>{% endif %}</small></a>{% endfor %}</div>
+{% if is_manager(role) %}<details class="er-new"><summary>{{ _("Nouveau marché") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="contract">
+<div class="grid3"><label>{{ _("Référence") }}<input name="ref" required maxlength="40" placeholder="ER-27-04"></label>
+<label>{{ _("Type") }}<select name="kind">{% for k, v in KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Région") }}<input name="region" maxlength="60"></label></div>
+<label>{{ _("Objet") }}<input name="name" required maxlength="160" placeholder="{{ _('Entretien courant des routes en terre — …') }}"></label>
+<div class="grid3"><label>{{ _("Montant (FCFA)") }}<input name="amount" inputmode="numeric" required></label>
+<label>{{ _("Ordre de service") }}<input type="date" name="os_date"></label><label>{{ _("Délai (jours)") }}<input name="duration" inputmode="numeric" placeholder="180"></label></div>
+<div class="grid3"><label>{{ _("Retenue de garantie (%)") }}<input name="retention" inputmode="decimal" value="5"></label>
+<label>{{ _("Avance de démarrage (%)") }}<input name="advance" inputmode="decimal" value="0"></label><label>{{ _("Pénalité par jour de retard (‰)") }}<input name="penalty" inputmode="decimal" value="1"></label></div>
+<div class="grid2"><label>{{ _("PME attributaire") }}<input name="pme" maxlength="120"></label><label>{{ _("E-mail de la PME") }}<input type="email" name="pme_email" placeholder="{{ _('elle déclarera ses interventions') }}"></label></div>
+<div class="grid2"><label>{{ _("Mission de contrôle") }}<input name="control" maxlength="120"></label><label>{{ _("E-mail du contrôle") }}<input type="email" name="control_email" placeholder="{{ _('il certifiera sur place') }}"></label></div>
+<label class="check"><input type="checkbox" name="bpu_type" value="1" checked> {{ _("Partir du bordereau type de ce genre de marché (prix modifiables ensuite)") }}</label>
+<button class="btn" type="submit">{{ _("Créer le marché") }}</button></form></details>{% endif %}
+</section>
+
+<section class="card" id="troncons"><div class="er-h"><b>{{ _("Tronçons") }}</b><span class="muted">{{ _("Couleur : état noté par le contrôle.") }}</span></div>
+<div class="er-scroll"><table class="er-tbl no-cards"><thead><tr><th>{{ _("Tronçon") }}</th><th>{{ _("Région") }}</th><th>{{ _("Type") }}</th><th class="num">km</th><th>{{ _("État") }}</th><th>{{ _("Marché") }}</th><th>{{ _("Dernière preuve") }}</th></tr></thead>
+<tbody>{% for s in segs %}{% set ds = days_since(s.last_photo) %}<tr><td><a href="{{ url_for('road_segment', segment_id=s.id) }}"><b>{{ s.road_code or '' }}</b> {{ s.name }}</a><small>PK {{ pkf(s.pk_from) }} → {{ pkf(s.pk_to) }}</small></td>
+<td>{{ s.region or '–' }}</td><td>{{ SURFACES.get(s.surface) }}</td><td class="num">{{ seg_len_km(s)|round(1) }}</td>
+<td><span class="st-pill st-{{ s.state or 'none' }}">{{ STATES.get(s.state, _('Pas noté')) }}</span></td><td>{{ s.cref or '–' }}</td>
+<td>{% if ds is none %}<span class="tag {{ 'bad' if s.contract_id else '' }}">{{ _("aucune") }}</span>{% else %}<span class="tag {{ 'bad' if ds > STALE_DAYS and s.contract_id else '' }}">{{ _("il y a %(d)s j", d=ds) }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if is_manager(role) %}<div class="er-two er-forms">
+<details class="er-new"><summary>{{ _("Ajouter un tronçon") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="segment"><input type="hidden" name="anchor" value="#troncons">
+<div class="grid3"><label>{{ _("Code de la route") }}<input name="road_code" maxlength="20" placeholder="P-225"></label><label class="w2">{{ _("Nom") }}<input name="name" required maxlength="120" placeholder="{{ _('Village A – Village B') }}"></label></div>
+<div class="grid3"><label>{{ _("Région") }}<input name="region" maxlength="60"></label><label>{{ _("Revêtement") }}<select name="surface">{% for k, v in SURFACES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Marché") }}<select name="contract_id"><option value="">–</option>{% for x in contracts %}<option value="{{ x.c.id }}">{{ x.c.ref }}</option>{% endfor %}</select></label></div>
+<div class="grid2"><label>{{ _("PK de début") }}<input name="pk_from" required placeholder="0+000"></label><label>{{ _("PK de fin") }}<input name="pk_to" required placeholder="12+500"></label></div>
+<div class="grid2"><label>{{ _("Début : latitude, longitude") }}<span class="er-ll"><input name="lat_a" inputmode="decimal" placeholder="7.672"><input name="lng_a" inputmode="decimal" placeholder="-5.580"></span></label>
+<label>{{ _("Fin : latitude, longitude") }}<span class="er-ll"><input name="lat_b" inputmode="decimal" placeholder="7.760"><input name="lng_b" inputmode="decimal" placeholder="-5.500"></span></label></div>
+<label>{{ _("État actuel") }}<select name="state"><option value="">{{ _("Pas encore noté") }}</option>{% for k, v in STATES.items() %}<option value="{{ k }}">{{ k }} · {{ v }}</option>{% endfor %}</select></label>
+<button class="btn" type="submit">{{ _("Ajouter") }}</button></form></details>
+<details class="er-new"><summary>{{ _("Importer des tronçons (fichier CSV)") }}</summary>
+<form method="post" enctype="multipart/form-data" class="stack">{{ csrf() }}<input type="hidden" name="action" value="import"><input type="hidden" name="anchor" value="#troncons">
+<p class="muted small">{{ _("Une ligne par tronçon, séparée par des points-virgules : code ; nom ; région ; revetue ou terre ; PK début ; PK fin ; latitude début ; longitude début ; latitude fin ; longitude fin ; référence du marché.") }}</p>
+<input type="file" name="csv" accept=".csv,text/csv" required><button class="btn ghost" type="submit">{{ _("Importer") }}</button></form></details>
+</div>{% endif %}
+</section>
+
+{% if is_manager(role) %}<section class="card" id="acces"><div class="er-h"><b>{{ _("Qui a accès") }}</b><span class="muted">{{ _("Chacun ne voit que ce qui le concerne : une PME ses marchés, le contrôle les siens, le bailleur tout en lecture.") }}</span></div>
+<ul class="er-members">{% for m in members %}<li><span><b>{{ m.org or m.email }}</b><small>{{ m.email }} · {{ ROLES.get(m.role) }}{% if m.ref %} · {{ m.ref }}{% endif %}{% if not m.user_id %} · {{ _("pas encore de compte") }}{% endif %}</small></span>
+<form method="post">{{ csrf() }}<input type="hidden" name="action" value="unmember"><input type="hidden" name="member_id" value="{{ m.id }}"><input type="hidden" name="anchor" value="#acces"><button class="og-del" type="submit" aria-label="{{ _('Retirer') }}">×</button></form></li>{% endfor %}</ul>
+<form method="post" class="er-addm">{{ csrf() }}<input type="hidden" name="action" value="member"><input type="hidden" name="anchor" value="#acces">
+<input type="email" name="email" required placeholder="{{ _('e-mail') }}" aria-label="{{ _('e-mail') }}"><input name="org" maxlength="120" placeholder="{{ _('Organisme') }}" aria-label="{{ _('Organisme') }}">
+<select name="role" aria-label="{{ _('Rôle') }}">{% for k, v in ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+<select name="contract_id" aria-label="{{ _('Marché') }}"><option value="">{{ _("tout le programme") }}</option>{% for x in contracts %}<option value="{{ x.c.id }}">{{ x.c.ref }}</option>{% endfor %}</select>
+<button class="btn ghost" type="submit">{{ _("Donner accès") }}</button></form>
+<form method="post" class="er-addm">{{ csrf() }}<input type="hidden" name="action" value="budget"><input type="hidden" name="anchor" value="#acces">
+<label>{{ _("Budget (FCFA)") }}<input name="budget" inputmode="numeric" value="{{ prog.budget }}"></label><label>{{ _("Financement") }}<input name="funder" value="{{ prog.funder or '' }}"></label><button class="btn ghost" type="submit">{{ _("Enregistrer") }}</button></form>
+</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Urgences") }}{% endblock %}
+{% block content %}
+<section class="er-hero er-hero-sm">
+<a class="er-back" href="{{ url_for('road_home') }}">← {{ _("Réseau routier") }}</a>
+<span class="er-eye">{{ _("Entretien routier") }}</span>
+<h1>{{ _("Urgences") }}</h1>
+<p class="er-sub">{{ _("Route coupée, ouvrage emporté, éboulement : signalez avec une photo, le gestionnaire et la PME du tronçon le voient tout de suite.") }}</p>
+</section>
+{% if not ro %}<section class="card"><details class="er-decl" open><summary>{{ _("Signaler une urgence") }}</summary>
+<form method="post" enctype="multipart/form-data" class="stack" id="er-inc">{{ csrf() }}<input type="hidden" name="action" value="new"><input type="hidden" name="lat" id="er-lat"><input type="hidden" name="lng" id="er-lng">
+<div class="grid2"><label>{{ _("Tronçon") }}<select name="segment_id" required>{% for s in segs %}<option value="{{ s.id }}">{{ s.road_code or '' }} {{ s.name }}</option>{% endfor %}</select></label>
+<label>{{ _("Nature") }}<select name="kind">{% for k, v in INC_KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label></div>
+<label>{{ _("Gravité") }}<select name="severity">{% for k, v in SEVERITY.items() %}<option value="{{ k }}"{% if k == 2 %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Ce que vous voyez") }}<input name="description" maxlength="800" placeholder="{{ _('Ex. buse emportée au PK 7, passage impossible pour les camions') }}"></label>
+<label class="er-file">{{ _("Photos") }}<input type="file" name="photo" accept="image/*" capture="environment" multiple></label>
+<button class="btn" type="submit">{{ _("Signaler") }}</button></form></details></section>{% endif %}
+
+<section class="card er-list"><div class="er-h"><b>{{ _("Toutes les urgences") }}</b></div>
+{% if rows %}<ul class="er-incs">{% for i in rows %}<li class="sev-{{ i.severity }} st-{{ i.status }}" id="inc-{{ i.id }}">
+<div class="er-w-h"><span class="tag {{ 'green' if i.status == 'resolu' else ('watch' if i.status == 'pris_en_charge' else 'bad') }}">{{ INC_STATUS.get(i.status) }}</span><b>{{ INC_KINDS.get(i.kind) }}</b><span class="er-w-q">{{ i.road_code or '' }} {{ i.seg_name or '' }}</span></div>
+<p>{{ i.description or '' }}</p><small class="muted">{{ i.region or '' }} · {{ _("signalée il y a %(d)s j", d=days_since(i.created_at) or 0) }}{% if i.who %} · {{ i.who }}{% endif %} · {{ SEVERITY.get(i.severity) }}</small>
+{% if photos.get(i.id) %}<div class="er-ph">{% for ph in photos[i.id] %}<a href="{{ url_for('road_photo', photo_id=ph.id) }}" target="_blank"><img src="{{ url_for('road_photo', photo_id=ph.id) }}" alt="" loading="lazy"></a>{% endfor %}</div>{% endif %}
+{% if not ro and i.status != 'resolu' %}<form method="post" class="er-act">{{ csrf() }}<input type="hidden" name="incident_id" value="{{ i.id }}">{% if i.status == 'signale' %}<button class="btn small" name="action" value="take">{{ _("Prendre en charge") }}</button>{% endif %}<button class="btn ghost small" name="action" value="resolve">{{ _("Marquer résolue") }}</button></form>{% endif %}
+</li>{% endfor %}</ul>{% else %}<p class="muted">{{ _("Aucune urgence signalée.") }}</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () { if (!navigator.geolocation || !document.getElementById('er-inc')) return;
+  navigator.geolocation.getCurrentPosition(function (p) { document.getElementById('er-lat').value = p.coords.latitude; document.getElementById('er-lng').value = p.coords.longitude; }, function () {}, {timeout: 15000}); })();
+</script>
+{% endblock %}

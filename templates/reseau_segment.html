@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block content %}
+<section class="er-hero er-hero-sm">
+<a class="er-back" href="{% if c %}{{ url_for('road_contract', contract_id=c.id) }}#troncons{% else %}{{ url_for('road_program', program_id=s.program_id) }}#troncons{% endif %}">← {{ c.ref if c else _("Programme") }}</a>
+<span class="er-eye">{{ s.road_code or '' }} · {{ SURFACES.get(s.surface) }}{% if s.region %} · {{ s.region }}{% endif %}</span>
+<h1>{{ s.name }}</h1>
+<div class="er-kpis">
+<div class="er-k"><span>{{ _("Longueur") }}</span><b>{{ seg_len_km(s)|round(1)|qte }} <small>km</small></b><small>PK {{ pkf(s.pk_from) }} → {{ pkf(s.pk_to) }}</small></div>
+<div class="er-k"><span>{{ _("État") }}</span><b><span class="st-pill big st-{{ s.state or 'none' }}">{{ STATES.get(s.state, _('Pas noté')) }}</span></b><small>{% if s.state_at %}{{ _("noté le %(d)s", d=d(s.state_at)) }}{% endif %}</small></div>
+<div class="er-k"><span>{{ _("Interventions") }}</span><b>{{ works|length }}</b><small>{{ compact(works|selectattr('status', 'equalto', 'controle')|map('er_work_value')|sum) }} FCFA {{ _("certifiés") }}</small></div>
+<div class="er-k"><span>{{ _("Photos") }}</span><b>{{ photos|length }}</b><small>{{ _("contrôlées à %(m)s m du tronçon", m=CORRIDOR) }}</small></div>
+</div>
+</section>
+
+{% if s.lat_a is not none %}<section class="card"><div id="er-map" class="er-map-sm"></div></section>{% endif %}
+
+<div class="er-two">
+<section class="card er-list"><div class="er-h"><b>{{ _("Interventions") }}</b></div>
+{% if works %}<ul>{% for w in works %}<li class="er-li"><span><b>{{ w.label }}</b> · {{ fmt_qty(w.qty) }} {{ w.unit }}<small>{{ d(w.created_at) }}{% if w.pk_from is not none %} · PK {{ pkf(w.pk_from) }}{% endif %} · <span class="tag {{ 'green' if w.status == 'controle' else ('bad' if w.status == 'rejete' else 'watch') }}">{{ WORK_STATUS.get(w.status) }}</span></small></span></li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("Aucune intervention sur ce tronçon.") }}</p>{% endif %}</section>
+<section class="card er-list"><div class="er-h"><b>{{ _("État du tronçon") }}</b></div>
+{% if role in ('controle', 'gestionnaire', 'moad') %}<form method="post" enctype="multipart/form-data" class="er-state">{{ csrf() }}<input type="hidden" name="action" value="state">
+<div class="er-seg5" role="radiogroup">{% for k, v in STATES.items() %}<label class="st-{{ k }}"><input type="radio" name="state" value="{{ k }}"{% if s.state == k %} checked{% endif %}><span>{{ k }}</span><small>{{ v }}</small></label>{% endfor %}</div>
+<input name="note" maxlength="300" placeholder="{{ _('Constat : ornières, nids-de-poule, fossés bouchés…') }}"><input type="file" name="photo" accept="image/*" capture="environment" multiple>
+<button class="btn small" type="submit">{{ _("Noter l'état") }}</button></form>{% endif %}
+<ul>{% for x in states %}<li class="er-li"><span><span class="st-pill st-{{ x.state }}">{{ x.state }} · {{ STATES.get(x.state) }}</span> {{ x.note or '' }}<small>{{ d(x.created_at) }}{% if x.who %} · {{ x.who }}{% endif %}</small></span></li>{% endfor %}</ul>
+</section>
+</div>
+
+{% if incidents %}<section class="card er-list"><div class="er-h"><b>{{ _("Urgences sur ce tronçon") }}</b></div><ul>{% for i in incidents %}<li class="er-li sev-{{ i.severity }}"><span><b>{{ INC_KINDS.get(i.kind) }}</b> · {{ INC_STATUS.get(i.status) }}<small>{{ d(i.created_at) }} · {{ i.description or '' }}</small></span></li>{% endfor %}</ul></section>{% endif %}
+
+<section class="card"><div class="er-h"><b>{{ _("Photos du tronçon") }}</b><span class="muted">{{ _("Les plus récentes d'abord ; en rouge, prises loin du tronçon ou sans position.") }}</span></div>
+{% if photos %}<div class="er-ph big">{% for ph in photos %}<a href="{{ url_for('road_photo', photo_id=ph.id) }}" target="_blank" class="ph-{{ ph.kind }}{% if not ph.ok %} off{% endif %}"><img src="{{ url_for('road_photo', photo_id=ph.id) }}" alt="" loading="lazy"><span>{{ {'avant': _('avant'), 'apres': _('après'), 'etat': _('état'), 'urgence': _('urgence')}.get(ph.kind, ph.kind) }} · {{ d(ph.created_at) }}{% if ph.pk is not none %} · PK {{ pkf(ph.pk) }}{% endif %}</span></a>{% endfor %}</div>
+{% else %}<p class="muted">{{ _("Pas encore de photo.") }}</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+{% if s.lat_a is not none %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+  var el = document.getElementById('er-map'); if (!window.L || !el) return;
+  var a = [{{ s.lat_a }}, {{ s.lng_a }}], b = [{{ s.lat_b }}, {{ s.lng_b }}];
+  var map = L.map(el, {scrollWheelZoom: false}).setView(a, 12);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Esri, Maxar'}).addTo(map);
+  L.polyline([a, b], {color: '#E7C98E', weight: 7}).addTo(map);
+  {{ photos|map('er_ph_json')|list|tojson }}.forEach(function (p) { if (p.lat) L.circleMarker([p.lat, p.lng], {radius: 5, color: '#fff', weight: 2, fillColor: p.ok ? '#1F7A4D' : '#B4361F', fillOpacity: 1}).addTo(map); });
+  map.fitBounds([a, b], {padding: [30, 30]});
+})();
+</script>
+{% endif %}
+{% endblock %}

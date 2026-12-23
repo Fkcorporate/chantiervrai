@@ -4,16 +4,17 @@
 {% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
 {% block content %}
 {% set tw = fams|sum(attribute='amount') or 1 %}
-{% set ns = namespace(v=0) %}{% for fm in fams %}{% set ns.v = ns.v + fm.real * fm.amount %}{% endfor %}
+{% set ns = namespace(v=0, val=0) %}{% for fm in fams %}{% set ns.v = ns.v + fm.real * fm.amount %}{% set ns.val = ns.val + fm.validated * fm.amount %}{% endfor %}
 <section class="rd-hero">
 <a class="rd-back" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
 <span class="rd-eye">{{ ROAD_KINDS.get(p.road_kind, '') }}{% if p.road_surface %} · {{ SURFACES.get(p.road_surface) }}{% endif %}{% if p.road_width %} · {{ p.road_width|qte }} m{% endif %}</span>
 <h1>{{ _("Route : avancement au PK") }}</h1>
 <div class="rd-top">
-<div class="rd-big"><b>{{ (ns.v / tw)|round|int }}<small>%</small></b><span>{{ _("avancement global") }}</span></div>
+<div class="rd-big"><b>{{ (ns.v / tw)|round|int }}<small>%</small></b><span>{{ _("réalisé sur le terrain") }}</span></div>
+<div class="rd-big rd-val"><b>{{ (ns.val / tw)|round|int }}<small>%</small></b><span>{{ _("validé par le propriétaire") }}</span></div>
 <div class="rd-len"><b>{{ (length / 1000)|qte }} <small>km</small></b><span>PK {{ pk(0, p) }} → PK {{ pk(length, p) }}</span><span>{{ pl(secs|length, "%(k)s tronçon(s)", k=secs|length) }} {{ _("de %(m)s m", m=p.road_section_m or 1000) }}</span></div>
 </div>
-<div class="rd-fams">{% for fm in fams %}<a href="#rd-schema" class="rd-fam"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><i style="--v:{{ fm.real|round(1) }}"></i></a>{% endfor %}</div>
+<div class="rd-fams">{% for fm in fams %}<a href="#rd-schema" class="rd-fam"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><small>{{ _("validé %(v)s %%", v=fm.validated|round|int) }}</small><i style="--v:{{ fm.real|round(1) }}"></i></a>{% endfor %}</div>
 </section>
 
 <section class="card rd-map-card" id="rd-carte">
