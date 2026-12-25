@@ -691,6 +691,7 @@ def init(module, entretien):
                                                   ("release", "INTEGER"), ("sla_amount", "INTEGER"), ("sla_count", "INTEGER")])
     mig.setdefault("maint_incidents", []).extend([("sla_dec_id", "INTEGER"), ("sent_at", "TEXT")])
     mig.setdefault("maint_works", []).append(("done_at", "TEXT"))
+    mig.setdefault("maint_photos", []).extend([("device", "TEXT"), ("software", "TEXT")])
     mig.setdefault("maint_bq", []).append(("avenant_id", "INTEGER"))
     mig.setdefault("maint_works", []).append(("party_id", "INTEGER"))
     E.KINDS["regie"] = L("Travaux en régie")
@@ -728,6 +729,11 @@ def demo(d, ago, users):
             d.execute("INSERT INTO maint_works (contract_id, segment_id, bq_id, qty, note, status, created_by, created_at, controlled_by, controlled_at, control_note) "
                       "VALUES (?,?,?,?,?,?,?,?,?,?,?)", (c["id"], sg["id"], b["id"], round(amount / b["price"], 1), None, "rejete", by,
                                                         ago(days + 2), ctrl, ago(days), note))
+    # preuves suspectes : une déclaration en attente sur chaque marché porte des signaux à vérifier sur place
+    for c, fl in ((c2, "avant_apres_minutes,photo_sans_appareil"), (c1, "photo_position_ecart,photo_retouchee")):
+        w = d.execute("SELECT id, flags FROM maint_works WHERE contract_id = ? AND status = 'declare' ORDER BY id DESC LIMIT 1", (c["id"],)).fetchone()
+        if w:
+            d.execute("UPDATE maint_works SET flags = ? WHERE id = ?", (",".join(sorted(set((w["flags"] or "").split(",") + fl.split(",")) - {""})), w["id"]))
     # ER-26-02 : arrêt pendant les pluies, avenant approuvé (nouveau prix, +30 jours), un second à signer, prix révisables
     d.execute("INSERT INTO maint_orders (contract_id, kind, day, reason, created_by, created_at) VALUES (?,?,?,?,?,?)",
               (c2["id"], "arret", ago(75)[:10], "Saison des pluies : pistes impraticables entre Bouaké et Béoumi", fund, ago(75)))

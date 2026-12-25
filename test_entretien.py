@@ -124,7 +124,7 @@ bq = s.execute("SELECT * FROM maint_bq WHERE contract_id = ? AND code = '1.2'", 
 mid = R.point_at(E.seg_axis(seg), R.axis_length(E.seg_axis(seg)) / 2)
 n0 = one("SELECT COUNT(*) FROM maint_works")[0]
 upload(kanga, CU, {"action": "work", "segment_id": str(seg["id"]), "bq_id": str(bq["id"]), "qty": "800", "pk_from": "8+000", "pk_to": "8+800"},
-       [("photo_avant", jpeg(mid[0], mid[1])), ("photo_apres", jpeg(mid[0] + 0.0003, mid[1]))])
+       [("photo_avant", jpeg(mid[0], mid[1], when=_dt.now() - timedelta(hours=4))), ("photo_apres", jpeg(mid[0] + 0.0003, mid[1]))])
 w = s.execute("SELECT * FROM maint_works ORDER BY id DESC LIMIT 1").fetchone()
 check(one("SELECT COUNT(*) FROM maint_works")[0] == n0 + 1 and w["qty"] == 800 and w["status"] == "declare" and not w["flags"],
       "intervention déclarée : 800 ml de curage, photos sur le tronçon, rien à signaler")

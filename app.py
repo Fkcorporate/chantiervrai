@@ -14247,6 +14247,8 @@ import entretien_marche as ENTRETIEN_MARCHE  # noqa: E402  (avenants, arrêts, r
 ENTRETIEN_MARCHE.init(sys.modules[__name__], ENTRETIEN)
 import entretien_pdf as ENTRETIEN_PDF  # noqa: E402  (décompte et attachement en PDF, code de vérification)
 ENTRETIEN_PDF.init(sys.modules[__name__], ENTRETIEN)
+import entretien_preuves as ENTRETIEN_PREUVES  # noqa: E402  (preuves suspectes : appareil, retouche, délais, note de risque)
+ENTRETIEN_PREUVES.init(sys.modules[__name__], ENTRETIEN)
 import entretien_direction as ENTRETIEN_DIRECTION  # noqa: E402  (synthèse direction et calcul du gain)
 ENTRETIEN_DIRECTION.init(sys.modules[__name__], ENTRETIEN, ENTRETIEN_MARCHE)
 # Plusieurs étapes en cours en même temps ; photo rattachée à une étape, une sous-étape, ou photo du jour

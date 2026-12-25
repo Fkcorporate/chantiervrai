@@ -14,7 +14,8 @@ from flask import abort, render_template, request
 
 M = E = EM = None
 BUDGET_ROLES = ("gestionnaire", "moad", "lecture")
-DOUBT_FLAGS = ("photo_refusee", "photo_hors_troncon", "sans_photo_apres", "depassement_bordereau")   # « envoi_differe » n'est pas un doute
+DOUBT_FLAGS = ("photo_refusee", "photo_hors_troncon", "sans_photo_apres", "depassement_bordereau", "appareil_autre_pme",
+               "photo_retouchee", "avant_apres_minutes", "avant_apres_identiques", "photo_position_ecart")   # « envoi_differe » n'est pas un doute
 
 
 _ = None

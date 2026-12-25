@@ -256,6 +256,18 @@ par PME. Le calcul du gain applique au budget annuel la part refusée au contrô
 modifiable (part qu'un suivi sans preuve n'aurait pas vue), puis la compare au coût de l'abonnement. Bouton Imprimer
 (mise en page A4) pour le conseil d'administration ou le ministère.
 
+
+### Preuves suspectes
+
+En plus des refus déjà faits à l'envoi (fichier déjà envoyé, copie d'une autre intervention, photo de plus de 7 jours ou
+datée dans le futur) et des signalements de lieu (loin du tronçon, sans GPS), l'outil lit les données de l'appareil photo
+et signale : une photo sans données d'appareil (capture d'écran, image téléchargée ou transférée), une photo retouchée dans
+une application, un « après » pris moins de 20 minutes après l'« avant », une photo envoyée à plus de 2 km de l'endroit où
+elle vient d'être prise, un appareil (numéro de série) déjà utilisé par une autre entreprise. Chaque déclaration reçoit une
+note de risque ; le contrôle et le gestionnaire voient « Très douteuse : à vérifier en priorité sur place » sur la fiche du
+marché (la PME ne la voit pas) et la page /reseau/preuves classe les déclarations et les entreprises. Une déclaration
+douteuse n'est pas une fraude prouvée : la décision reste au contrôle.
+
 ## Installation
 
 Python 3.10 ou plus récent. ffmpeg est recommandé pour les vidéos (vignette, lecture fiable des métadonnées) : `apt install ffmpeg` ou `brew install ffmpeg`.
@@ -604,6 +616,7 @@ python3 test_parallele.py               # étapes en parallèle, photo par étap
 python3 test_entretien_marche.py        # arrêts, avenants, sous-traitant, révision, réceptions, décompte final, libération, régie
 python3 test_entretien_sla.py           # urgences : délais du marché, retenue sur décompte, note des PME
 python3 test_entretien_direction.py     # synthèse direction : accès, totaux cohérents, ce que le contrôle a protégé
+python3 test_entretien_preuves.py       # preuves suspectes : appareil, retouche, avant/après rapprochés, position, note de risque
 python3 test_entretien_offline.py       # sans réseau : heure de saisie sur place, pages gardées, refus après une semaine
 python3 recette/hors_ligne.py           # même parcours dans Chrome, réseau coupé puis rétabli
 python3 test_entretien.py               # entretien routier : profil, marchés, photos GPS, contrôle, décomptes
