@@ -1,5 +1,5 @@
 {
- "debut": "2026-12-22T21:33:22",
+ "debut": "2026-12-25T05:27:58",
  "controles": [
   {
    "section": "Scénario réel",
@@ -353,7 +353,7 @@
    "signalees": 3,
    "acceptees": 0,
    "taux_bon": 100,
-   "motif_exemple": "Image quasi identique à la preuve du 22/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 25/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'écran plein cadre d'une preuve",
@@ -363,7 +363,7 @@
    "signalees": 10,
    "acceptees": 0,
    "taux_bon": 100,
-   "motif_exemple": "Image quasi identique à la preuve du 22/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 25/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'écran avec le bord de l'écran visible",
@@ -373,7 +373,7 @@
    "signalees": 4,
    "acceptees": 1,
    "taux_bon": 90,
-   "motif_exemple": "Image quasi identique à la preuve du 22/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 25/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Recadrage d'une preuve avec la lumière modifiée (ancien « même endroit »)",
@@ -403,7 +403,7 @@
    "signalees": 15,
    "acceptees": 4,
    "taux_bon": 80,
-   "motif_exemple": "Image quasi identique à la preuve du 22/12/2026 (photo d'écran ou recadrage ?)"
+   "motif_exemple": "Image quasi identique à la preuve du 25/12/2026 (photo d'écran ou recadrage ?)"
   },
   {
    "cas": "Photo d'un autre chantier prise sur le terrain (sans IA)",
@@ -422,31 +422,31 @@
    "utilisateurs_simultanes": 5,
    "requetes": 30,
    "mediane_ms": 55,
-   "p95_ms": 82,
+   "p95_ms": 71,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 70,
-   "p95_ms": 96,
+   "mediane_ms": 68,
+   "p95_ms": 88,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 69,
-   "p95_ms": 86,
+   "mediane_ms": 62,
+   "p95_ms": 83,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 49,
-   "p95_ms": 57,
+   "mediane_ms": 47,
+   "p95_ms": 59,
    "erreurs": 0
   },
   {
@@ -454,62 +454,62 @@
    "utilisateurs_simultanes": 5,
    "requetes": 30,
    "mediane_ms": 28,
-   "p95_ms": 49,
+   "p95_ms": 39,
    "erreurs": 0
   },
   {
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 302,
-   "p95_ms": 617,
+   "mediane_ms": 279,
+   "p95_ms": 520,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 338,
-   "p95_ms": 634,
+   "mediane_ms": 331,
+   "p95_ms": 594,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 311,
-   "p95_ms": 576,
+   "mediane_ms": 302,
+   "p95_ms": 589,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 244,
-   "p95_ms": 401,
+   "mediane_ms": 226,
+   "p95_ms": 383,
    "erreurs": 0
   },
   {
    "page": "API : chantier du chef (application)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 109,
-   "p95_ms": 379,
+   "mediane_ms": 119,
+   "p95_ms": 265,
    "erreurs": 0
   },
   {
    "page": "Tâche quotidienne (120 chantiers)",
    "utilisateurs_simultanes": 1,
    "requetes": 1,
-   "mediane_ms": 1314,
-   "p95_ms": 1314,
+   "mediane_ms": 1290,
+   "p95_ms": 1290,
    "erreurs": 0
   }
  ],
  "parcours": [
   {
    "parcours": "Inscription du propriétaire et création du chantier (navigateur)",
-   "secondes": 6.8,
+   "secondes": 7.4,
    "clics": 14,
    "champs_saisis": 7
   },
@@ -533,5 +533,5 @@
   "etapes": 741
  },
  "erreurs_serveur": [],
- "fin": "2026-12-22T21:39:50"
+ "fin": "2026-12-25T05:34:25"
 }
