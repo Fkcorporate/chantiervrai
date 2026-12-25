@@ -10,7 +10,7 @@
 
   /* ---------- Glossaire ---------- */
   var gloss = window.CV_GLOSS || [];
-  var SKIP = /^(A|BUTTON|LABEL|INPUT|SELECT|TEXTAREA|OPTION|SCRIPT|STYLE|H1|NAV|CODE|SUMMARY)$/;
+  var SKIP = /^(A|BUTTON|LABEL|INPUT|SELECT|TEXTAREA|OPTION|SCRIPT|STYLE|H1|H2|H3|H4|TH|DT|NAV|CODE|SUMMARY)$/;
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   var bubble = null, opened = null;
   function closeBubble() {
@@ -507,3 +507,24 @@ document.addEventListener('click', function (e) {
     else { img.addEventListener('load', function () { done(img); }); img.addEventListener('error', function () { done(img); }); }
   });
 })();
+
+/* Tableaux .er-cardify : en fiches sur téléphone, chaque cellule reprend le titre de sa colonne. */
+(function () {
+  function cardify() {
+    [].forEach.call(document.querySelectorAll('table.er-cardify:not([data-carded])'), function (t) {
+      var heads = [].map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+      [].forEach.call(t.querySelectorAll('tbody tr'), function (tr) {
+        [].forEach.call(tr.children, function (td, i) { if (heads[i] && !td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i]); });
+      });
+      t.setAttribute('data-carded', '1');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cardify); else cardify();
+})();
+
+/* Déconnexion : les pages gardées pour le travail sans réseau sont effacées du téléphone (un autre compte peut s'y connecter).
+   Les envois en attente restent : ils sont rattachés à leur compte et partiront à sa prochaine connexion. */
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if (f && f.getAttribute && /\/deconnexion$/.test(f.getAttribute('action') || '') && window.caches) { try { caches.delete('fondarox-pages'); } catch (x) {} }
+}, true);

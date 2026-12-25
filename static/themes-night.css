@@ -717,3 +717,46 @@ body.theme-nuit .jtag span{background:#101B16;color:#ECE8DD;border-color:rgba(25
 body.theme-nuit .jp-it{background:#101B16;color:#ECE8DD}
 body.theme-nuit .jp-it em{background:#101B16;color:#74DBA8}
 body.theme-nuit .proof .sub-of{color:#93A69D}
+body.theme-nuit .er-refus{color:#F3A188}
+body.theme-nuit .er-queue{background:#251F14;color:#E3C48E}
+body.theme-nuit .er-v-dl{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-v-dl dt{color:#93A69D}
+body.theme-nuit .er-guide li{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-guide li small{color:#93A69D}
+body.theme-nuit .er-g-n{background:#101B16;color:#93A69D;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-guide li.now{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-guide li.done .er-g-n{background:#11271C;color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-next{background:#101B16;color:#74DBA8}
+body.theme-nuit .er-vc{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-vc h3 small.bad{color:#F3A188}
+body.theme-nuit .er-dl dt{color:#93A69D}
+body.theme-nuit .er-banner{background:#251F14;color:#E3C48E}
+body.theme-nuit .er-banner.bad{background:#101B16;color:#F3A188}
+body.theme-nuit .er-tl li small{color:#93A69D}
+body.theme-nuit .er-avl li,body.theme-nuit .er-res li,body.theme-nuit .er-pt li{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-avl small,body.theme-nuit .er-res small,body.theme-nuit .er-pt small{color:#93A69D}
+body.theme-nuit .er-steps li{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-steps li small{color:#93A69D}
+body.theme-nuit .er-steps li.done{background:#11271C;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-steps li.done b:before{color:#74DBA8}
+body.theme-nuit .er-next.fin{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-dk{color:#74DBA8}
+body.theme-nuit .er-split{color:#93A69D}
+body.theme-nuit .er-todo-l li a{background:#101B16;color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-todo-l li a span{color:#74DBA8}
+body.theme-nuit .er-role summary{color:#74DBA8}
+body.theme-nuit .er-role ol{color:#74DBA8}
+body.theme-nuit .er-tabs a.on em{background:#101B16;color:#74DBA8}
+body.theme-nuit .er-tbl.er-cardify tr{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-tbl.er-cardify td::before{color:#93A69D}
+body.theme-nuit .er-slaf{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-sla-grid b{color:#93A69D}
+body.theme-nuit .er-dir-t td{border-bottom-color:rgba(255,255,255,.1)}
+body.theme-nuit .er-dir-t td small{color:#93A69D}
+body.theme-nuit .er-dir-d small{color:#93A69D}
+body.theme-nuit .er-bad{color:#F3A188}
+body.theme-nuit .er-mbar span{color:#93A69D}
+body.theme-nuit .er-gain-f small{color:#93A69D}
+body.theme-nuit .er-gain-r>div{background:#101B16;color:#ECE8DD}
+body.theme-nuit .er-gain-r span{color:#74DBA8}
+body.theme-nuit .er-gain-r b{color:#74DBA8}
