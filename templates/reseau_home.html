@@ -3,23 +3,49 @@
 {% block title %}{{ _("Réseau routier") }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
 {% block content %}
-<section class="er-hero">
+<section class="er-hero no-gloss">
 <span class="er-eye">{{ _("Entretien routier") }}{% if me %} · {{ me.name }}{% endif %}</span>
 <h1>{% if D.progs|length == 1 %}{{ D.progs[0].name }}{% else %}{{ _("Vos programmes d'entretien") }}{% endif %}</h1>
 {% if D.progs|length > 1 %}<form class="er-pf" method="get"><select name="programme" onchange="this.form.submit()" aria-label="{{ _('Programme') }}"><option value="">{{ _("Tous les programmes") }}</option>{% for p in D.progs %}<option value="{{ p.id }}"{% if pf == p.id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></form>{% endif %}
+{% if er_sees_direction(D.ms) and D.progs %}<a class="btn ghost er-dir-link" href="{{ url_for('road_direction', programme=pf) }}">{{ _("Synthèse direction et calcul du gain") }} →</a>{% endif %}
 <div class="er-kpis">
-<div class="er-k"><span>{{ _("Budget") }}</span><b>{{ compact(D.budget) }}</b><small>FCFA</small></div>
+{% set er_sees_budget = D.ms.values()|map('first')|select('in', ['gestionnaire', 'moad', 'lecture'])|list %}
+{% if er_sees_budget %}<div class="er-k"><span>{{ _("Budget") }}</span><b>{{ compact(D.budget) }}</b><small>FCFA</small></div>
 <div class="er-k"><span>{{ _("Engagé en marchés") }}</span><b>{{ compact(D.engaged) }}</b><small>{% if D.budget %}{{ (100 * D.engaged / D.budget)|round|int }} % {{ _("du budget") }}{% endif %}</small></div>
+{% else %}<div class="er-k"><span>{{ _("Vos marchés") }}</span><b>{{ D.contracts|length }}</b><small>{{ compact(D.engaged) }} FCFA</small></div>{% endif %}
 <div class="er-k"><span>{{ _("Payé") }}</span><b>{{ compact(D.paid) }}</b><small>{{ _("décomptes réglés") }}</small></div>
 <div class="er-k er-k-ring"><div class="er-ring" style="--v:{{ D.phys|round|int }}"><b>{{ D.phys|round|int }}<i>%</i></b></div><span>{{ _("Exécution physique") }}<small>{{ _("travaux certifiés / prévus") }}</small></span></div>
 <div class="er-k er-k-ring"><div class="er-ring alt" style="--v:{{ D.fin|round|int }}"><b>{{ D.fin|round|int }}<i>%</i></b></div><span>{{ _("Exécution financière") }}<small>{{ _("payé / engagé") }}</small></span></div>
 <div class="er-k"><span>{{ _("Réseau suivi") }}</span><b>{{ D.km|round|int }} <small>km</small></b><small>{% if D.good_pct is not none %}{{ _("%(p)s %% en bon état", p=D.good_pct) }}{% endif %}</small></div>
 </div>
 </section>
+<p class="er-queue hidden" role="status" data-queued="{{ _("%n envoi(s) gardé(s) sur le téléphone : envoi automatique dès le retour du réseau.") }}" data-sent="{{ _("Envois gardés sans réseau : partis.") }}" data-kept="{{ _("saisi le") }}" data-photos="{{ _("%n photo(s)") }}" data-drop="{{ _("Retirer") }}" data-now="{{ _("Envoyer maintenant") }}" data-uid="{{ me.id if me else '' }}" data-csrf="{{ csrf_token() }}"></p>
 
 {% if not D.progs %}
-<section class="card er-empty"><b>{{ _("Aucun programme pour l'instant") }}</b><p class="muted">{{ _("Créez votre programme annuel : vous y ajouterez vos tronçons (à la main ou par fichier), vos marchés d'entretien et leurs PME, la mission de contrôle.") }}</p></section>
+<section class="card er-start" id="demarrer"><div class="er-h"><b>{{ _("Pour démarrer : 4 étapes") }}</b></div>
+{% set g_step = 1 %}{% include "_er_guide.html" %}
+{% if can_create %}<div class="er-start-f"><h2>{{ _("1. Créez votre programme de l'année") }}</h2>
+<p class="muted">{{ _("C'est l'enveloppe de l'année : son budget et son financement. Vous y ajouterez ensuite vos marchés d'entretien (une PME et une mission de contrôle par marché), puis les tronçons de route de chaque marché.") }}</p>
+<form method="post" action="{{ url_for('road_new_program') }}" class="stack">{{ csrf() }}
+<label>{{ _("Nom") }}<input name="name" required maxlength="120" placeholder="{{ _('Programme d’entretien routier 2027') }}"></label>
+<div class="grid3"><label>{{ _("Année") }}<input name="year" inputmode="numeric" value="{{ this_year }}"></label>
+<label>{{ _("Budget (FCFA)") }}<input name="budget" inputmode="numeric" placeholder="2 500 000 000"></label><label>{{ _("Financement") }}<input name="funder" maxlength="120" placeholder="{{ _('Fonds routier') }}"></label></div>
+<button class="btn" type="submit">{{ _("Créer le programme") }}</button></form></div>
+{% else %}<p class="muted">{{ _("Créez votre programme annuel : vous y ajouterez vos tronçons (à la main ou par fichier), vos marchés d'entretien et leurs PME, la mission de contrôle.") }}</p>{% endif %}
+</section>
 {% endif %}
+
+{% set my_roles = D.ms.values()|map('first')|list %}
+{% if D.progs and not ('gestionnaire' in my_roles or 'moad' in my_roles) and not er_acted() %}
+{% set r0 = 'controle' if 'controle' in my_roles else ('soustraitant' if 'soustraitant' in my_roles and 'pme' not in my_roles else ('pme' if 'pme' in my_roles else 'lecture')) %}
+<section class="card er-start er-welcome no-gloss"><div class="er-h"><b>{{ _("Bienvenue : vous êtes %(r)s", r=ER_ROLES_ALL.get(r0)|lower) }}</b></div>
+<ol class="er-guide">{% for n, t, sub in ({'pme': [(1, _("Ouvrez votre marché"), _("Il est listé plus bas.")), (2, _("Déclarez sur la route"), _("Tronçon, prix, quantité, photo avant et après.")), (3, _("Le contrôle certifie"), _("Vous êtes prévenu.")), (4, _("Préparez le décompte"), _("Avec les travaux certifiés."))],
+  'soustraitant': [(1, _("Ouvrez votre marché"), _("Il est listé plus bas.")), (2, _("Déclarez sur la route"), _("Tronçon, prix, quantité, photos.")), (3, _("Le contrôle certifie"), _("Vous êtes prévenu.")), (4, _("Le titulaire paie"), _("Votre part figure à son décompte."))],
+  'controle': [(1, _("Ouvrez le marché"), _("Il est listé plus bas.")), (2, _("Contrôlez"), _("Sur place ou sur les photos géolocalisées.")), (3, _("Certifiez ou rejetez"), _("Avec la quantité constatée ou un constat.")), (4, _("Certifiez les décomptes"), _("Avant la validation du gestionnaire."))],
+  'lecture': [(1, _("Suivez le réseau"), _("Budget, exécution, alertes.")), (2, _("Ouvrez un marché"), _("Interventions et photos.")), (3, _("Consultez les décomptes"), _("En PDF avec QR code.")), (4, _("Rien à modifier"), _("Accès en lecture seule."))]})[r0] %}
+<li class="{{ 'now' if loop.first }}"><span class="er-g-n">{{ n }}</span><span><b>{{ t }}</b><small>{{ sub }}</small></span></li>{% endfor %}</ol>
+{% if D.contracts %}<p class="er-next">{% for x in D.contracts[:3] %}<a href="{{ url_for('road_contract', contract_id=x.c.id) }}"><b>{{ x.c.ref }}</b> {{ x.c.name }} →</a>{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+</section>{% endif %}
 
 {% if D.todo or D.alerts %}
 <div class="er-two">
@@ -43,7 +69,7 @@
 {% if D.contracts %}
 <section class="card er-tbl-card" id="marches">
 <div class="er-h"><b>{{ _("Marchés") }}</b><a class="btn ghost small" href="{{ url_for('road_home', format='csv', programme=pf) }}">{{ _("Exporter (CSV)") }}</a></div>
-<div class="er-scroll"><table class="er-tbl no-cards">
+<div class="er-scroll"><table class="er-tbl no-cards er-cardify">
 <thead><tr><th>{{ _("Marché") }}</th><th>{{ _("PME") }}</th><th class="num">{{ _("Montant") }}</th><th>{{ _("Physique") }}</th><th>{{ _("Financière") }}</th><th>{{ _("Délai") }}</th><th class="num">{{ _("À contrôler") }}</th></tr></thead>
 <tbody>{% for x in D.contracts %}{% set c, fg = x.c, x.fg %}<tr>
 <td><a href="{{ url_for('road_contract', contract_id=c.id) }}"><b>{{ c.ref }}</b></a><small>{{ c.name }}</small><span class="er-kind k-{{ c.kind }}">{{ KINDS.get(c.kind) }}</span></td>
@@ -58,12 +84,12 @@
 
 <div class="er-two">
 <section class="card er-tbl-card"><div class="er-h"><b>{{ _("Par région") }}</b></div>
-<div class="er-scroll"><table class="er-tbl no-cards"><thead><tr><th>{{ _("Région") }}</th><th class="num">km</th><th class="num">{{ _("Engagé") }}</th><th>{{ _("Physique") }}</th><th class="num">{{ _("Payé") }}</th></tr></thead>
+<div class="er-scroll"><table class="er-tbl no-cards er-cardify"><thead><tr><th>{{ _("Région") }}</th><th class="num">km</th><th class="num">{{ _("Engagé") }}</th><th>{{ _("Physique") }}</th><th class="num">{{ _("Payé") }}</th></tr></thead>
 <tbody>{% for r in D.regions %}<tr><td><b>{{ r.region }}</b><small>{{ pl(r.contracts, "%(k)s marché(s)", k=r.contracts) }}</small></td><td class="num">{{ r.km|round|int }}</td><td class="num">{{ compact(r.engaged) }}</td>
 <td><span class="er-bar"><i style="width:{{ (100 * r.certified / (r.planned or 1))|round(1) }}%"></i></span><small>{{ (100 * r.certified / (r.planned or 1))|round|int }} %</small></td><td class="num">{{ compact(r.paid) }}</td></tr>{% endfor %}</tbody></table></div>
 </section>
 <section class="card er-tbl-card"><div class="er-h"><b>{{ _("Note des PME") }}</b><span class="muted">{{ _("Certifié du premier coup, preuves conformes, délais") }}</span></div>
-<ul class="er-pme">{% for s in D.pmes %}<li><span class="er-score s-{{ 'ok' if s.score >= 75 else ('watch' if s.score >= 55 else 'bad') }}">{{ s.score }}</span><span><b>{{ s.pme }}</b><small>{{ pl(s.contracts, "%(k)s marché(s)", k=s.contracts) }} · {{ _("%(a)s certifiées, %(r)s rejetées", a=s.ok, r=s.rej) }}{% if s.photos %} · {{ _("%(p)s %% de photos sur le tronçon", p=(100 * s.ph_ok / s.photos)|round|int) }}{% endif %}{% if s.late %} · {{ _("retard %(d)s j", d=s.late) }}{% endif %}</small></span></li>{% endfor %}</ul>
+<ul class="er-pme">{% for s in D.pmes %}<li><span class="er-score s-{{ 'ok' if s.score >= 75 else ('watch' if s.score >= 55 else 'bad') }}">{{ s.score }}</span><span><b>{{ s.pme }}</b><small>{{ pl(s.contracts, "%(k)s marché(s)", k=s.contracts) }} · {{ _("%(a)s certifiées, %(r)s rejetées", a=s.ok, r=s.rej) }}{% if s.photos %} · {{ _("%(p)s %% de photos sur le tronçon", p=(100 * s.ph_ok / s.photos)|round|int) }}{% endif %}{% if s.late %} · {{ _("retard %(d)s j", d=s.late) }}{% endif %}{% if s.urg %} · {{ _("urgences à temps %(o)s/%(t)s", o=s.urg_ok, t=s.urg) }}{% endif %}</small></span></li>{% endfor %}</ul>
 </section>
 </div>
 {% endif %}
@@ -108,4 +134,5 @@
 })();
 </script>
 {% endif %}
+<script src="{{ url_for('static', filename='reseau.js') }}" defer></script>
 {% endblock %}

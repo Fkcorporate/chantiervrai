@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Synthèse direction") }} {{ year }}{% endblock %}
+{% macro dj(v) %}{% if v is none %}–{% elif v < 1 %}{{ _("moins d'1 j") }}{% else %}{{ v|round|int }} j{% endif %}{% endmacro %}
+{% block content %}
+<section class="er-hero no-gloss er-dir-hero">
+<span class="er-eye">{{ _("Synthèse direction") }} · {{ _("entretien routier") }}</span>
+<h1>{% if pf and K.progs %}{{ K.progs[0].name }}{% else %}{{ _("Tous vos programmes") }}{% endif %} · {{ year }}</h1>
+<form class="er-dir-f" method="get">
+<select name="annee" onchange="this.form.submit()" aria-label="{{ _('Année') }}">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}</select>
+{% if all_progs|length > 1 %}<select name="programme" onchange="this.form.submit()" aria-label="{{ _('Programme') }}"><option value="">{{ _("Tous les programmes") }}</option>{% for p in all_progs %}<option value="{{ p.id }}" {{ 'selected' if p.id == pf }}>{{ p.name }}</option>{% endfor %}</select>{% endif %}
+<button type="button" class="btn ghost" onclick="window.print()">{{ _("Imprimer ou enregistrer en PDF") }}</button>
+<a class="btn ghost" href="{{ url_for('road_home') }}">{{ _("Retour au réseau") }}</a>
+</form>
+<div class="er-kpis er-dir-kpis">
+<div class="er-k"><span>{{ _("Engagé en marchés") }}</span><b>{{ compact(K.engaged) }}</b><small>{% if K.budget %}{{ _("%(p)s %% du budget de %(b)s FCFA", p=(100 * K.engaged / K.budget)|round|int, b=compact(K.budget)) }}{% else %}FCFA{% endif %}</small></div>
+<div class="er-k"><span>{{ _("Travaux certifiés") }}</span><b>{{ compact(K.certified) }}</b><small>{{ _("FCFA, contrôlés sur place") }}</small></div>
+<div class="er-k"><span>{{ _("Payé aux PME") }}</span><b>{{ compact(K.paid) }}</b><small>{{ _("FCFA, décomptes réglés") }}</small></div>
+<div class="er-k"><span>{{ _("Réseau entretenu") }}</span><b>{{ K.km_done|round|int }} <small>km</small></b><small>{{ _("sur %(t)s km sous marché", t=K.km_total|round|int) }}</small></div>
+<div class="er-k"><span>{{ _("Coût moyen") }}</span><b>{% if K.cost_km %}{{ compact(K.cost_km) }}{% else %}–{% endif %}</b><small>{{ _("FCFA par km entretenu") }}</small></div>
+<div class="er-k er-k-good"><span>{{ _("Protégé par le contrôle") }}</span><b>{{ compact(K.protected) }}</b><small>{{ _("FCFA non payés à tort") }}</small></div>
+</div>
+</section>
+
+{% if not K.progs %}
+<section class="card"><p class="muted">{{ _("Aucun programme pour lequel vous voyez le budget.") }}</p></section>
+{% else %}
+<div class="er-two">
+<section class="card er-dir-prot no-gloss" id="protege"><div class="er-h"><b>{{ _("Ce que le contrôle a protégé en %(y)s", y=year) }}</b></div>
+<p class="er-dir-lead">{{ _("%(v)s FCFA n'ont pas été payés pour des travaux non faits, mal faits ou en retard.", v=fcfa(K.protected)) }}</p>
+<table class="er-dir-t"><tbody>
+<tr><td>{{ _("Interventions refusées par le contrôle") }}<small>{{ pl(K.rej_n, "%(k)s intervention(s)", k=K.rej_n) }}{% if K.rej_rate is not none %} · {{ _("%(p)s %% de la valeur contrôlée", p=("%.1f"|format(100 * K.rej_rate))|replace(".", ",")) }}{% endif %}</small></td><td class="num">{{ fcfa(K.rej_value) }}</td></tr>
+<tr><td>{{ _("Pénalités de retard appliquées") }}<small>{{ _("sur les décomptes de l'année") }}</small></td><td class="num">{{ fcfa(K.penalties) }}</td></tr>
+<tr><td>{{ _("Retenues pour urgences hors délai") }}<small>{{ _("selon les délais des marchés") }}</small></td><td class="num">{{ fcfa(K.sla_amount) }}</td></tr>
+<tr class="er-dir-tot"><td>{{ _("Total") }}</td><td class="num">{{ fcfa(K.protected) }}</td></tr>
+</tbody></table>
+<p class="muted small">{{ _("Repéré en plus par l'outil : %(n)s déclaration(s) avec une preuve douteuse (photo refusée, prise hors du tronçon, manquante, ou quantité au-delà du bordereau), pour %(v)s FCFA, signalées au contrôle avant sa visite.", n=K.doubt_n, v=fcfa(K.doubt_value)) }}</p>
+</section>
+
+<section class="card no-gloss" id="delais"><div class="er-h"><b>{{ _("Tenue des délais") }}</b></div>
+<ul class="er-dir-d">
+<li><b>{{ dj(K.control_days) }}</b><span>{{ _("Délai moyen de contrôle d'une intervention") }}<small>{{ pl(K.pending_control, "%(k)s intervention(s) en attente du contrôle", k=K.pending_control) }}</small></span></li>
+<li><b>{{ dj(K.pay_days) }}</b><span>{{ _("Délai moyen de paiement d'un décompte validé") }}<small>{% if K.chain_days is not none %}{{ _("%(d)s du décompte préparé au paiement", d=dj(K.chain_days)) }}{% endif %}{% if K.unpaid %} · {{ _("%(v)s FCFA validés à payer", v=compact(K.unpaid)) }}{% endif %}{% if K.unpaid_late %} · <span class="er-bad">{{ pl(K.unpaid_late, "%(k)s depuis plus de 30 jours", k=K.unpaid_late) }}</span>{% endif %}</small></span></li>
+<li><b>{% if K.inc_judged %}{{ (100 * K.inc_ok / K.inc_judged)|round|int }} %{% else %}–{% endif %}</b><span>{{ _("Urgences réglées dans les délais") }}<small>{{ pl(K.inc_n, "%(k)s urgence(s) signalée(s)", k=K.inc_n) }}{% if K.inc_hours is not none %} · {{ _("résolues en %(h)s h en moyenne", h=K.inc_hours|round|int) }}{% endif %}{% if K.inc_open_late %} · <span class="er-bad">{{ pl(K.inc_open_late, "%(k)s encore ouverte(s) hors délai", k=K.inc_open_late) }}</span>{% endif %}</small></span></li>
+</ul>
+</section>
+</div>
+
+<section class="card" id="mois"><div class="er-h"><b>{{ _("Travaux certifiés, mois par mois") }}</b><span class="muted small">FCFA</span></div>
+{% if D.months|sum %}
+{% set MN = [_("janv."), _("févr."), _("mars"), _("avr."), _("mai"), _("juin"), _("juil."), _("août"), _("sept."), _("oct."), _("nov."), _("déc.")] %}
+<div class="er-mbars" role="img" aria-label="{{ _('Travaux certifiés, mois par mois') }}">{% for v in D.months %}<div class="er-mbar"><i style="--h:{{ (100 * v / D.mmax)|round(1) }}%"></i><b>{{ compact(v) if v else '' }}</b><span>{{ MN[loop.index0] }}</span></div>{% endfor %}</div>
+{% else %}<p class="muted">{{ _("Aucune intervention certifiée sur la période.") }}</p>{% endif %}
+</section>
+
+<section class="card er-dir-reg" id="regions"><div class="er-h"><b>{{ _("Par région") }}</b></div>
+<div class="er-scroll"><table class="er-cardify"><thead><tr><th>{{ _("Région") }}</th><th class="num">{{ _("Engagé") }}</th><th class="num">{{ _("Certifié") }}</th><th class="num">{{ _("Km entretenus") }}</th><th class="num">{{ _("Coût par km") }}</th><th class="num">{{ _("Refusé au contrôle") }}</th><th class="num">{{ _("Urgences hors délai") }}</th></tr></thead>
+<tbody>{% for r in D.regions %}<tr><td><b>{{ r.region }}</b><small>{{ pl(r.contracts, "%(k)s marché(s)", k=r.contracts) }}</small></td><td class="num">{{ compact(r.engaged) }}</td><td class="num">{{ compact(r.certified) }}</td><td class="num">{{ r.km_done|round|int }} / {{ r.km|round|int }}</td><td class="num">{{ compact(r.cost_km) if r.cost_km else '–' }}</td><td class="num">{{ compact(r.rej) if r.rej else '–' }}</td><td class="num">{% if r.late_inc %}<span class="er-bad">{{ r.late_inc }}</span>{% else %}0{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="card" id="pme"><div class="er-h"><b>{{ _("Les PME") }}</b><span class="muted small">{{ _("note sur 100 : qualité, preuves, délais, urgences") }}</span></div>
+<ul class="er-pme">{% for s in D.pmes %}<li><span class="er-score s-{{ 'ok' if s.score >= 75 else ('watch' if s.score >= 55 else 'bad') }}">{{ s.score }}</span><span><b>{{ s.pme }}</b><small>{{ pl(s.contracts, "%(k)s marché(s)", k=s.contracts) }} · {{ _("%(a)s certifiées, %(r)s rejetées", a=s.ok, r=s.rej) }}{% if s.late %} · {{ _("retard %(d)s j", d=s.late) }}{% endif %}{% if s.urg %} · {{ _("urgences à temps %(o)s/%(t)s", o=s.urg_ok, t=s.urg) }}{% endif %}</small></span></li>{% endfor %}</ul>
+</section>
+
+<section class="card er-gain" id="gain">
+<div class="er-h"><b>{{ _("Calcul du gain pour le fonds") }}</b><span class="muted small">{{ _("simulation, chiffres modifiables") }}</span></div>
+<p class="muted">{{ _("Sans preuve sur place, une part des travaux déclarés est payée alors qu'elle n'a pas été faite, ou mal faite. L'outil mesure cette part : c'est la valeur refusée au contrôle. Le calcul l'applique au budget annuel.") }}</p>
+<div class="er-gain-f">
+<label>{{ _("Budget annuel d'entretien (FCFA)") }}<input id="g-budget" inputmode="numeric" value="{{ "{:,}".format(K.budget).replace(",", " ") }}"></label>
+<label>{{ _("Part des travaux refusés au contrôle (%)") }}<input id="g-rate" inputmode="decimal" value="{{ (("%.1f"|format(100 * K.rej_rate))|replace(".", ",")) if K.rej_rate is not none else "2" }}"><small>{% if K.rej_rate is not none %}{{ _("mesurée dans l'outil en %(y)s", y=year) }}{% else %}{{ _("hypothèse : pas encore de contrôle sur la période") }}{% endif %}</small></label>
+<label>{{ _("Part qu'un suivi sans preuve photo n'aurait pas vue (%)") }}<input id="g-miss" inputmode="decimal" value="50"><small>{{ _("hypothèse à ajuster avec le fonds") }}</small></label>
+<label>{{ _("Coût annuel de Fondarox (FCFA)") }}<input id="g-cost" inputmode="numeric" value="" placeholder="{{ _('montant de l’abonnement') }}"></label>
+</div>
+<div class="er-gain-r" aria-live="polite">
+<div><span>{{ _("Paiements à tort évités par an") }}</span><b id="g-saved">–</b></div>
+<div><span>{{ _("Gain net, abonnement déduit") }}</span><b id="g-net">–</b></div>
+<div><span>{{ _("Rapport gain / coût") }}</span><b id="g-ratio">–</b></div>
+</div>
+<p class="muted small">{{ _("Calcul : budget × part refusée × part non vue sans l'outil. Les pénalités, les retenues d'urgence et le temps gagné par le contrôle s'ajoutent à ce gain et ne sont pas comptés ici.") }}</p>
+</section>
+{% endif %}
+
+<p class="er-dir-foot muted small">{{ _("Fondarox · synthèse produite le %(d)s à partir des interventions, contrôles, décomptes et urgences saisis dans l'outil.", d=today_fr) }}</p>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (!$('g-budget')) return;
+  var num = function (el) { var v = parseFloat(String(el.value).replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')); return isNaN(v) ? 0 : v; };
+  var fmt = function (v) { return Math.round(v).toLocaleString('fr-FR') + ' FCFA'; };
+  function calc() {
+    var saved = num($('g-budget')) * num($('g-rate')) / 100 * num($('g-miss')) / 100, cost = num($('g-cost'));
+    $('g-saved').textContent = fmt(saved);
+    $('g-net').textContent = cost ? fmt(saved - cost) : '–';
+    $('g-ratio').textContent = cost ? (saved / cost).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ×' : '–';
+  }
+  ['g-budget', 'g-rate', 'g-miss', 'g-cost'].forEach(function (id) { $(id).addEventListener('input', calc); });
+  calc();
+})();
+</script>
+{% endblock %}

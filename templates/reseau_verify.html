@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Vérification d'un décompte") }}{% endblock %}
+{% block content %}
+<section class="card er-verify {{ 'ok' if good else 'bad' }}">
+{% if good %}
+<span class="er-v-ic" aria-hidden="true">✓</span>
+<h1>{{ _("Document authentique") }}</h1>
+<p>{{ _("Ce décompte a bien été établi dans Fondarox.") }}</p>
+<dl class="er-v-dl">
+<dt>{{ _("Marché") }}</dt><dd>{{ c.ref }}</dd>
+<dt>{{ _("Titulaire") }}</dt><dd>{{ c.pme or '–' }}</dd>
+<dt>{{ _("Décompte") }}</dt><dd>n° {{ dec.num }} · {{ d(dec.period_end) }}</dd>
+<dt>{{ _("Net à payer") }}</dt><dd><b>{{ fcfa(dec.net) }}</b></dd>
+<dt>{{ _("État actuel") }}</dt><dd><span class="tag {{ 'green' if dec.status == 'paye' else 'watch' }}">{{ DEC_STATUS.get(dec.status) }}</span>{% if dec.paid_at %} · {{ _("payé le %(d)s", d=d(dec.paid_at)) }}{% endif %}</dd>
+</dl>
+<p class="muted small">{{ _("Si le montant ou l'état imprimés sur votre document diffèrent de ceux-ci, le document a été modifié.") }}</p>
+{% else %}
+<span class="er-v-ic" aria-hidden="true">!</span>
+<h1>{{ _("Document inconnu") }}</h1>
+<p>{{ _("Aucun décompte ne correspond à ce code. Le document a peut-être été modifié ou inventé : ne le payez pas sans vérification.") }}</p>
+{% endif %}
+</section>
+{% endblock %}

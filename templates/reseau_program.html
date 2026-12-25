@@ -3,23 +3,32 @@
 {% block title %}{{ prog.name }}{% endblock %}
 {% block content %}
 {% set tot_amount = contracts|map(attribute='c')|sum(attribute='amount') %}
-<section class="er-hero er-hero-sm">
+<section class="er-hero no-gloss er-hero-sm">
 <a class="er-back" href="{{ url_for('road_home') }}">← {{ _("Réseau routier") }}</a>
 <span class="er-eye">{{ _("Programme") }} {{ prog.year or '' }}{% if prog.funder %} · {{ prog.funder }}{% endif %}</span>
 <h1>{{ prog.name }}</h1>
 <div class="er-kpis">
-<div class="er-k"><span>{{ _("Budget") }}</span><b>{{ compact(prog.budget) }}</b><small>FCFA</small></div>
+{% if role in ('gestionnaire', 'moad', 'lecture') %}<div class="er-k"><span>{{ _("Budget") }}</span><b>{{ compact(prog.budget) }}</b><small>FCFA</small></div>{% endif %}
 <div class="er-k"><span>{{ _("Engagé") }}</span><b>{{ compact(tot_amount) }}</b><small>{{ pl(contracts|length, "%(k)s marché(s)", k=contracts|length) }}</small></div>
-<div class="er-k"><span>{{ _("Reste à engager") }}</span><b>{{ compact(prog.budget - tot_amount) }}</b><small>FCFA</small></div>
+{% if role in ('gestionnaire', 'moad', 'lecture') %}<div class="er-k"><span>{{ _("Reste à engager") }}</span><b>{{ compact(prog.budget - tot_amount) }}</b><small>FCFA</small></div>{% endif %}
 <div class="er-k"><span>{{ _("Tronçons") }}</span><b>{{ segs|length }}</b><small>{{ (segs|sum(attribute='pk_to') - segs|sum(attribute='pk_from')) / 1000 }} km</small></div>
 </div>
 </section>
+<p class="er-queue hidden" role="status" data-queued="{{ _("%n envoi(s) gardé(s) sur le téléphone : envoi automatique dès le retour du réseau.") }}" data-sent="{{ _("Envois gardés sans réseau : partis.") }}" data-kept="{{ _("saisi le") }}" data-photos="{{ _("%n photo(s)") }}" data-drop="{{ _("Retirer") }}" data-now="{{ _("Envoyer maintenant") }}" data-uid="{{ me.id if me else '' }}" data-csrf="{{ csrf_token() }}"></p>
 
+{% if is_manager(role) and (not contracts or not segs or not n_works) %}
+{% set g_step = 2 if not contracts else (3 if not segs else 4) %}
+<section class="card er-start"><div class="er-h"><b>{{ _("Pour démarrer") }}</b></div>
+{% include "_er_guide.html" %}
+<p class="er-next">{% if g_step == 2 %}{{ _("Étape suivante : créez votre premier marché ci-dessous. Donnez l'e-mail de la PME et celui de la mission de contrôle : ils verront ce marché dès leur inscription sur Fondarox avec ces adresses.") }}
+{% elif g_step == 3 %}{{ _("Étape suivante : ajoutez les tronçons du marché (plus bas), avec leurs PK et les coordonnées GPS du début et de la fin. C'est ce qui permet de vérifier que chaque photo a bien été prise sur la route.") }}
+{% else %}{{ _("Tout est prêt. La PME s'inscrit sur Fondarox avec l'e-mail donné dans le marché, ouvre le marché sur son téléphone et déclare sa première intervention avec ses photos. La mission de contrôle la certifie ; vous suivez tout ici et sur votre tableau de bord.") }}{% endif %}</p>
+</section>{% endif %}
 <section class="card" id="marches"><div class="er-h"><b>{{ _("Marchés") }}</b></div>
 <div class="er-cards">{% for x in contracts %}{% set c, fg = x.c, x.fg %}<a class="er-card" href="{{ url_for('road_contract', contract_id=c.id) }}">
 <span class="er-kind k-{{ c.kind }}">{{ KINDS.get(c.kind) }}</span><b>{{ c.ref }}</b><span>{{ c.name }}</span><small>{{ c.pme or '–' }} · {{ c.region or '' }} · {{ compact(c.amount) }} FCFA</small>
 <span class="er-bar"><i style="width:{{ fg.phys|round(1) }}%"></i>{% if fg.elapsed is not none %}<u style="left:{{ fg.elapsed }}%"></u>{% endif %}</span><small>{{ _("physique %(p)s %% · financière %(f)s %%", p=fg.phys|round|int, f=fg.fin|round|int) }}{% if fg.late_days %} · <b class="bad">+{{ fg.late_days }} j</b>{% endif %}</small></a>{% endfor %}</div>
-{% if is_manager(role) %}<details class="er-new"><summary>{{ _("Nouveau marché") }}</summary>
+{% if is_manager(role) %}<details class="er-new"{% if not contracts %} open{% endif %}><summary>{{ _("Nouveau marché") }}</summary>
 <form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="contract">
 <div class="grid3"><label>{{ _("Référence") }}<input name="ref" required maxlength="40" placeholder="ER-27-04"></label>
 <label>{{ _("Type") }}<select name="kind">{% for k, v in KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
@@ -36,13 +45,13 @@
 </section>
 
 <section class="card" id="troncons"><div class="er-h"><b>{{ _("Tronçons") }}</b><span class="muted">{{ _("Couleur : état noté par le contrôle.") }}</span></div>
-<div class="er-scroll"><table class="er-tbl no-cards"><thead><tr><th>{{ _("Tronçon") }}</th><th>{{ _("Région") }}</th><th>{{ _("Type") }}</th><th class="num">km</th><th>{{ _("État") }}</th><th>{{ _("Marché") }}</th><th>{{ _("Dernière preuve") }}</th></tr></thead>
+<div class="er-scroll"><table class="er-tbl no-cards er-cardify"><thead><tr><th>{{ _("Tronçon") }}</th><th>{{ _("Région") }}</th><th>{{ _("Type") }}</th><th class="num">km</th><th>{{ _("État") }}</th><th>{{ _("Marché") }}</th><th>{{ _("Dernière preuve") }}</th></tr></thead>
 <tbody>{% for s in segs %}{% set ds = days_since(s.last_photo) %}<tr><td><a href="{{ url_for('road_segment', segment_id=s.id) }}"><b>{{ s.road_code or '' }}</b> {{ s.name }}</a><small>PK {{ pkf(s.pk_from) }} → {{ pkf(s.pk_to) }}</small></td>
 <td>{{ s.region or '–' }}</td><td>{{ SURFACES.get(s.surface) }}</td><td class="num">{{ seg_len_km(s)|round(1) }}</td>
 <td><span class="st-pill st-{{ s.state or 'none' }}">{{ STATES.get(s.state, _('Pas noté')) }}</span></td><td>{{ s.cref or '–' }}</td>
 <td>{% if ds is none %}<span class="tag {{ 'bad' if s.contract_id else '' }}">{{ _("aucune") }}</span>{% else %}<span class="tag {{ 'bad' if ds > STALE_DAYS and s.contract_id else '' }}">{{ _("il y a %(d)s j", d=ds) }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 {% if is_manager(role) %}<div class="er-two er-forms">
-<details class="er-new"><summary>{{ _("Ajouter un tronçon") }}</summary>
+<details class="er-new"{% if contracts and not segs %} open{% endif %} id="ajout-troncon"><summary>{{ _("Ajouter un tronçon") }}</summary>
 <form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="segment"><input type="hidden" name="anchor" value="#troncons">
 <div class="grid3"><label>{{ _("Code de la route") }}<input name="road_code" maxlength="20" placeholder="P-225"></label><label class="w2">{{ _("Nom") }}<input name="name" required maxlength="120" placeholder="{{ _('Village A – Village B') }}"></label></div>
 <div class="grid3"><label>{{ _("Région") }}<input name="region" maxlength="60"></label><label>{{ _("Revêtement") }}<select name="surface">{% for k, v in SURFACES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
@@ -60,14 +69,15 @@
 </section>
 
 {% if is_manager(role) %}<section class="card" id="acces"><div class="er-h"><b>{{ _("Qui a accès") }}</b><span class="muted">{{ _("Chacun ne voit que ce qui le concerne : une PME ses marchés, le contrôle les siens, le bailleur tout en lecture.") }}</span></div>
-<ul class="er-members">{% for m in members %}<li><span><b>{{ m.org or m.email }}</b><small>{{ m.email }} · {{ ROLES.get(m.role) }}{% if m.ref %} · {{ m.ref }}{% endif %}{% if not m.user_id %} · {{ _("pas encore de compte") }}{% endif %}</small></span>
+<ul class="er-members">{% for m in members %}<li><span><b>{{ m.org or m.email }}</b><small>{{ m.email }} · {{ ER_ROLES.get(m.role) }}{% if m.ref %} · {{ m.ref }}{% endif %}{% if not m.user_id %} · {{ _("pas encore de compte") }}{% endif %}</small></span>
 <form method="post">{{ csrf() }}<input type="hidden" name="action" value="unmember"><input type="hidden" name="member_id" value="{{ m.id }}"><input type="hidden" name="anchor" value="#acces"><button class="og-del" type="submit" aria-label="{{ _('Retirer') }}">×</button></form></li>{% endfor %}</ul>
 <form method="post" class="er-addm">{{ csrf() }}<input type="hidden" name="action" value="member"><input type="hidden" name="anchor" value="#acces">
 <input type="email" name="email" required placeholder="{{ _('e-mail') }}" aria-label="{{ _('e-mail') }}"><input name="org" maxlength="120" placeholder="{{ _('Organisme') }}" aria-label="{{ _('Organisme') }}">
-<select name="role" aria-label="{{ _('Rôle') }}">{% for k, v in ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+<select name="role" aria-label="{{ _('Rôle') }}">{% for k, v in ER_ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
 <select name="contract_id" aria-label="{{ _('Marché') }}"><option value="">{{ _("tout le programme") }}</option>{% for x in contracts %}<option value="{{ x.c.id }}">{{ x.c.ref }}</option>{% endfor %}</select>
 <button class="btn ghost" type="submit">{{ _("Donner accès") }}</button></form>
 <form method="post" class="er-addm">{{ csrf() }}<input type="hidden" name="action" value="budget"><input type="hidden" name="anchor" value="#acces">
 <label>{{ _("Budget (FCFA)") }}<input name="budget" inputmode="numeric" value="{{ prog.budget }}"></label><label>{{ _("Financement") }}<input name="funder" value="{{ prog.funder or '' }}"></label><button class="btn ghost" type="submit">{{ _("Enregistrer") }}</button></form>
 </section>{% endif %}
+<script src="{{ url_for('static', filename='reseau.js') }}" defer></script>
 {% endblock %}

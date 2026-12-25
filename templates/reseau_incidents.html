@@ -9,7 +9,11 @@
 <p class="er-sub">{{ _("Route coupée, ouvrage emporté, éboulement : signalez avec une photo, le gestionnaire et la PME du tronçon le voient tout de suite.") }}</p>
 </section>
 {% if not ro %}<section class="card"><details class="er-decl" open><summary>{{ _("Signaler une urgence") }}</summary>
-<form method="post" enctype="multipart/form-data" class="stack" id="er-inc">{{ csrf() }}<input type="hidden" name="action" value="new"><input type="hidden" name="lat" id="er-lat"><input type="hidden" name="lng" id="er-lng">
+<p class="er-queue hidden" id="er-queue" role="status"></p>
+<form method="post" enctype="multipart/form-data" class="stack" id="er-inc" data-offline="er" data-what="{{ _("Urgence") }}"
+ data-queued="{{ _("%n envoi(s) gardé(s) sur le téléphone : envoi automatique dès le retour du réseau.") }}"
+ data-sent="{{ _("Envois gardés sans réseau : partis.") }}" data-sending="{{ _("Envoi…") }}" data-kept="{{ _("saisi le") }}"
+ data-photos="{{ _("%n photo(s)") }}" data-drop="{{ _("Retirer") }}" data-now="{{ _("Envoyer maintenant") }}" data-uid="{{ me.id if me else '' }}">{{ csrf() }}<input type="hidden" name="action" value="new"><input type="hidden" name="lat" id="er-lat"><input type="hidden" name="lng" id="er-lng">
 <div class="grid2"><label>{{ _("Tronçon") }}<select name="segment_id" required>{% for s in segs %}<option value="{{ s.id }}">{{ s.road_code or '' }} {{ s.name }}</option>{% endfor %}</select></label>
 <label>{{ _("Nature") }}<select name="kind">{% for k, v in INC_KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label></div>
 <label>{{ _("Gravité") }}<select name="severity">{% for k, v in SEVERITY.items() %}<option value="{{ k }}"{% if k == 2 %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
@@ -17,10 +21,13 @@
 <label class="er-file">{{ _("Photos") }}<input type="file" name="photo" accept="image/*" capture="environment" multiple></label>
 <button class="btn" type="submit">{{ _("Signaler") }}</button></form></details></section>{% endif %}
 
-<section class="card er-list"><div class="er-h"><b>{{ _("Toutes les urgences") }}</b></div>
+<section class="card er-list"><div class="er-h"><b>{{ _("Toutes les urgences") }}</b><span class="muted small">{{ _("Délais d'intervention (réglage par défaut, sauf délais fixés par le marché) : grave %(a)s h pour la prise en charge et %(b)s h pour la résolution ; moyenne %(c)s h et %(e)s jours ; faible %(f)s jours et %(g)s jours.", a=ER_SLA[3][0], b=ER_SLA[3][1], c=ER_SLA[2][0], e=ER_SLA[2][1] // 24, f=ER_SLA[1][0] // 24, g=ER_SLA[1][1] // 24) }}</span></div>
 {% if rows %}<ul class="er-incs">{% for i in rows %}<li class="sev-{{ i.severity }} st-{{ i.status }}" id="inc-{{ i.id }}">
 <div class="er-w-h"><span class="tag {{ 'green' if i.status == 'resolu' else ('watch' if i.status == 'pris_en_charge' else 'bad') }}">{{ INC_STATUS.get(i.status) }}</span><b>{{ INC_KINDS.get(i.kind) }}</b><span class="er-w-q">{{ i.road_code or '' }} {{ i.seg_name or '' }}</span></div>
-<p>{{ i.description or '' }}</p><small class="muted">{{ i.region or '' }} · {{ _("signalée il y a %(d)s j", d=days_since(i.created_at) or 0) }}{% if i.who %} · {{ i.who }}{% endif %} · {{ SEVERITY.get(i.severity) }}</small>
+<p>{{ i.description or '' }}</p><small class="muted">{{ i.region or '' }} · {{ _("signalée il y a %(d)s j", d=days_since(i.created_at) or 0) }}{% if i.sent_at %} · {{ _("signalée sans réseau, envoyée le %(d)s", d=i.sent_at[8:10] ~ '/' ~ i.sent_at[5:7] ~ ' ' ~ i.sent_at[11:16]) }}{% endif %}{% if i.who %} · {{ i.who }}{% endif %} · {{ SEVERITY.get(i.severity) }}</small>
+{% set sl = er_sla(i) %}{% if sl %}<p class="er-sla">{% if i.status == 'resolu' %}{% if sl.fixed_h is not none %}<span class="tag {{ 'bad' if sl.fix_late else 'green' }}">{{ _("résolue en %(h)s h", h=sl.fixed_h) }}{% if sl.fix_late %} · {{ _("hors délai") }}{% else %} · {{ _("dans les délais") }}{% endif %}</span>{% endif %}
+{% else %}{% if i.status == 'signale' %}<span class="tag {{ 'bad' if sl.take_late else 'watch' }}">{{ _("prise en charge avant le %(d)s", d=sl.take_due.strftime('%d/%m %H:%M')) }}{% if sl.take_late %} · {{ _("hors délai") }}{% endif %}</span>{% elif sl.took_h is not none %}<span class="tag {{ 'bad' if sl.take_late else 'green' }}">{{ _("prise en charge en %(h)s h", h=sl.took_h) }}</span>{% endif %}
+<span class="tag {{ 'bad' if sl.fix_late else '' }}">{{ _("à résoudre avant le %(d)s", d=sl.fix_due.strftime('%d/%m %H:%M')) }}{% if sl.fix_late %} · {{ _("hors délai") }}{% endif %}</span>{% endif %}</p>{% endif %}
 {% if photos.get(i.id) %}<div class="er-ph">{% for ph in photos[i.id] %}<a href="{{ url_for('road_photo', photo_id=ph.id) }}" target="_blank"><img src="{{ url_for('road_photo', photo_id=ph.id) }}" alt="" loading="lazy"></a>{% endfor %}</div>{% endif %}
 {% if not ro and i.status != 'resolu' %}<form method="post" class="er-act">{{ csrf() }}<input type="hidden" name="incident_id" value="{{ i.id }}">{% if i.status == 'signale' %}<button class="btn small" name="action" value="take">{{ _("Prendre en charge") }}</button>{% endif %}<button class="btn ghost small" name="action" value="resolve">{{ _("Marquer résolue") }}</button></form>{% endif %}
 </li>{% endfor %}</ul>{% else %}<p class="muted">{{ _("Aucune urgence signalée.") }}</p>{% endif %}
@@ -31,4 +38,5 @@
 (function () { if (!navigator.geolocation || !document.getElementById('er-inc')) return;
   navigator.geolocation.getCurrentPosition(function (p) { document.getElementById('er-lat').value = p.coords.latitude; document.getElementById('er-lng').value = p.coords.longitude; }, function () {}, {timeout: 15000}); })();
 </script>
+<script src="{{ url_for('static', filename='reseau.js') }}" defer></script>
 {% endblock %}
