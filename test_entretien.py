@@ -52,18 +52,34 @@ ami, kof, awa = web("aminata@demo.fondarox.ci"), web("koffi@demo.fondarox.ci"), 
 
 import io as _io
 from PIL import Image as _Img
-def jpeg(lat=None, lng=None):
-    im = _Img.new("RGB", (64, 48), (120, 110, 90))
+import random as _rnd
+from datetime import datetime as _dt, timedelta as _td
+from PIL import ImageDraw as _Draw, ImageFilter as _Filt
+_SEED = [100]
+def scene(seed):
+    r = _rnd.Random(seed)
+    im = _Img.new("RGB", (640, 480), (r.randint(110, 200),) * 3)
+    dr = _Draw.Draw(im)
+    for _i in range(50):
+        x, y = r.randint(0, 600), r.randint(0, 440)
+        dr.rectangle([x, y, x + r.randint(20, 220), y + r.randint(20, 160)], fill=tuple(r.randint(0, 255) for _j in range(3)))
+    return im.filter(_Filt.GaussianBlur(2))
+def jpeg(lat=None, lng=None, when="now", seed=None, quality=88):
+    """Photo de test : scène différente à chaque appel (sauf seed donné), datée de maintenant par défaut."""
+    if seed is None:
+        _SEED[0] += 1; seed = _SEED[0]
+    im = scene(seed)
     b = _io.BytesIO()
+    ex = im.getexif()
     if lat is not None:
-        ex = im.getexif()
         def dms(v):
             v = abs(v); d_ = int(v); m = int((v - d_) * 60); s_ = ((v - d_) * 60 - m) * 60
             return (float(d_), float(m), round(s_, 3))
         ex[0x8825] = {1: "N" if lat >= 0 else "S", 2: dms(lat), 3: "E" if lng >= 0 else "W", 4: dms(lng)}
-        im.save(b, "JPEG", exif=ex)
-    else:
-        im.save(b, "JPEG")
+    if when is not None:
+        t = _dt.now() if when == "now" else when
+        ex.get_ifd(0x8769)[0x9003] = t.strftime("%Y:%m:%d %H:%M:%S")
+    im.save(b, "JPEG", exif=ex, quality=quality)
     b.seek(0)
     return b
 
@@ -92,8 +108,8 @@ r = fund.get("/reseau?format=csv")
 check(r.mimetype == "text/csv" and "Exécution physique (%)" in r.get_data(as_text=True), "export CSV de l'exécution")
 
 print("Chacun voit son périmètre")
-code, h = page(kanga, "/")
-check("Entretien routier" in h and "PME d'entretien" in h, "la PME a sa carte « Entretien routier » sur son accueil")
+r_ = kanga.get("/", follow_redirects=False)
+check(r_.status_code == 302 and r_.headers["Location"].endswith("/reseau"), "la PME, sans chantier de bâtiment, arrive directement sur ses marchés d'entretien")
 code, h = page(kanga, "/reseau")
 check("ER-26-01" in h and "ER-26-03" in h and "ER-26-02" not in h, "Kanga ne voit que ses deux marchés")
 check(kanga.get(f"/reseau/marches/{c2}").status_code == 404, "ni le marché d'une autre PME")
@@ -123,6 +139,40 @@ p3 = s.execute("SELECT * FROM maint_photos WHERE work_id = ?", (w3["id"],)).fetc
 check(p3["ok"] == 1, "photo sans GPS : la position du téléphone prend le relais")
 check(upload(ctrl, CU, {"action": "work", "segment_id": str(seg["id"]), "bq_id": str(bq["id"]), "qty": "5"}, []).status_code == 403, "le contrôle ne déclare pas à la place de la PME")
 
+print("Photos : doublons, copies, dates, hors connexion")
+WK = {"action": "work", "segment_id": str(seg["id"]), "bq_id": str(bq["id"]), "qty": "1"}
+last = lambda: s.execute("SELECT * FROM maint_works ORDER BY id DESC LIMIT 1").fetchone()
+nph = lambda wid: one("SELECT COUNT(*) FROM maint_photos WHERE work_id = ?", wid)[0]
+raw = jpeg(mid[0], mid[1]).getvalue()
+upload(kanga, CU, WK, [("photo_apres", _io.BytesIO(raw))])
+wa = last()
+check(nph(wa["id"]) == 1 and not wa["flags"], "photo récente, datée et sur le tronçon : acceptée sans remarque")
+r = upload(kanga, CU, WK, [("photo_apres", _io.BytesIO(raw))])
+wb = last()
+check(nph(wb["id"]) == 0 and "photo_refusee" in wb["flags"] and "sans_photo_apres" in wb["flags"], "le même fichier envoyé une deuxième fois est refusé")
+upload(kanga, CU, WK, [("photo_apres", jpeg(mid[0], mid[1], seed=_SEED[0], quality=70))])
+wc = last()
+check(nph(wc["id"]) == 0 and "photo_refusee" in wc["flags"], "la même photo recompressée pour une autre intervention est refusée (copie)")
+upload(kanga, CU, WK, [("photo_apres", jpeg(mid[0], mid[1], when=_dt.now() - _td(days=30)))])
+check(nph(last()["id"]) == 0 and "photo_refusee" in last()["flags"], "une photo vieille de 30 jours est refusée")
+upload(kanga, CU, WK, [("photo_apres", jpeg(mid[0], mid[1], when=None))])
+check(nph(last()["id"]) == 1 and "photo_sans_date" in last()["flags"], "une photo sans date est gardée mais signalée au contrôle")
+sd = _SEED[0] + 1
+upload(kanga, CU, WK, [("photo_avant", jpeg(mid[0], mid[1], seed=sd)), ("photo_apres", jpeg(mid[0], mid[1], seed=sd, quality=75))])
+check("avant_apres_identiques" in (last()["flags"] or ""), "photos avant et après identiques : signalées (rien n'a été fait ?)")
+_SEED[0] += 2
+import time as _time
+upload(kanga, CU, dict(WK, offline="1", queued_at=str(int(_time.time() * 1000) - 3600_000)), [("photo_apres", jpeg(mid[0], mid[1]))])
+check("envoi_differe" in (last()["flags"] or "") and nph(last()["id"]) == 1, "intervention gardée hors connexion puis envoyée : acceptée et signalée")
+n1 = one("SELECT COUNT(*) FROM maint_works")[0]
+upload(kanga, CU, dict(WK, offline="1", queued_at=str(int(_time.time() * 1000) - 10 * 86400_000)), [("photo_apres", jpeg(mid[0], mid[1]))])
+check(one("SELECT COUNT(*) FROM maint_works")[0] == n1, "gardée plus d'une semaine sur le téléphone : refusée")
+code, h = page(ctrl, CU)
+check("photo refusée" in h and "envoyée après coup" in h, "le contrôle voit les motifs sur chaque intervention")
+for x in s.execute("SELECT id FROM maint_works WHERE id >= ?", (wa["id"],)).fetchall():
+    s.execute("DELETE FROM maint_photos WHERE work_id = ?", (x["id"],)); s.execute("DELETE FROM maint_works WHERE id = ?", (x["id"],))
+s.commit()
+
 print("Contrôle sur place")
 check(post(kanga, CU, {"action": "certify", "work_id": str(w["id"])}, CU).status_code == 403, "la PME ne certifie pas ses propres travaux")
 post(ctrl, CU, {"action": "certify", "work_id": str(w["id"]), "qty": "750", "note": "Curé sur 750 m"}, CU)
@@ -151,6 +201,21 @@ check(post(ctrl, CU, {"action": "dec_validate", "dec_id": str(dc["id"])}, CU).st
 post(fund, CU, {"action": "dec_validate", "dec_id": str(dc["id"])}, CU)
 post(fund, CU, {"action": "dec_pay", "dec_id": str(dc["id"]), "ref": "VIR-TEST-01"}, CU)
 check(one("SELECT status, paid_ref FROM maint_decomptes WHERE id = ?", dc["id"])[:] == ("paye", "VIR-TEST-01"), "validé puis payé, référence du virement gardée")
+import entretien_pdf as EP, subprocess as _sp
+r = fund.get(f"/reseau/decomptes/{dc['id']}.pdf")
+check(r.status_code == 200 and r.mimetype == "application/pdf" and r.data[:4] == b"%PDF", "décompte et attachement téléchargeables en PDF")
+txt = _sp.run(["pdftotext", "-", "-"], input=r.data, capture_output=True).stdout.decode("utf-8", "replace") if os.path.exists("/usr/bin/pdftotext") else ""
+if txt:
+    check("NET À PAYER" in txt and "Attachement des travaux" in txt and "VIR-TEST-01" in txt and "francs CFA" in txt,
+          "le PDF contient le net en lettres, les visas, l'attachement et la référence du virement")
+check(kanga.get(f"/reseau/decomptes/{dc['id']}.pdf").status_code == 200, "la PME titulaire a son PDF")
+check(batir.get(f"/reseau/decomptes/{dc['id']}.pdf").status_code == 404, "une autre PME n'y a pas accès")
+anon = A.app.test_client()
+code_v = anon.get(f"/verifier/decompte/{dc['id']}/{EP.token(dict(dc))}")
+check(code_v.status_code == 200 and "Document authentique" in code_v.get_data(as_text=True), "le QR code confirme un décompte authentique, sans connexion")
+check(anon.get(f"/verifier/decompte/{dc['id']}/0000000000").status_code == 404, "un code faux ou un document modifié est signalé")
+check(EP.words_fr(151_200_000) == "cent cinquante et un millions deux cent mille" and EP.words_fr(200_080) == "deux cent mille quatre-vingts",
+      "montant en lettres correct")
 with A.app.test_request_context():
     nx2 = E.next_decompte(s, c)
 check(nx2["gross"] == 0, "ce qui est décompté ne l'est pas deux fois")

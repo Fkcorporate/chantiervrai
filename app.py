@@ -3999,6 +3999,9 @@ def member_can(right):
     return right in MEMBER_RIGHTS.get(g.get("member_role"), set())
 
 
+app.jinja_env.globals["member_can"] = member_can
+
+
 # --------------------------------------------------------------------------
 # Preuves : photos et videos
 #
@@ -13254,6 +13257,9 @@ def demo_cli(force):
         db.execute("UPDATE users SET profession = 'entrepreneur' WHERE id IN (?, ?)", (pa, pb))
         db.execute("UPDATE users SET profession = 'bureau_controle', verified = 1 WHERE id = ?", (cr,))
         ENTRETIEN.demo(db, ago, (fr, pa, pb, cr))   # programme d'entretien routier : marchés, tronçons, interventions, décomptes, urgences
+        st = user("Cantonniers Réunis (démo)", "soustraitant.routier@demo.fondarox.ci", "pro", "07 00 00 00 35")
+        db.execute("UPDATE users SET profession = 'entrepreneur' WHERE id = ?", (st,))
+        ENTRETIEN_MARCHE.demo(db, ago, (fr, pa, pb, cr, st))   # avenants, arrêt, sous-traitant, réception avec réserves, régie
         db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
         db.close()
@@ -13267,6 +13273,9 @@ def demo_cli(force):
     print("  Fournisseur   quincaillerie@demo.fondarox.ci")
     print("  Architecte    architecte@demo.fondarox.ci")
     print("  Télépilote    pilote@demo.fondarox.ci")
+    print("  Maître d'ouvrage routier  maitre.ouvrage@demo.fondarox.ci (réhabilitation Bingerville–Anyama)")
+    print("  Entretien routier : fonds.routier@ (gestionnaire), pme.kanga@ et pme.batir@ (PME), controle.routier@ (contrôle),")
+    print("                      soustraitant.routier@ (sous-traitant) — tous en @demo.fondarox.ci")
 
 
 def daily_tasks():
@@ -14234,6 +14243,12 @@ SOUSTACHES.init(sys.modules[__name__], PILOTAGE, OBJECTIFS)
 ROUTES.init(sys.modules[__name__], PILOTAGE, ETAPES, SOUSTACHES)
 import entretien as ENTRETIEN  # noqa: E402
 ENTRETIEN.init(sys.modules[__name__], ROUTES)
+import entretien_marche as ENTRETIEN_MARCHE  # noqa: E402  (avenants, arrêts, réceptions, groupement, régie, décompte final)
+ENTRETIEN_MARCHE.init(sys.modules[__name__], ENTRETIEN)
+import entretien_pdf as ENTRETIEN_PDF  # noqa: E402  (décompte et attachement en PDF, code de vérification)
+ENTRETIEN_PDF.init(sys.modules[__name__], ENTRETIEN)
+import entretien_direction as ENTRETIEN_DIRECTION  # noqa: E402  (synthèse direction et calcul du gain)
+ENTRETIEN_DIRECTION.init(sys.modules[__name__], ENTRETIEN, ENTRETIEN_MARCHE)
 # Plusieurs étapes en cours en même temps ; photo rattachée à une étape, une sous-étape, ou photo du jour
 import parallele as PARALLELE  # noqa: E402
 PARALLELE.init(sys.modules[__name__], PILOTAGE, SOUSTACHES)

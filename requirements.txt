@@ -12,3 +12,5 @@ gunicorn>=22
 requests>=2.31
 # Lecture des GeoTIFF (orthophotos calculées, images satellite 30 cm)
 tifffile>=2023.7
+# Décomptes et attachements en PDF (entretien routier)
+reportlab>=4.0

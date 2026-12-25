@@ -205,10 +205,56 @@ Profil dédié « Gestionnaire de réseau routier » (fonds routier, agence, col
 - **Programme annuel** avec budget, tronçons (code, région, revêtue ou en terre, PK, coordonnées) saisis à la main ou importés en CSV, état noté de 1 à 5 avec historique.
 - **Marchés** d'entretien courant, périodique ou d'urgence : PME, contrôle, ordre de service, délai, bordereau des prix (bordereau type proposé et modifiable), alerte si une quantité dépasse le bordereau de plus de 10 %.
 - **Interventions** déclarées par la PME avec photos avant/après ; la position GPS de la photo (ou celle du téléphone) est vérifiée à 100 m du tronçon. Le contrôle certifie ou rejette, avec un constat obligatoire en cas de rejet.
+- **Anti-fraude photo** : refus d'un fichier déjà envoyé (n'importe où dans l'application), d'une copie quasi identique d'une photo d'une autre intervention, d'une photo de plus de 7 jours ou datée dans le futur ; signalement au contrôle d'une photo sans date, d'une ressemblance forte avec une autre intervention, ou de photos avant et après presque identiques.
+- **Sans réseau** : la page du marché est gardée par l'application ; la déclaration (photos comprises, avec leur GPS et leur date) est stockée dans le téléphone et envoyée au retour du réseau, marquée « envoyée après coup » ; refusée au-delà d'une semaine (`static/reseau.js`).
+- **Vie du marché** (`entretien_marche.py`) :
+  - ordres de service d'arrêt et de reprise : délai et pénalités suspendus, déclarations bloquées pendant l'arrêt ;
+  - avenants (montant, délai, nouveaux prix) préparés par le gestionnaire, signés par la PME, approuvés ; alerte au-delà de 20 % du montant initial ;
+  - réception provisoire avec ou sans réserves, levée photographiée par la PME et confirmée par le contrôle, période de garantie, réception définitive ;
+  - décompte général et définitif (solde de l'avance, pénalités définitives) puis libération de la retenue de garantie ;
+  - révision des prix K = a + (1 − a) × In / I0 sur chaque décompte ;
+  - groupement (cotraitants) et sous-traitants : chacun déclare ses interventions, le décompte et le PDF montrent la part de chacun ; le sous-traitant ne prépare pas de décompte ;
+  - travaux en régie : état des dépenses, sans retenue, avance ni pénalité ;
+  - notifications à chaque étape (dans l'application ; e-mail, SMS ou WhatsApp selon les préférences pour ce qui attend une décision).
+- **Page d'un marché** : un bandeau « À faire pour vous » propre à chaque rôle (signer un avenant, contrôler, valider, payer, lever une réserve…), puis cinq onglets (interventions, décomptes, vie du marché, bordereau, tronçons) ; l'onglet qui contient la première action urgente s'ouvre seul. Tableaux en fiches sur téléphone.
+- **Arrivée des PME, du contrôle et des sous-traitants** : sans chantier de bâtiment, l'accueil les mène directement à leurs marchés ; à la première visite, leur rôle est expliqué en 4 étapes. Ils ne voient pas le budget du Fonds.
+- **PDF** (`entretien_pdf.py`, reportlab) : décompte (net en chiffres et en lettres, retenue, avance, pénalités, visas horodatés de la PME, du contrôle, du gestionnaire, référence du virement) et attachement (interventions, PK, quantités certifiées, récapitulatif par prix). Un QR code renvoie vers `/verifier/decompte/<id>/<code>`, page publique qui confirme le document et son état.
 - **Décomptes** : préparés par la PME, certifiés par le contrôle, validés puis payés par le gestionnaire. Retenue de garantie, remboursement de l'avance, pénalités de retard en ‰ par jour (10 % au plus).
 - **Urgences** (route coupée, ouvrage emporté…) signalées avec photo, visibles tout de suite par le gestionnaire et la PME.
 - **Tableau de bord** : exécution physique et financière, à traiter, alertes (retards, tronçons sans preuve depuis 30 jours), carte du réseau, avancement par région, note des PME, export CSV.
-- Démo : `fonds.routier@demo.fondarox.ci` (gestionnaire), `pme.kanga@…`, `pme.batir@…`, `controle.routier@…` ; organismes fictifs.
+- Démo : `fonds.routier@demo.fondarox.ci` (gestionnaire), `pme.kanga@…`, `pme.batir@…`, `controle.routier@…`, `soustraitant.routier@…` ; organismes fictifs.
+
+
+### Urgences au niveau de service
+
+Chaque urgence a un délai de prise en charge et un délai de résolution selon sa gravité. Par défaut : grave 24 h et 72 h,
+moyenne 72 h et 7 jours, faible 7 et 30 jours. Le gestionnaire peut fixer les délais du cahier des charges marché par marché
+(Vie du marché → Paramètres), ainsi qu'une retenue en FCFA par urgence et par jour de retard. Une urgence hors délai est
+proposée en retenue sur le décompte suivant, une seule fois. Le gestionnaire peut l'écarter, la PME non. Avec les pénalités
+de retard, la retenue ne dépasse pas 10 % du marché. Un décompte renvoyé libère ses urgences. La note des PME compte la part
+des urgences réglées dans les délais (20 points sur 100).
+
+
+### Sans réseau, sur la route
+
+La PME, le sous-traitant et le contrôle ouvrent une fois avec du réseau la page Réseau, leurs marchés et la page Urgences :
+l'application les garde sur le téléphone. Ensuite, sans réseau, ils déclarent une intervention ou signalent une urgence avec
+leurs photos. Tout est gardé dans le téléphone et listé (« 1 envoi gardé sur le téléphone », avec Retirer pour une erreur),
+puis part tout seul au retour du réseau. Le serveur note l'heure de la saisie sur place : l'intervention affiche « faite le …,
+envoyée le … », et le délai d'une urgence court depuis le moment où elle a été vue. Un envoi gardé plus d'une semaine est
+refusé. Chaque envoi en attente est rattaché à son compte : un autre compte connecté sur le même téléphone ne le voit pas et
+ne l'envoie pas. À la déconnexion, les pages gardées sont effacées du téléphone.
+
+
+### Synthèse direction et calcul du gain
+
+/reseau/direction, pour le gestionnaire, le maître d'ouvrage et la lecture seule (lien « Synthèse direction et calcul du
+gain » sur la page Réseau). Par année et par programme : engagé, certifié, payé, km entretenus, coût moyen au km ; délais
+moyens de contrôle et de paiement, urgences réglées à temps ; ce que le contrôle a protégé (interventions refusées,
+pénalités, retenues d'urgence) et les preuves douteuses repérées ; travaux certifiés mois par mois ; détail par région et
+par PME. Le calcul du gain applique au budget annuel la part refusée au contrôle mesurée dans l'outil et une hypothèse
+modifiable (part qu'un suivi sans preuve n'aurait pas vue), puis la compare au coût de l'abonnement. Bouton Imprimer
+(mise en page A4) pour le conseil d'administration ou le ministère.
 
 ## Installation
 
@@ -555,6 +601,11 @@ python3 test_production.py             # mise en production : signature S3, copi
 python3 test_pilotage.py               # tableau de pilotage : accès, calculs, rendu
 python3 test_pilotage_chantier.py      # pilotage par corps d'état : avancement, attachements, décomptes, avenants plafonnés, réunions
 python3 test_parallele.py               # étapes en parallèle, photo par étape / sous-étape, photos du jour
+python3 test_entretien_marche.py        # arrêts, avenants, sous-traitant, révision, réceptions, décompte final, libération, régie
+python3 test_entretien_sla.py           # urgences : délais du marché, retenue sur décompte, note des PME
+python3 test_entretien_direction.py     # synthèse direction : accès, totaux cohérents, ce que le contrôle a protégé
+python3 test_entretien_offline.py       # sans réseau : heure de saisie sur place, pages gardées, refus après une semaine
+python3 recette/hors_ligne.py           # même parcours dans Chrome, réseau coupé puis rétabli
 python3 test_entretien.py               # entretien routier : profil, marchés, photos GPS, contrôle, décomptes
 python3 test_routes.py                 # routes : plans de chaussée, PK, schéma itinéraire, couloir des photos
 python3 test_commercialisation.py      # plan de vente, options, grille des prix, ajustements, historique, export

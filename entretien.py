@@ -414,7 +414,7 @@ def program(program_id):
     members = d.execute("SELECT m.*, c.ref FROM road_members m LEFT JOIN road_contracts c ON c.id = m.contract_id WHERE m.program_id = ? ORDER BY m.role",
                         (program_id,)).fetchall() if is_manager(role) else []
     return render_template("reseau_program.html", prog=p, role=role, contracts=contracts, segs=segs, members=members,
-                           KINDS=M.tr(KINDS), SURFACES=M.tr(SURFACES), STATES=M.tr(STATES), ROLES=M.tr(ROLES), seg_len_km=seg_len_km,
+                           KINDS=M.tr(KINDS), SURFACES=M.tr(SURFACES), STATES=M.tr(STATES), ER_ROLES=M.tr(ROLES), seg_len_km=seg_len_km, n_works=d.execute("SELECT COUNT(*) FROM maint_works w JOIN road_contracts c ON c.id = w.contract_id WHERE c.program_id = ?", (program_id,)).fetchone()[0],
                            days_since=days_since, pkf=pkf, is_manager=is_manager, STALE_DAYS=STALE_DAYS)
 
 
@@ -556,11 +556,14 @@ def contract(contract_id):
         photos.setdefault(ph["work_id"], []).append(ph)
     nxt = next_decompte(d, c, fg)
     unpaid_unpicked = [x for x in fg["decs"] if x["status"] != "paye"]
-    return render_template("reseau_contract.html", prog=p, c=c, fg=fg, role=role, segs=segs, works=works, photos=photos, nxt=nxt,
+    resp = M.app.make_response(render_template("reseau_contract.html", prog=p, c=c, fg=fg, role=role, segs=segs, works=works, photos=photos, nxt=nxt,
                            KINDS=M.tr(KINDS), STATES=M.tr(STATES), WORK_STATUS=M.tr(WORK_STATUS), DEC_STATUS=M.tr(DEC_STATUS),
                            SURFACES=M.tr(SURFACES), seg_len_km=seg_len_km, pkf=pkf, is_manager=is_manager, days_since=days_since,
                            can_decompte=role in ("pme", "gestionnaire", "moad") and nxt["gross"] > 0 and not any(x["status"] == "prepare" for x in unpaid_unpicked),
-                           OVER_QTY=OVER_QTY)
+                           OVER_QTY=OVER_QTY))
+    if role == "pme":
+        resp.headers["X-CV-Offline"] = "1"     # page gardée par l'application : la PME déclare même sans réseau
+    return resp
 
 
 def contract_post(d, p, c, role):
@@ -594,28 +597,47 @@ def contract_post(d, p, c, role):
         if not s or not b or not qty or qty <= 0:
             flash(_("Choisissez le tronçon, le prix du bordereau et la quantité faite."), "error")
             return back
+        if f.get("offline") == "1":
+            try:
+                if (datetime.now() - datetime.fromtimestamp(int(f.get("queued_at") or 0) / 1000)).days > OFFLINE_MAX_DAYS:
+                    flash(_("Intervention gardée trop longtemps sur le téléphone (plus de %(d)s jours) : déclarez-la à nouveau avec des photos récentes.", d=OFFLINE_MAX_DAYS), "error")
+                    return back
+            except (ValueError, OSError, OverflowError):
+                pass
         pa, pb = R.parse_pk(f.get("pk_from")), R.parse_pk(f.get("pk_to"))
         cur = d.execute("INSERT INTO maint_works (contract_id, segment_id, bq_id, qty, pk_from, pk_to, note, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
                         (c["id"], s["id"], b["id"], qty, pa, pb, (f.get("note") or "").strip()[:500] or None, me["id"], M.now_iso()))
         wid = cur.lastrowid
-        flags, got = [], {"avant": 0, "apres": 0}
+        seen = offline_time(f)
+        if seen:      # heure à laquelle la PME a déclaré sur place, sans réseau
+            d.execute("UPDATE maint_works SET done_at = ? WHERE id = ?", (seen, wid))
+        flags, got, why = [], {"avant": 0, "apres": 0}, []
         for kind in ("avant", "apres"):
             for fl in request.files.getlist(f"photo_{kind}")[:6]:
                 r = save_photo(d, s, fl, kind, me["id"], work_id=wid, form_lat=f.get("lat"), form_lng=f.get("lng"))
                 if r is None:
                     continue
+                flags += r["flags"]
+                if r["refused"]:
+                    flags.append("photo_refusee")
+                    why += r["refused"]
+                    continue
                 got[kind] += 1
-                if not r:
+                if not r["ok"]:
                     flags.append("photo_hors_troncon")
+        if f.get("offline") == "1":
+            flags.append("envoi_differe")
         if not got["apres"]:
             flags.append("sans_photo_apres")
         done = sum(w["qty"] for w in d.execute("SELECT qty FROM maint_works WHERE bq_id = ? AND status != 'rejete'", (b["id"],)))
         if b["qty"] and done > b["qty"] * OVER_QTY:
             flags.append("depassement_bordereau")
-        d.execute("UPDATE maint_works SET flags = ? WHERE id = ?", (",".join(sorted(set(flags))) or None, wid))
+        d.execute("UPDATE maint_works SET flags = ?, refusals = ? WHERE id = ?",
+                  (",".join(sorted(set(flags))) or None, "; ".join(sorted(set(why))) or None, wid))
         d.commit()
         msg = _("Intervention enregistrée : %(q)s %(u)s de « %(l)s » sur %(s)s. La mission de contrôle va la vérifier.", q=PGQ(qty), u=b["unit"], l=b["label"], s=s["name"])
-        flash(msg + ("" if not flags else " " + _("Points à vérifier : %(f)s.", f=", ".join(FLAG_TXT().get(x, x) for x in sorted(set(flags))))),
+        flash(msg + ("" if not flags else " " + _("Points à vérifier : %(f)s.", f=", ".join(FLAG_TXT().get(x, x) for x in sorted(set(flags)))))
+              + ("" if not why else " " + _("Photos refusées : %(w)s.", w="; ".join(sorted(set(why))))),
               "ok" if not flags else "error")
         return back
     if a in ("certify", "reject"):
@@ -699,27 +721,99 @@ def contract_post(d, p, c, role):
 
 def FLAG_TXT():
     return {"photo_hors_troncon": _("photo prise loin du tronçon"), "sans_photo_apres": _("pas de photo après travaux"),
-            "depassement_bordereau": _("quantité au-delà du bordereau"), "sans_position": _("photo sans position GPS")}
+            "depassement_bordereau": _("quantité au-delà du bordereau"), "sans_position": _("photo sans position GPS"),
+            "photo_refusee": _("photo refusée (déjà envoyée, copiée ou trop ancienne)"),
+            "photo_sans_date": _("photo sans date de prise de vue"), "photo_proche": _("photo très proche d'une autre intervention"),
+            "avant_apres_identiques": _("photos avant et après presque identiques"), "envoi_differe": _("envoyée après coup, sans réseau sur place")}
+
+
+MAX_AGE_DAYS = 7          # au-delà, la photo ne prouve pas des travaux récents
+OFFLINE_MAX_DAYS = 7      # une intervention gardée sur le téléphone faute de réseau reste acceptée une semaine
+
+
+def offline_time(f):
+    """Heure de saisie sur le téléphone d'un envoi fait après coup (champ queued_at, en millisecondes), au format de la base.
+    None si l'envoi n'est pas différé, si l'heure est absurde (dans le futur) ou si elle a plus de OFFLINE_MAX_DAYS jours."""
+    if f.get("offline") != "1":
+        return None
+    try:
+        t = datetime.fromtimestamp(int(f.get("queued_at") or 0) / 1000, timezone.utc).replace(tzinfo=None)
+    except (ValueError, OSError, OverflowError):
+        return None
+    now = datetime.utcnow()
+    if t > now + timedelta(minutes=5) or (now - t).days >= OFFLINE_MAX_DAYS:
+        return None
+    return min(t, now).replace(tzinfo=timezone.utc).isoformat(timespec="seconds")
+
+
+def photo_checks(d, s, img, raw, taken, work_id, kind):
+    """Contrôles anti-fraude d'une photo d'entretien : (refus, signalements, empreinte).
+    Refus : fichier déjà envoyé (n'importe où dans l'application), copie quasi certaine d'une photo d'une autre
+    intervention du programme, photo plus vieille que MAX_AGE_DAYS ou datée dans le futur.
+    Signalements : pas de date, ressemblance forte avec une autre intervention, après identique à l'avant."""
+    import hashlib, json
+    refused, flags = [], []
+    sha = hashlib.sha256(raw).hexdigest()
+    if d.execute("SELECT 1 FROM maint_photos WHERE sha256 = ? UNION SELECT 1 FROM proofs WHERE sha256 = ? "
+                 "UNION SELECT 1 FROM journal_photos WHERE sha256 = ?", (sha, sha, sha)).fetchone():
+        refused.append(_("fichier déjà envoyé"))
+    if taken is None:
+        flags.append("photo_sans_date")
+    else:
+        age = (datetime.now() - taken).total_seconds() / 86400
+        if age > MAX_AGE_DAYS:
+            refused.append(_("photo prise il y a %(d)s jours (%(m)s au plus)", d=int(age), m=MAX_AGE_DAYS))
+        elif age < -1:
+            refused.append(_("date de prise de vue dans le futur"))
+    feat = None
+    try:
+        feat = M.VISION.features(img)
+    except Exception:
+        pass
+    if feat is not None and not refused and float(M.np.asarray(img.convert("L").resize((64, 64))).std()) >= 6:
+        rows = d.execute("SELECT p.id, p.feat, p.work_id, p.kind FROM maint_photos p JOIN road_segments g ON g.id = p.segment_id "
+                         "WHERE g.program_id = ? AND p.feat IS NOT NULL AND p.ok = 1 ORDER BY p.id DESC LIMIT 400",
+                         (s["program_id"],)).fetchall()
+        others = [r for r in rows if r["work_id"] != work_id or work_id is None]
+        if others:
+            dist, i = M.VISION.nearest(feat, [json.loads(r["feat"]) for r in others])
+            if dist <= M.NEAR_DUP_REFUSE:
+                refused.append(_("copie d'une photo déjà envoyée pour une autre intervention"))
+            elif dist <= M.NEAR_DUP_FLAG:
+                flags.append("photo_proche")
+        if kind == "apres" and work_id:
+            befores = [r for r in rows if r["work_id"] == work_id and r["kind"] == "avant"]
+            if befores and M.VISION.nearest(feat, [json.loads(r["feat"]) for r in befores])[0] <= M.NEAR_DUP_REFUSE:
+                flags.append("avant_apres_identiques")
+    return refused, flags, sha, (json.dumps(feat) if feat is not None else None)
 
 
 def save_photo(d, s, fl, kind, uid, work_id=None, incident_id=None, form_lat=None, form_lng=None):
-    """Enregistre une photo ; renvoie True (sur le tronçon), False (loin ou sans position), None (pas d'image)."""
+    """Contrôle et enregistre une photo. Renvoie None (pas d'image) ou
+    {"ok": True|False (sur le tronçon ou non), "refused": [motifs] (photo non gardée), "flags": [...]}."""
     if not fl or not fl.filename:
         return None
+    raw = fl.read()
     try:
-        img = M.Image.open(fl.stream)
+        img = M.Image.open(io.BytesIO(raw))
         img.load()
     except Exception:
         return None
     lat, lng, taken = M.read_exif(img)
+    refused, flags, sha, feat = photo_checks(d, s, img, raw, taken, work_id, kind)
+    if refused:
+        return {"ok": False, "refused": refused, "flags": flags}
     if lat is None:
         lat, lng = M.to_float(form_lat), M.to_float(form_lng)
+        if lat is None:
+            flags.append("sans_position")
     name = M.save_image(img, M.UPLOAD_DIR, prefix="er_")
     pk, off, ok = place(s, lat, lng)
-    d.execute("INSERT INTO maint_photos (segment_id, work_id, incident_id, kind, filename, lat, lng, offset_m, pk, ok, taken_at, created_by, created_at) "
-              "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (s["id"], work_id, incident_id, kind, name, lat, lng, off, pk, 1 if ok else 0,
-                                                     taken.isoformat() if taken else None, uid, M.now_iso()))
-    return bool(ok)
+    d.execute("INSERT INTO maint_photos (segment_id, work_id, incident_id, kind, filename, lat, lng, offset_m, pk, ok, taken_at, created_by, "
+              "created_at, sha256, feat, flags) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+              (s["id"], work_id, incident_id, kind, name, lat, lng, off, pk, 1 if ok else 0, taken.isoformat() if taken else None, uid,
+               M.now_iso(), sha, feat, ",".join(flags) or None))
+    return {"ok": bool(ok), "refused": [], "flags": flags}
 
 
 def segment(segment_id):
@@ -739,7 +833,9 @@ def segment(segment_id):
                           (s["id"], st, (request.form.get("note") or "").strip()[:300] or None, me["id"], M.now_iso()))
                 d.execute("UPDATE road_segments SET state = ?, state_at = ? WHERE id = ?", (st, M.now_iso(), s["id"]))
                 for fl in request.files.getlist("photo")[:4]:
-                    save_photo(d, s, fl, "etat", me["id"], form_lat=request.form.get("lat"), form_lng=request.form.get("lng"))
+                    _r = save_photo(d, s, fl, "etat", me["id"], form_lat=request.form.get("lat"), form_lng=request.form.get("lng"))
+                    if _r and _r["refused"]:
+                        flash(_("Photo refusée : %(w)s.", w="; ".join(_r["refused"])), "error")
                 d.commit()
                 flash(_("État du tronçon enregistré."), "ok")
             return redirect(url_for("road_segment", segment_id=s["id"]))
@@ -772,12 +868,20 @@ def incidents():
                 abort(404)
             kind = f.get("kind") if f.get("kind") in INC_KINDS else "autre"
             sev = M.to_int(f.get("severity"), 2)
-            cur = d.execute("INSERT INTO maint_incidents (program_id, segment_id, kind, severity, description, lat, lng, created_by, created_at, contract_id) "
-                            "VALUES (?,?,?,?,?,?,?,?,?,?)", (s["program_id"], s["id"], kind, sev if sev in SEVERITY else 2,
+            seen = offline_time(f)
+            if f.get("offline") == "1" and not seen:
+                flash(_("Urgence gardée trop longtemps sur le téléphone (plus de %(d)s jours) : signalez-la à nouveau si elle est toujours là.", d=OFFLINE_MAX_DAYS), "error")
+                return redirect(url_for("road_incidents"))
+            # signalée sans réseau : le délai d'intervention court depuis le moment où elle a été vue, pas depuis l'envoi
+            cur = d.execute("INSERT INTO maint_incidents (program_id, segment_id, kind, severity, description, lat, lng, created_by, created_at, contract_id, sent_at) "
+                            "VALUES (?,?,?,?,?,?,?,?,?,?,?)", (s["program_id"], s["id"], kind, sev if sev in SEVERITY else 2,
                                                              (f.get("description") or "").strip()[:800] or None, M.to_float(f.get("lat")),
-                                                             M.to_float(f.get("lng")), user["id"], M.now_iso(), s["contract_id"]))
+                                                             M.to_float(f.get("lng")), user["id"], seen or M.now_iso(), s["contract_id"],
+                                                             M.now_iso() if seen else None))
             for fl in request.files.getlist("photo")[:4]:
-                save_photo(d, s, fl, "urgence", user["id"], incident_id=cur.lastrowid, form_lat=f.get("lat"), form_lng=f.get("lng"))
+                _r = save_photo(d, s, fl, "urgence", user["id"], incident_id=cur.lastrowid, form_lat=f.get("lat"), form_lng=f.get("lng"))
+                if _r and _r["refused"]:
+                    flash(_("Photo refusée : %(w)s.", w="; ".join(_r["refused"])), "error")
             d.commit()
             flash(_("Urgence signalée. Le gestionnaire et la PME du tronçon la voient tout de suite."), "ok")
         elif a in ("take", "resolve"):
@@ -838,6 +942,8 @@ def init(module, routes):
     M, R = module, routes
     M.SCHEMA += SCHEMA
     M.MIGRATIONS.setdefault("users", []).append(("account_kind", "TEXT"))
+    M.MIGRATIONS.setdefault("maint_photos", []).extend([("sha256", "TEXT"), ("feat", "TEXT"), ("flags", "TEXT")])
+    M.MIGRATIONS.setdefault("maint_works", []).append(("refusals", "TEXT"))
     app = M.app
     lr = M.login_required
     app.add_url_rule("/reseau", "road_home", lr(home))
@@ -847,6 +953,7 @@ def init(module, routes):
     app.add_url_rule("/reseau/troncons/<int:segment_id>", "road_segment", lr(segment), methods=["GET", "POST"])
     app.add_url_rule("/reseau/urgences", "road_incidents", lr(incidents), methods=["GET", "POST"])
     app.add_url_rule("/reseau/photos/<int:photo_id>", "road_photo", lr(photo))
+    app.jinja_env.globals.update(er_flag_txt=lambda k: FLAG_TXT().get(k, k), ER_SOFT_FLAGS=("envoi_differe", "photo_sans_date", "photo_proche"))
 
     # accueil : un gestionnaire de réseau arrive sur son tableau de bord
     base_home = app.view_functions["home"]
@@ -879,6 +986,22 @@ def init(module, routes):
         return base_reg()
     app.view_functions["register"] = register_view
 
+    def road_only(me):
+        """Gestionnaire de réseau, ou PME / contrôle / sous-traitant qui n'a que des marchés d'entretien (aucun chantier)."""
+        if not me:
+            return False
+        if is_network(me):
+            return True
+        if "road_only" in M.g:
+            return M.g.road_only
+        d = db()
+        v = bool(memberships(d, me)) and not d.execute(
+            "SELECT 1 FROM projects WHERE owner_id = ? OR chef_id = ? UNION SELECT 1 FROM project_members WHERE user_id = ? LIMIT 1",
+            (me["id"], me["id"], me["id"])).fetchone()
+        M.g.road_only = v
+        return v
+    M.road_only = road_only
+
     def my_networks():
         u = M.current_user()
         if not u:
@@ -890,6 +1013,42 @@ def init(module, routes):
         rows = d.execute(f"SELECT * FROM road_programs WHERE id IN ({','.join('?' * len(ms))})", list(ms)).fetchall()
         return [(r, M.tr(ROLES).get(ms[r["id"]][0])) for r in rows]
     app.jinja_env.globals.update(my_networks=my_networks, is_network=is_network)
+
+    # Menu et libellé du profil : le gestionnaire n'a que son réseau ; une PME ou un contrôle membre d'un programme
+    # retrouve « Entretien routier » dans son menu.
+    base_nav = M.app_nav
+
+    def app_nav(me):
+        nav = base_nav(me)
+        mk = lambda key, label, url, icon, eps: dict(key=key, label=label, url=url, icon=icon, eps=eps)
+        road = mk("reseau", _("Réseau routier"), url_for("road_home"), "road",
+                  ("road_home", "road_program", "road_contract", "road_segment"))
+        urg = mk("urgences", _("Urgences"), url_for("road_incidents"), "alert", ("road_incidents",))
+        if road_only(me):
+            keep = {i["key"]: i for i in nav["side"]}
+            side = [road, urg] + [keep[k] for k in ("assistant", "help", "alerts", "account") if k in keep] + \
+                   [i for i in nav["side"] if i["key"] in ("admin", "pilotage")]
+            short = dict(road, label=_("Réseau"))
+            return {"primary": [short, urg] + [keep[k] for k in ("assistant", "help") if k in keep],
+                    "more": [i for i in side if i["key"] not in ("reseau", "urgences", "help", "alerts", "assistant")], "side": side}
+        try:
+            member = bool(memberships(db(), me))
+        except Exception:
+            member = False
+        if member:
+            nav["side"].insert(1, road)
+            nav["more"].insert(0, road)
+        return nav
+    M.app_nav = app_nav
+
+    @app.context_processor
+    def _reseau_role_label():
+        me = M.current_user()
+        if is_network(me):
+            roles = dict(M.tr(M.ROLES))
+            roles[me["role"]] = _("Gestionnaire de réseau routier")
+            return {"ROLES": roles, "NAV": app_nav(me)}
+        return {"NAV": app_nav(me)} if me else {}
 
     def seg_json(s):
         return {"id": s["id"], "code": s["road_code"], "name": s["name"], "state": s["state"], "km": round(seg_len_km(s), 1),
@@ -1074,7 +1233,7 @@ def demo(d, ago, users):
             did = d.execute("INSERT INTO maint_decomptes (contract_id, num, period_end, cumul, previous, gross, retention, advance, penalties, net, status, "
                             "created_by, created_at, certified_by, certified_at, validated_by, validated_at, paid_at, paid_ref) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                             (cid, n, ago(age)[:10], nx["cumul"], nx["previous"], nx["gross"], nx["retention"], nx["advance"], nx["penalties"], nx["net"], status,
-                             None, ago(age), ctrl, ago(age - 3), fund if status in ("valide", "paye") else None,
+                             pme_a if c["pme"] and "Kanga" in c["pme"] else pme_b, ago(age), ctrl, ago(age - 3), fund if status in ("valide", "paye") else None,
                              ago(age - 8) if status in ("valide", "paye") else None, ago(age - 25) if status == "paye" else None,
                              f"VIR-{2026}-{cid}{n:02d}" if status == "paye" else None)).lastrowid
             d.execute(f"UPDATE maint_works SET decompte_id = ? WHERE id IN ({marks}) AND decompte_id IS NULL", [did] + ids)
