@@ -1,5 +1,5 @@
 {
- "debut": "2026-12-25T05:27:58",
+ "debut": "2026-12-25T16:20:40",
  "controles": [
   {
    "section": "Scénario réel",
@@ -421,88 +421,88 @@
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 55,
-   "p95_ms": 71,
+   "mediane_ms": 52,
+   "p95_ms": 70,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 68,
-   "p95_ms": 88,
+   "mediane_ms": 62,
+   "p95_ms": 85,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 62,
-   "p95_ms": 83,
+   "mediane_ms": 61,
+   "p95_ms": 81,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 47,
-   "p95_ms": 59,
+   "mediane_ms": 44,
+   "p95_ms": 56,
    "erreurs": 0
   },
   {
    "page": "API : chantier du chef (application)",
    "utilisateurs_simultanes": 5,
    "requetes": 30,
-   "mediane_ms": 28,
-   "p95_ms": 39,
+   "mediane_ms": 26,
+   "p95_ms": 45,
    "erreurs": 0
   },
   {
    "page": "Accueil du propriétaire",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 279,
-   "p95_ms": 520,
+   "mediane_ms": 262,
+   "p95_ms": 498,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (étapes)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 331,
-   "p95_ms": 594,
+   "mediane_ms": 293,
+   "p95_ms": 527,
    "erreurs": 0
   },
   {
    "page": "Page du chantier (preuves)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 302,
-   "p95_ms": 589,
+   "mediane_ms": 304,
+   "p95_ms": 519,
    "erreurs": 0
   },
   {
    "page": "Registre des paiements",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 226,
-   "p95_ms": 383,
+   "mediane_ms": 207,
+   "p95_ms": 361,
    "erreurs": 0
   },
   {
    "page": "API : chantier du chef (application)",
    "utilisateurs_simultanes": 20,
    "requetes": 120,
-   "mediane_ms": 119,
-   "p95_ms": 265,
+   "mediane_ms": 109,
+   "p95_ms": 264,
    "erreurs": 0
   },
   {
    "page": "Tâche quotidienne (120 chantiers)",
    "utilisateurs_simultanes": 1,
    "requetes": 1,
-   "mediane_ms": 1290,
-   "p95_ms": 1290,
+   "mediane_ms": 1344,
+   "p95_ms": 1344,
    "erreurs": 0
   }
  ],
@@ -533,5 +533,5 @@
   "etapes": 741
  },
  "erreurs_serveur": [],
- "fin": "2026-12-25T05:34:25"
+ "fin": "2026-12-25T16:27:04"
 }
