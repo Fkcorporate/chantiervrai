@@ -1,0 +1,16 @@
+{# Bandeau « À faire pour vous » et rôle de la personne sur ce marché. Variables : c, role, fg, nxt ; renvoie er_items, er_tab #}
+{% set GUIDE = {
+  'pme': [_("Sur la route, déclarez chaque intervention avec une photo avant et une photo après."), _("La mission de contrôle vérifie et certifie la quantité."), _("Préparez votre décompte : seuls les travaux certifiés comptent.")],
+  'soustraitant': [_("Déclarez vos interventions avec leurs photos, sur la route."), _("La mission de contrôle les certifie."), _("Le titulaire les intègre à son décompte ; votre part y apparaît.")],
+  'controle': [_("Vérifiez chaque intervention sur place ou sur photo : certifiez la quantité ou rejetez avec un constat."), _("Certifiez les décomptes préparés par la PME."), _("Confirmez les levées de réserves après la réception.")],
+  'gestionnaire': [_("Suivez les interventions certifiées et les alertes."), _("Validez puis payez les décomptes certifiés par le contrôle."), _("Gérez la vie du marché : arrêts, avenants, réceptions, retenue.")],
+  'moad': [_("Suivez les interventions certifiées et les alertes."), _("Validez puis payez les décomptes certifiés par le contrôle."), _("Gérez la vie du marché : arrêts, avenants, réceptions, retenue.")],
+} %}
+<section class="card er-todo no-gloss" aria-label="{{ _("À faire pour vous") }}">
+<div class="er-todo-h"><b>{{ _("À faire pour vous") }}</b><span class="tag">{{ ER_ROLES_ALL.get(role, role) }}</span></div>
+{% if er_items %}<ol class="er-todo-l">{% for it in er_items %}<li class="{{ 'u' if it.u }}"><a href="{{ it.a }}" data-tab="{{ it.tab }}">{{ it.t }}<span aria-hidden="true">→</span></a></li>{% endfor %}</ol>
+{% elif role == 'lecture' %}<p class="muted">{{ _("Vous suivez ce marché en lecture seule.") }}</p>
+{% else %}<p class="muted">{{ _("Rien ne vous attend sur ce marché pour l'instant.") }}</p>{% endif %}
+{% if GUIDE.get(role) %}<details class="er-role"{% if not is_manager(role) and not er_acted(c) %} open{% endif %}><summary>{{ _("Comment ça marche pour vous") }}</summary>
+<ol>{% for g in GUIDE[role] %}<li>{{ g }}</li>{% endfor %}</ol></details>{% endif %}
+</section>

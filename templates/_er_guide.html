@@ -1,0 +1,7 @@
+{# Démarrage guidé du gestionnaire de réseau. Variable : g_step (1 programme, 2 marché, 3 tronçons, 4 la PME déclare) #}
+<ol class="er-guide" aria-label="{{ _("Pour démarrer") }}">
+{% for n, t, s in [(1, _("Le programme"), _("Votre budget de l'année")), (2, _("Un marché"), _("La PME et la mission de contrôle")),
+                  (3, _("Les tronçons"), _("Les routes du marché, avec PK et GPS")), (4, _("La PME déclare"), _("Photos avant/après sur la route"))] %}
+<li class="{{ 'done' if n < g_step else ('now' if n == g_step else '') }}"><span class="er-g-n">{% if n < g_step %}✓{% else %}{{ n }}{% endif %}</span><span><b>{{ t }}</b><small>{{ s }}</small></span></li>
+{% endfor %}
+</ol>
