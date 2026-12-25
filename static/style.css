@@ -3495,3 +3495,13 @@ html body .er-dir-f select{flex:0 1 auto}
 @media (max-width:640px){.er-dir-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .er-dir-reg td small{display:block;font-weight:400}
 .er-mbar{background:none!important}
+/* Preuves suspectes */
+.er-dir-links{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.er-risk{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;margin:4px 0;width:fit-content}
+.er-risk.r-haut{background:#FBE3DE;color:#8E2A1C}
+.er-risk.r-moyen{background:#FFF1D6;color:#7A5410}
+.er-legend{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.er-proofs .er-w-h a{color:inherit}
+html body .er-flags .tag,html body .er-prv .tag{white-space:normal;max-width:100%;text-align:left;height:auto;line-height:1.35}
+html body .er-prv td .tag{display:inline-block;margin:2px 0}
+@media (max-width:640px){html body .er-prv td:last-child{flex-direction:column;align-items:flex-end}}
