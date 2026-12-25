@@ -33,7 +33,7 @@
 <tr><td>{{ _("Retenues pour urgences hors délai") }}<small>{{ _("selon les délais des marchés") }}</small></td><td class="num">{{ fcfa(K.sla_amount) }}</td></tr>
 <tr class="er-dir-tot"><td>{{ _("Total") }}</td><td class="num">{{ fcfa(K.protected) }}</td></tr>
 </tbody></table>
-<p class="muted small">{{ _("Repéré en plus par l'outil : %(n)s déclaration(s) avec une preuve douteuse (photo refusée, prise hors du tronçon, manquante, ou quantité au-delà du bordereau), pour %(v)s FCFA, signalées au contrôle avant sa visite.", n=K.doubt_n, v=fcfa(K.doubt_value)) }}</p>
+<p class="muted small">{{ _("Repéré en plus par l'outil : %(n)s déclaration(s) avec une preuve douteuse (photo refusée, retouchée ou prise hors du tronçon, avant et après identiques ou pris à quelques minutes d'intervalle, quantité au-delà du bordereau), pour %(v)s FCFA, signalées au contrôle avant sa visite.", n=K.doubt_n, v=fcfa(K.doubt_value)) }} <a href="{{ url_for('road_proofs', programme=pf) }}">{{ _("Voir les preuves suspectes") }}</a></p>
 </section>
 
 <section class="card no-gloss" id="delais"><div class="er-h"><b>{{ _("Tenue des délais") }}</b></div>

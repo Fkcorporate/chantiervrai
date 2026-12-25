@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Preuves suspectes") }}{% endblock %}
+{% block content %}
+<section class="er-hero no-gloss">
+<span class="er-eye">{{ _("Contrôle des preuves") }} · {{ _("entretien routier") }}</span>
+<h1>{{ _("Preuves suspectes") }}</h1>
+<p class="er-lead">{% if D.pending_high %}{{ pl(D.pending_high, "%(k)s déclaration(s) très douteuse(s) attendent le contrôle : à vérifier en priorité sur place.", k=D.pending_high) }}{% else %}{{ _("Aucune déclaration très douteuse en attente du contrôle.") }}{% endif %}</p>
+<form class="er-dir-f" method="get">
+{% if D.progs|length > 1 or pf %}<select name="programme" onchange="this.form.submit()" aria-label="{{ _('Programme') }}"><option value="">{{ _("Tous les programmes") }}</option>{% for p in D.progs if not pf or p.id == pf %}<option value="{{ p.id }}" {{ 'selected' if p.id == pf }}>{{ p.name }}</option>{% endfor %}</select>{% endif %}
+<a class="btn ghost" href="{{ url_for('road_home') }}">{{ _("Retour au réseau") }}</a>
+</form>
+</section>
+
+<section class="card no-gloss er-prv" id="pme"><div class="er-h"><b>{{ _("Par entreprise") }}</b><span class="muted small">{{ pl(D.n, "sur %(k)s déclaration(s)", k=D.n) }}</span></div>
+<div class="er-scroll"><table class="er-cardify"><thead><tr><th>{{ _("Entreprise") }}</th><th class="num">{{ _("Déclarations") }}</th><th class="num">{{ _("Douteuses") }}</th><th class="num">{{ _("Dont très douteuses") }}</th><th class="num">{{ _("Valeur douteuse") }}</th><th>{{ _("Signaux les plus fréquents") }}</th></tr></thead>
+<tbody>{% for p in D.pmes %}<tr><td><b>{{ p.pme }}</b></td><td class="num">{{ p.n }}</td><td class="num">{% if p.sus %}<span class="{{ 'er-bad' if p.rate >= 0.25 else '' }}">{{ p.sus }} · {{ (100 * p.rate)|round|int }} %</span>{% else %}0{% endif %}</td><td class="num">{{ p.high }}</td><td class="num">{{ compact(p.value) if p.value else '–' }}</td><td>{% for f, n in p.top %}<span class="tag watch">{{ er_flag_txt(f) }} × {{ n }}</span> {% else %}–{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="card no-gloss" id="liste"><div class="er-h"><b>{{ _("Déclarations douteuses") }}</b><span class="muted small">{{ _("en attente du contrôle d'abord, puis par note de risque") }}</span></div>
+{% if D.rows %}<ul class="er-works er-proofs">{% for r in D.rows[:60] %}{% set w = r.w %}<li class="st-{{ w.status }}">
+<div class="er-w-h"><span class="er-risk r-{{ r.lvl }}">{{ _("très douteuse") if r.lvl == 'haut' else _("douteuse") }} · {{ r.pts }}</span>
+<b><a href="{{ url_for('road_contract', contract_id=w.cid) }}#interventions">{{ w.ref }}</a> · {{ w.label }}</b><span class="er-w-q">{{ fmt_qty(w.qty) }} {{ w.unit }} · {{ compact(w.qty * w.price) }} FCFA</span></div>
+<small class="muted">{{ w.pme or '' }} · {{ w.road_code or '' }} {{ w.seg_name }} · {{ WORK_STATUS.get(w.status) }} · {{ w.created_at[8:10] }}/{{ w.created_at[5:7] }}</small>
+<div class="er-flags">{% for fl in (w.flags or '').split(',') if fl and WEIGHTS.get(fl, 1) %}<span class="tag {{ 'watch' if fl in ER_SOFT_FLAGS else 'bad' }}">{{ er_flag_txt(fl) }}</span>{% endfor %}</div>
+</li>{% endfor %}</ul>{% else %}<p class="muted">{{ _("Aucune déclaration douteuse.") }}</p>{% endif %}
+</section>
+
+<section class="card no-gloss" id="signaux"><div class="er-h"><b>{{ _("Ce que l'outil vérifie sur chaque photo") }}</b></div>
+<ul class="er-legend">
+<li><b>{{ _("Refusée d'office") }}</b> {{ _("fichier déjà envoyé, copie d'une photo d'une autre intervention, photo de plus de 7 jours ou datée dans le futur.") }}</li>
+<li><b>{{ _("Lieu") }}</b> {{ _("photo prise loin du tronçon, sans position GPS, ou loin de l'endroit d'où le téléphone l'envoie juste après l'avoir prise.") }}</li>
+<li><b>{{ _("Origine") }}</b> {{ _("photo sans données d'appareil (capture d'écran, image téléchargée ou transférée), retouchée dans une application, ou prise par un appareil qui a déjà servi à une autre entreprise.") }}</li>
+<li><b>{{ _("Cohérence") }}</b> {{ _("après identique à l'avant, avant et après pris à quelques minutes d'intervalle, photo très proche d'une autre intervention, quantité au-delà du bordereau.") }}</li>
+</ul>
+<p class="muted small">{{ _("Une déclaration douteuse n'est pas une fraude prouvée : c'est une déclaration à vérifier en priorité sur place. La décision reste au contrôle.") }}</p>
+</section>
+{% endblock %}
