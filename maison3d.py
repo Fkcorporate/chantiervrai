@@ -1,23 +1,55 @@
 """Maison 3D : la construction dessinée à partir du plan des étapes, chaque partie construite seulement quand son étape est validée.
 
-Le serveur ne dessine rien : il décrit la maison (gabarit, niveaux, toit, options) et relie chaque étape du plan aux parties
-qu'elle construit (fondations, murs du rez-de-chaussée, dalle haute, toiture…). Le navigateur (static/maison3d.js) en fait
-une maquette qu'on tourne au doigt, avec un curseur pour revoir le chantier dans le temps.
+Le serveur ne dessine rien : il décrit la maison et relie chaque étape du plan aux parties qu'elle construit
+(fondations, murs du rez-de-chaussée, dalle haute, toiture…). Le navigateur (static/maison3d.js) en fait une maquette
+qu'on tourne au doigt, avec un curseur pour revoir le chantier dans le temps.
 
-Rien n'est inventé : une partie n'apparaît construite que si TOUTES les étapes qui la bâtissent sont validées sur photos.
+D'où vient la forme de la maison, de la plus fiable à la moins fiable :
+1. la maquette de l'architecte (fichier IFC) : nombre de niveaux, hauteurs, pièces et surfaces ;
+2. la forme et les cotes saisies (rectangle, en L, en U ; longueur, largeur, hauteur), éventuellement tracées sur la carte
+   satellite ou lues par l'IA sur le plan de l'architecte puis vérifiées ;
+3. à défaut, un volume plausible tiré de la surface habitable et du nombre de niveaux.
+
+Rien n'est inventé sur l'avancement : une partie n'apparaît construite que si TOUTES les étapes qui la bâtissent sont
+validées sur photos.
 """
+import json
 import math
 import re
 import unicodedata
 
+from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
+
 BUILDINGS = ("maison", "immeuble", "residence", "ecole", "sante", "administratif")
 VALIDATED = ("versement", "paye")
 CURRENT = ("en_cours", "declare")
+SHAPES = ("rect", "L", "U")
+ROOFS = ("tole", "tuile", "dalle")
+MIGRATIONS = {"projects": [("shape", "TEXT"), ("dim_w", "REAL"), ("dim_d", "REAL"), ("floor_h", "REAL"), ("orient", "REAL"),
+                           ("fp_lat", "REAL"), ("fp_lng", "REAL"), ("plan_rooms", "TEXT"), ("shape_source", "TEXT")]}
+PLAN_MAX = 15 * 1024 * 1024
+M = None
+
+
+def _(s, **kw):
+    return M._(s, **kw)
+
+
+def L(s, **kw):
+    return M.L(s, **kw)
 
 
 def _norm(s):
     s = unicodedata.normalize("NFD", (s or "").lower())
     return "".join(c for c in s if unicodedata.category(c) != "Mn")
+
+
+def _col(p, k, default=None):
+    try:
+        v = p[k]
+    except (KeyError, IndexError):
+        return default
+    return default if v is None else v
 
 
 def _level(n, floors):
@@ -84,17 +116,52 @@ def step_state(status):
     return "done" if status in VALIDATED else ("cur" if status in CURRENT else "todo")
 
 
-def model(p, steps, options=None):
+def ifc_info(summary):
+    """Ce que la maquette de l'architecte apprend à la 3D : niveaux au-dessus du sol, hauteur d'étage, pièces par niveau."""
+    if not summary:
+        return None
+    sts = [s for s in summary.get("storeys", []) if s.get("elevation") is None or s["elevation"] > -0.5]
+    if not sts:
+        return None
+    elev = [s["elevation"] for s in sts if s.get("elevation") is not None]
+    gaps = sorted(b - a for a, b in zip(elev, elev[1:]) if 2.2 <= b - a <= 6)
+    fh = gaps[len(gaps) // 2] if gaps else None
+    rooms = [[{"name": x["name"], "area": x.get("area")} for x in s.get("spaces", [])] for s in sts]
+    roofs = summary.get("totals", {}).get("Toiture", 0)
+    # un dernier « niveau » sans pièces au-dessus des autres est souvent la toiture : on ne le compte pas comme un étage
+    if len(sts) > 1 and not rooms[-1] and any(rooms[:-1]) and not sts[-1].get("counts", {}).get("Murs"):
+        sts, rooms = sts[:-1], rooms[:-1]
+    return {"floors": max(1, min(len(sts), 8)), "fh": fh, "rooms": rooms if any(rooms) else None, "has_roof": bool(roofs)}
+
+
+def model(p, steps, options=None, ifc=None):
     """Description de la maison pour static/maison3d.js, ou None si le chantier n'est pas un bâtiment."""
-    btype = (p["building_type"] if "building_type" in p.keys() else None) or "maison"
+    btype = _col(p, "building_type", "maison")
     if btype not in BUILDINGS:
         return None
-    floors = max(1, min(((p["levels"] if "levels" in p.keys() else None) or 0) + 1, 8))
-    roof = (p["roof"] if "roof" in p.keys() else None) or ("dalle" if floors >= 3 or btype != "maison" else "tole")
-    surface = (p["surface_floor"] if "surface_floor" in p.keys() else None) or 110 * floors
-    area = max(50.0, min(surface / floors, 900.0))
-    w = round(math.sqrt(area * 1.35) * 2) / 2
-    d = round(area / w * 2) / 2
+    floors = max(1, min(int(_col(p, "levels", 0) or 0) + 1, 8))
+    fh = float(_col(p, "floor_h", 0) or 0) or 3.0
+    rooms, source = None, _col(p, "shape_source", None)
+    if ifc:
+        floors = ifc["floors"]
+        fh = ifc["fh"] or fh
+        rooms = ifc["rooms"]
+        source = "ifc"
+    roof = _col(p, "roof", None) or ("dalle" if floors >= 3 or btype != "maison" else "tole")
+    surface = float(_col(p, "surface_floor", 0) or 0) or 110 * floors
+    shape = _col(p, "shape", "rect") if _col(p, "shape", "rect") in SHAPES else "rect"
+    w, d = float(_col(p, "dim_w", 0) or 0), float(_col(p, "dim_d", 0) or 0)
+    if not (w and d):
+        area = max(50.0, min(surface / floors, 900.0)) / {"rect": 1, "L": 0.775, "U": 0.73}[shape]
+        w = round(math.sqrt(area * 1.35) * 2) / 2
+        d = round(area / w * 2) / 2
+        if not source:
+            source = "auto"
+    if not rooms and _col(p, "plan_rooms", None):
+        try:
+            rooms = json.loads(p["plan_rooms"])
+        except (ValueError, TypeError):
+            rooms = None
     slab_seen, out, used = [0], [], set()
     for st in steps:
         keys = parts_of(st["name"], floors, roof, slab_seen)
@@ -102,5 +169,252 @@ def model(p, steps, options=None):
         out.append({"id": st["id"], "n": st["name"], "k": keys, "s": step_state(st["status"]),
                     "at": (st["paid_at"] or st["declared_at"]) if st["status"] in VALIDATED else None})
     opts = set(options or ())
-    return {"type": btype, "floors": floors, "w": w, "d": d, "fh": 3.0, "roof": roof, "surface": round(surface),
+    return {"type": btype, "floors": floors, "w": round(w, 2), "d": round(d, 2), "fh": round(fh, 2), "roof": roof,
+            "shape": shape, "orient": float(_col(p, "orient", 0) or 0), "surface": round(surface),
+            "beds": _col(p, "rooms", None), "baths": _col(p, "bathrooms", None), "rooms": rooms, "source": source or "auto",
             "pool": "piscine" in used or "piscine" in opts, "fence": "cloture" in used or "cloture" in opts, "steps": out}
+
+
+# --------------------------------------------------------------------------
+# Branchement dans l'application
+# --------------------------------------------------------------------------
+def latest_ifc(db, pid):
+    r = db.execute("SELECT summary, version FROM bim_models WHERE project_id = ? ORDER BY version DESC LIMIT 1", (pid,)).fetchone()
+    if not r:
+        return None
+    try:
+        info = ifc_info(json.loads(r["summary"]))
+    except (ValueError, TypeError, KeyError):
+        return None
+    if info:
+        info["version"] = r["version"]
+    return info
+
+
+# --------------------------------------------------------------------------
+# Routes : la chaussée couche par couche, tronçon par tronçon
+# --------------------------------------------------------------------------
+ROAD_LAYERS = (   # (clé, mots du nom de l'étape) : le premier qui correspond l'emporte
+    ("recep", ("repli", "réception provisoire")),
+    ("inst", ("installation de chantier", "amenée du matériel")),
+    ("prep", ("débroussaillage", "décapage", "emprises")),
+    ("renf", ("rechargement et renforcement",)),
+    ("lat", ("rechargement en latérite", "latérite")),
+    ("forme", ("couche de forme",)),
+    ("terr", ("déblais", "remblais", "terrassement")),
+    ("purge", ("purges", "nids-de-poule")),
+    ("fond", ("couche de fondation",)),
+    ("base", ("couche de base", "scarification")),
+    ("profil", ("reprofilage",)),
+    ("compact", ("arrosage et compactage", "compactage")),
+    ("impr", ("imprégnation", "impregnation")),
+    ("rev", ("revêtement", "enrobé", "bicouche", "monocouche")),
+    ("acc", ("accotements",)),
+    ("fosse", ("fossé", "curage", "descentes d'eau", "exutoire")),
+    ("ouv", ("buses", "dalots", "ouvrages")),
+    ("sig", ("signalisation", "marquage")),
+    ("secu", ("glissières", "bornes")),
+)
+
+
+def road_layer(name):
+    n = (name or "").lower()
+    for key, words in ROAD_LAYERS:
+        if any(w in n for w in words):
+            return key
+    return None
+
+
+def _simplify(xy, n=140):
+    """Au plus n points régulièrement espacés le long de l'axe."""
+    if len(xy) <= n:
+        return xy
+    acc = [0.0]
+    for i in range(1, len(xy)):
+        acc.append(acc[-1] + math.dist(xy[i - 1], xy[i]))
+    out, j = [], 0
+    for k in range(n):
+        s = acc[-1] * k / (n - 1)
+        while j < len(acc) - 2 and acc[j + 1] < s:
+            j += 1
+        seg = acc[j + 1] - acc[j] or 1
+        t = (s - acc[j]) / seg
+        out.append((xy[j][0] + t * (xy[j + 1][0] - xy[j][0]), xy[j][1] + t * (xy[j + 1][1] - xy[j][1])))
+    return out
+
+
+def road_model(p, db=None):
+    """Route pour static/maison3d.js : tracé, tronçons et avancement de chaque couche par tronçon."""
+    import routes as R
+    db = db or M.get_db()
+    secs, rows = R.matrix(db, p)
+    if not secs:
+        return None
+    Lm = secs[-1][2]
+    pts = R.axis_of(p)
+    axis = None
+    if pts:
+        lat0 = pts[0][0]
+        xy = [R._xy(a, b, lat0) for a, b in pts]
+        x0, y0 = xy[0]
+        axis = [[round(x - x0, 1), round(-(y - y0), 1)] for x, y in _simplify(xy)]     # z vers le sud : le nord en haut de l'écran
+    layers, steps = {}, []
+    for r in rows:
+        st = r["st"]
+        key = road_layer(st["name"])
+        state = step_state(st["status"])
+        at = (st["paid_at"] or st["declared_at"]) if st["status"] in VALIDATED else None
+        steps.append({"id": st["id"], "n": st["name"], "s": state, "at": at, "k": [key] if key else []})
+        if not key or key == "recep":
+            continue
+        has = R.has_sections(db, st["id"])
+        uni = PCT(st)
+        v = [round(c["pct"], 1) for c in r["cells"]] if (has or st["status"] in VALIDATED) else [round(uni, 1)] * len(secs)
+        lay = layers.get(key)
+        if lay:      # deux étapes sur la même couche : on garde le moins avancé, l'état le plus « chaud »
+            lay["v"] = [min(a, b) for a, b in zip(lay["v"], v)]
+            lay["ids"].append(st["id"])
+            lay["s"] = "cur" if "cur" in (lay["s"], state) else ("todo" if "todo" in (lay["s"], state) else "done")
+        else:
+            layers[key] = {"v": v, "s": state, "n": st["name"], "ids": [st["id"]]}
+    pk0 = float(p["road_pk0"] or 0)
+    return {"type": "route", "pid": p["id"], "kind": p["road_kind"] or "construction", "surface": p["road_surface"] or "bicouche",
+            "L": round(Lm), "pk0": pk0, "width": float(p["road_width"] or 7), "axis": axis,
+            "secs": [[a, b] for _i, a, b in secs], "layers": layers, "steps": steps, "source": "route"}
+
+
+def PCT(st):
+    try:
+        import pilotage
+        return pilotage.step_pct(st)
+    except Exception:
+        return 100.0 if st["status"] in VALIDATED else float(st["progress"] or 0) if "progress" in st.keys() else 0.0
+
+
+def house_model(p, steps=None):
+    """Modèle de la maquette 3D d'un chantier : bâtiment, route, ou None (grand projet sans forme à dessiner)."""
+    try:
+        db = M.get_db()
+        if "road_kind" in p.keys() and p["road_kind"]:
+            return road_model(p, db)
+        if steps is None:
+            steps = db.execute("SELECT id, name, status, paid_at, declared_at FROM steps WHERE project_id = ? ORDER BY position",
+                               (p["id"],)).fetchall()
+        ifc = latest_ifc(db, p["id"])
+        m = model(p, steps, ifc=ifc)
+        if m and ifc:
+            m["ifc_version"] = ifc.get("version")
+        return m
+    except Exception:          # une maquette ne doit jamais empêcher d'ouvrir le chantier
+        M.app.logger.exception("maquette 3D")
+        return None
+
+
+def can_shape(role):
+    return role in ("owner", "chef") or (role in ("intervenant", "inspecteur") and M.member_can("maquette"))
+
+
+def _num(v, lo, hi):
+    try:
+        v = float(str(v).replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return None
+    return round(v, 2) if lo <= v <= hi else None
+
+
+def save_shape(db, pid, f, source):
+    shape = f.get("shape") if f.get("shape") in SHAPES else "rect"
+    vals = {"shape": shape, "dim_w": _num(f.get("dim_w"), 3, 150), "dim_d": _num(f.get("dim_d"), 3, 150),
+            "floor_h": _num(f.get("floor_h"), 2.2, 6), "orient": _num(f.get("orient"), -360, 360),
+            "fp_lat": _num(f.get("fp_lat"), -90, 90), "fp_lng": _num(f.get("fp_lng"), -180, 180)}
+    if vals["dim_w"] and vals["dim_d"] and vals["dim_d"] > vals["dim_w"]:
+        vals["dim_w"], vals["dim_d"] = vals["dim_d"], vals["dim_w"]
+        if vals["orient"] is not None:
+            vals["orient"] = (vals["orient"] + 90) % 360
+    sets = ", ".join(f"{k} = ?" for k in vals) + ", shape_source = ?"
+    args = list(vals.values()) + [source]
+    if f.get("roof") in ROOFS:
+        sets += ", roof = ?"
+        args.append(f["roof"])
+    lv = f.get("levels")
+    if lv not in (None, "") and M.to_int(lv, None) is not None:
+        sets += ", levels = ?"
+        args.append(max(0, min(M.to_int(lv, 0), 7)))
+    rooms = f.get("plan_rooms")
+    if rooms:
+        try:
+            parsed = json.loads(rooms)
+            if isinstance(parsed, list):
+                sets += ", plan_rooms = ?"
+                args.append(json.dumps([[{"name": str(x.get("name") or "?")[:40], "area": _num(x.get("area"), 1, 400)}
+                                         for x in lv_[:20] if isinstance(x, dict)] for lv_ in parsed[:8] if isinstance(lv_, list)],
+                                       ensure_ascii=False))
+        except (ValueError, TypeError, AttributeError):
+            pass
+    db.execute(f"UPDATE projects SET {sets} WHERE id = ?", args + [pid])
+
+
+def shape_page(project_id):
+    """Forme de la maison : saisie des cotes, tracé sur la carte satellite, lecture du plan par l'IA, maquette de l'architecte."""
+    p = M.load_project(project_id, roles=("owner", "chef", "intervenant", "inspecteur", "admin"))
+    if not can_shape(g.project_role):
+        abort(403)
+    db = M.get_db()
+    if request.method == "POST":
+        save_shape(db, project_id, request.form, request.form.get("source") if request.form.get("source") in ("saisie", "carte", "plan_ia") else "saisie")
+        M.log(project_id, L("Forme de la maison mise à jour pour la maquette 3D"))
+        db.commit()
+        flash(_("Forme enregistrée : la maquette 3D suit maintenant ces cotes."), "ok")
+        return redirect(url_for("project", project_id=project_id) + "#m3d")
+    p = db.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+    return render_template("forme.html", p=p, hm=house_model(p), ifc=latest_ifc(db, project_id),
+                           ai=M.VISION.ai_enabled(), can_bim=M.bim_can_edit(g.project_role) if hasattr(M, "bim_can_edit") else False)
+
+
+def plan_read(project_id):
+    """Lecture d'un plan d'architecte par l'IA : renvoie des cotes et des pièces à vérifier, rien n'est enregistré ici."""
+    M.load_project(project_id, roles=("owner", "chef", "intervenant", "inspecteur", "admin"))
+    if not can_shape(g.project_role):
+        abort(403)
+    if not M.VISION.ai_enabled():
+        return jsonify(ok=False, error=_("La lecture des plans par l'IA n'est pas activée sur ce serveur.")), 400
+    f = request.files.get("plan")
+    if not f or not f.filename:
+        return jsonify(ok=False, error=_("Choisissez le plan (PDF ou photo).")), 400
+    raw = f.read(PLAN_MAX + 1)
+    if len(raw) > PLAN_MAX:
+        return jsonify(ok=False, error=_("Plan trop lourd (15 Mo maximum).")), 400
+    media = "application/pdf" if raw[:4] == b"%PDF" else "image/jpeg"
+    try:
+        r = M.VISION.read_plan(raw, media)
+    except Exception:
+        M.app.logger.exception("lecture de plan")
+        return jsonify(ok=False, error=_("Le plan n'a pas pu être lu. Essayez une image plus nette, ou saisissez les cotes.")), 502
+    return jsonify(ok=True, plan=r)
+
+
+def init(module):
+    global M
+    M = module
+    app = M.app
+    for t, cols in MIGRATIONS.items():
+        M.MIGRATIONS.setdefault(t, []).extend(cols)
+    app.jinja_env.globals["house_model"] = house_model
+    M.house_model = house_model
+    app.add_url_rule("/chantiers/<int:project_id>/forme", "house_shape", M.login_required(shape_page), methods=["GET", "POST"])
+    app.add_url_rule("/chantiers/<int:project_id>/forme/plan", "house_plan_read", M.login_required(plan_read), methods=["POST"])
+    app.jinja_env.globals["can_shape"] = lambda: can_shape(g.get("project_role"))
+    orig = M.create_project
+
+    def create_project(db, *a, **kw):
+        pid = orig(db, *a, **kw)
+        try:
+            from flask import has_request_context
+            if has_request_context() and request.method == "POST" and request.endpoint == "new_project" and \
+                    (request.form.get("shape") in ("L", "U") or request.form.get("dim_w") or request.form.get("floor_h")):
+                f = {k: request.form.get(k) for k in ("shape", "dim_w", "dim_d", "floor_h")}
+                save_shape(db, pid, f, "saisie")
+        except Exception:
+            M.app.logger.exception("forme à la création")
+        return pid
+    M.create_project = create_project

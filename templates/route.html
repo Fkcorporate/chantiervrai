@@ -17,6 +17,8 @@
 <div class="rd-fams">{% for fm in fams %}<a href="#rd-schema" class="rd-fam"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><small>{{ _("validé %(v)s %%", v=fm.validated|round|int) }}</small><i style="--v:{{ fm.real|round(1) }}"></i></a>{% endfor %}</div>
 </section>
 
+{% from "_m3d.html" import m3d %}{% set rm = house_model(p) %}{% if rm %}{{ m3d(rm, hid="m3d-rd") }}{% endif %}
+
 <section class="card rd-map-card" id="rd-carte">
 <div class="rd-h"><b>{{ _("Tracé et photos au PK") }}</b><span class="muted">{% if pts %}{{ _("Photos contrôlées à %(c)s m de l'axe au plus.", c=p.road_corridor or 60) }}{% else %}{{ _("Dessinez l'axe de la route : les photos seront contrôlées le long du tracé et recevront leur PK.") }}{% endif %}</span></div>
 <div id="rd-map"></div>
