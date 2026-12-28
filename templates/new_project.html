@@ -2,15 +2,15 @@
 {% block title %}{{ _("Nouveau chantier · Fondarox") }}{% endblock %}
 {% block bodyclass %}np-flow{% endblock %}
 {% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
-{% block content %}
-<div class="plots-hero">
-<span class="eyebrow">{{ _("Nouveau chantier") }}</span>
-<h1>{{ _("Créer un chantier") }}</h1>
+{% block content %}{% from "_macros.html" import icon %}
+<div class="npx-top">
+<a class="npx-close" href="{{ url_for('home') }}" aria-label="{{ _("Fermer sans créer") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<span class="npx-kicker">{{ _("Nouveau chantier") }} · <b id="npx-of">{{ _("Étape %(n)s sur %(t)s", n=1, t=4) }}</b></span>
 </div>
 <ol class="np-steps" aria-label="{{ _("Étapes de création") }}">
-<li class="on" data-go="1"><i>1</i><span>{{ _("Où") }}</span></li>
+<li class="on" data-go="1"><i>1</i><span>{{ _("Le terrain") }}</span></li>
 <li data-go="2"><i>2</i><span>{{ _("Le projet") }}</span></li>
-<li data-go="3"><i>3</i><span>{{ _("Étapes") }}</span></li>
+<li data-go="3"><i>3</i><span>{{ _("Le plan") }}</span></li>
 <li data-go="4"><i>4</i><span>{{ _("Les règles") }}</span></li>
 </ol>
 
@@ -21,16 +21,17 @@
 
 {# ------------------------------------------------------------ 1. Où #}
 <section class="np-step" data-step="1">
-<div class="card stack">
-<label>{{ _("Nom du chantier") }}<input name="name" id="name" required maxlength="150" placeholder="{{ _("Ex. Villa R+1 à Bingerville") }}"></label>
-<label>{{ _("Adresse ou quartier") }}<input name="address" id="address" maxlength="200" placeholder="{{ _("Ex. Bingerville, quartier Santé") }}"></label>
+<div class="npx-q"><h1>{{ _("Où se trouve votre chantier ?") }}</h1><p>{{ _("Les photos ne sont acceptées que prises sur ce terrain : placez-le précisément.") }}</p></div>
+<div class="card stack npx-card">
+<label class="npx-big">{{ _("Nom du chantier") }}<input name="name" id="name" required maxlength="150" autocomplete="off" placeholder="{{ _("Ex. Villa R+1 à Bingerville") }}"></label>
+<label>{{ _("Ville et quartier") }}<input name="address" id="address" maxlength="200" placeholder="{{ _("Ex. Bingerville, quartier Santé") }}"></label>
 {% if my_org and my_org_role in ('admin', 'direction', 'conducteur') %}
 <label class="check np-org"><input type="checkbox" name="for_org" value="1" checked> <span>{{ _("Chantier de l'entreprise %(o)s", o=my_org.name) }}<small class="muted">{{ _("La direction le voit et le pilote avec vous.") }}</small></span></label>
 {% endif %}
 </div>
 
 {% if plots %}
-<div class="card stack" id="from-plot">
+<div class="card stack npx-card" id="from-plot">
 <b>{{ _("Partir d'un terrain que vous avez vérifié") }}</b>
 <span class="muted">{{ _("La position, les bornes, l'ACD et les pièces sont repris dans le chantier.") }}</span>
 <div class="plot-pick">
@@ -45,16 +46,18 @@
 </div>
 {% endif %}
 
-<div class="card stack">
-<div class="row"><b>{{ _("Où est le terrain ?") }}</b><span class="muted" id="where">{{ _("Touchez la carte à l'emplacement du terrain.") }}</span></div>
+<div class="card stack npx-card npx-mapcard">
+<div class="npx-mapwrap">
 <div id="np-map" class="plot-map np-map"></div>
+<button type="button" class="npx-here" id="here"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>{{ _("Je suis sur le terrain") }}</button>
+</div>
+<span class="npx-where" id="where" role="status">{{ _("Touchez la carte à l'emplacement du terrain.") }}</span>
 <div class="np-locate">
 <label class="np-paste">{{ _("Ou collez un lien Google Maps ou des coordonnées") }}
-<span class="row"><input id="paste" placeholder="{{ _("ex.") }} 5.3521, -3.8892"><button type="button" class="btn ghost small" id="paste-go">{{ _("Placer") }}</button></span></label>
-<button type="button" class="btn ghost small" id="here">{{ _("Je suis sur le terrain : ma position") }}</button>
+<span class="row"><input id="paste" placeholder="{{ _("ex.") }} 5.3521, -3.8892" autocomplete="off"><button type="button" class="btn ghost small" id="paste-go">{{ _("Placer") }}</button></span></label>
 </div>
 <span class="muted" id="paste-msg" role="status"></span>
-<details class="fold" id="manual"><summary>{{ _("Saisir la latitude et la longitude") }}</summary>
+<details class="fold npx-manual" id="manual"><summary>{{ _("Saisir la latitude et la longitude") }}</summary>
 <div class="grid2">
 <label>{{ _("Latitude") }}<input name="lat" id="lat" required inputmode="decimal" placeholder="{{ _("ex.") }} 5.352100"></label>
 <label>{{ _("Longitude") }}<input name="lng" id="lng" required inputmode="decimal" placeholder="{{ _("ex.") }} -3.889200"></label>
@@ -66,13 +69,29 @@
 
 {# ------------------------------------------------------------ 2. Le projet #}
 <section class="np-step" data-step="2">
-<div class="card stack">
-<b>{{ _("Ce que vous construisez") }}</b>
-<div class="grid3">
-<label>{{ _("Type") }}<select name="building_type" id="btype">{% for k, v in BUILDING_TYPES.items() %}<option value="{{ k }}"{% if k == 'maison' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
-<label>{{ _("Niveaux") }}<select name="levels" id="levels">{% for n in range(0, 6) %}<option value="{{ n }}"{% if n == 1 %} selected{% endif %}>{{ _("Plain-pied (R+0)") if n == 0 else 'R+' ~ n }}</option>{% endfor %}</select></label>
-<label>{{ _("Surface habitable (m², facultatif)") }}<input name="surface_floor" inputmode="decimal" placeholder="{{ _("ex.") }} 180"></label>
+<div class="npx-q"><h1>{{ _("Que construisez-vous ?") }}</h1><p>{{ _("Quelques réponses suffisent : Fondarox prépare le plan des étapes et répartit le budget.") }}</p></div>
+<div class="card stack npx-card">
+<span class="npx-lab" id="lab-type">{{ _("Type de projet") }}</span>
+<div class="npx-tiles" role="radiogroup" aria-labelledby="lab-type" data-for="btype">
+<button type="button" role="radio" data-v="maison"><span class="npx-ti" aria-hidden="true">{{ icon('home') }}</span><b>{{ _("Maison") }}</b><small>{{ _("Villa, duplex") }}</small></button>
+<button type="button" role="radio" data-v="immeuble"><span class="npx-ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V4h10v17M15 9h4v12M3 21h18M8 8h1M11 8h1M8 12h1M11 12h1M8 16h1M11 16h1"/></svg></span><b>{{ _("Immeuble") }}</b><small>{{ _("R+1 et plus") }}</small></button>
+<button type="button" role="radio" data-v="residence"><span class="npx-ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 21h20M4 21v-8l4-3 4 3v8M12 21v-8l4-3 4 3v8"/></svg></span><b>{{ _("Résidence") }}</b><small>{{ _("Plusieurs logements") }}</small></button>
+<button type="button" role="radio" data-v="_autre"><span class="npx-ti" aria-hidden="true">{{ icon('grid') }}</span><b>{{ _("Autre") }}</b><small>{{ _("École, route, usine…") }}</small></button>
 </div>
+<label class="npx-other" id="npx-other" hidden>{{ _("Précisez le type") }}<select name="building_type" id="btype">{% for k, v in BUILDING_TYPES.items() %}<option value="{{ k }}"{% if k == 'maison' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+
+<div class="npx-field" id="npx-levels">
+<span class="npx-lab" id="lab-lv">{{ _("Nombre de niveaux") }}</span>
+<div class="npx-seg" role="radiogroup" aria-labelledby="lab-lv" data-for="levels">{% for n in range(0, 6) %}<button type="button" role="radio" data-v="{{ n }}">{{ _("R+0") if n == 0 else 'R+' ~ n }}</button>{% endfor %}</div>
+<select name="levels" id="levels" class="npx-hidden" tabindex="-1" aria-hidden="true">{% for n in range(0, 6) %}<option value="{{ n }}"{% if n == 1 %} selected{% endif %}>{{ _("Plain-pied (R+0)") if n == 0 else 'R+' ~ n }}</option>{% endfor %}</select>
+</div>
+
+<div class="npx-field" id="npx-standing">
+<span class="npx-lab" id="lab-st">{{ _("Niveau de finition") }}</span>
+<div class="npx-tiles three" role="radiogroup" aria-labelledby="lab-st" data-for="standing">{% for k, v in PLAN_STANDING.items() %}<button type="button" role="radio" data-v="{{ k }}"><b>{{ v|tr }}</b><small>{{ _("dès %(p)s FCFA/m²", p=fcfa(PLAN_STANDING_M2[k])) }}</small></button>{% endfor %}</div>
+<select id="standing" class="npx-hidden" tabindex="-1" aria-hidden="true">{% for k, v in PLAN_STANDING.items() %}<option value="{{ k }}"{% if k == 'standard' %} selected{% endif %}>{{ v|tr }}</option>{% endfor %}</select>
+</div>
+
 <div class="np-road" id="np-road" hidden>
 <div class="grid3">
 <label>{{ _("Longueur de la route (km)") }}<input name="x_road_km" inputmode="decimal" placeholder="12,4" class="x-plan"></label>
@@ -81,11 +100,23 @@
 </div>
 <span class="muted small">{{ _("Le plan proposé suit les couches de la chaussée. Après la création, dessinez l'axe sur la carte : l'avancement se suit au PK, tronçon par tronçon.") }}</span>
 </div>
-<label>{{ _("Date de début des travaux") }}<input type="date" name="start_date" value="{{ today }}"></label>
-<label>{{ _("Finition") }}<select id="standing">{% for k, v in PLAN_STANDING.items() %}<option value="{{ k }}"{% if k == 'standard' %} selected{% endif %}>{{ v|tr }}</option>{% endfor %}</select></label>
-<div class="np-opts"><span class="muted">{{ _("Aussi à construire :") }}</span>{% for k, v in PLAN_OPTIONS.items() %}<label class="check"><input type="checkbox" class="plan-opt" value="{{ k }}"> {{ v|tr }}</label>{% endfor %}</div>
-<label>{{ _("Ce que vous voulez, en quelques mots (facultatif)") }}<textarea id="wish" rows="2" maxlength="1500" placeholder="{{ _("Ex. villa R+1 avec 4 chambres, une terrasse sur le toit et une petite piscine") }}"></textarea></label>
+</div>
 
+<div class="card stack npx-card npx-budget">
+<div class="grid2 npx-sb">
+<label id="npx-surf">{{ _("Surface habitable") }}<span class="money"><input name="surface_floor" id="surface" inputmode="decimal" placeholder="180"><em>m²</em></span></label>
+<label>{{ _("Début des travaux") }}<input type="date" name="start_date" value="{{ today }}"></label>
+</div>
+<label class="npx-money">{{ _("Budget total des travaux") }}<span class="money"><input id="budget" inputmode="numeric" placeholder="25 000 000" autocomplete="off"><em>FCFA</em></span></label>
+<div class="npx-quick" aria-label="{{ _("Montants rapides") }}">{% for v in (15000000, 25000000, 50000000, 100000000) %}<button type="button" data-b="{{ v }}">{{ compact(v) }}</button>{% endfor %}</div>
+<p class="npx-est" id="npx-est" hidden></p>
+<button type="button" class="btn ghost npx-hidden" id="split" tabindex="-1">{{ _("Proposer mon plan de chantier") }}</button>
+</div>
+
+<div class="card stack npx-card">
+<span class="npx-lab">{{ _("Aussi à construire") }}</span>
+<div class="np-opts npx-chips">{% for k, v in PLAN_OPTIONS.items() %}<label class="npx-chip"><input type="checkbox" class="plan-opt" value="{{ k }}"><span>{{ v|tr }}</span></label>{% endfor %}</div>
+<label>{{ _("Votre projet en quelques mots (facultatif)") }}<textarea id="wish" rows="2" maxlength="1500" placeholder="{{ _("Ex. villa R+1 avec 4 chambres, une terrasse sur le toit et une petite piscine") }}"></textarea></label>
 <details class="np-precise" id="np-precise"><summary><b>{{ _("Préciser mon projet") }}</b><span class="muted">{{ _("Facultatif : surfaces, étude de sol, fondations, toiture, pièces, climatisation, fin, permis, architecte, bureau de contrôle. Le plan s'adapte ; vous pouvez aussi le faire plus tard.") }}</span></summary>
 <div class="np-precise-body">
 <b class="np-pt">{{ _("Le terrain") }}</b>
@@ -115,29 +146,21 @@
 </div>
 </details>
 </div>
-
-<div class="card stack">
-<div class="np-budget">
-<label>{{ _("Budget total des travaux") }}<span class="money"><input id="budget" inputmode="numeric" placeholder="{{ _("ex.") }} 25 000 000"><em>FCFA</em></span></label>
-<button type="button" class="btn ghost" id="split">{{ _("Proposer mon plan de chantier") }}</button>
-</div>
-</div>
-<div class="np-nav"><button type="button" class="btn ghost" data-next="1">{{ _("Retour") }}</button><span class="np-err" id="err-2" role="alert"></span><button type="button" class="btn" data-next="3">{{ _("Continuer") }}</button></div>
+<div class="np-nav"><button type="button" class="btn ghost" data-next="1">{{ _("Retour") }}</button><span class="np-err" id="err-2" role="alert"></span><button type="button" class="btn" data-next="3">{{ _("Voir mon plan") }}</button></div>
 </section>
 
 {# ------------------------------------------------------------ 3. Les étapes #}
 <section class="np-step" data-step="3">
-<div class="card stack">
-<b>{{ _("Étapes du chantier") }}</b>
-<span class="muted">{{ _("Rangées par famille de travaux, dans l'ordre du chantier. Chaque étape est payée quand elle est terminée et vérifiée sur photo ; ses sous-étapes servent à suivre l'avancement.") }}</span>
+<div class="npx-q"><h1>{{ _("Votre plan de chantier") }}</h1><p>{{ _("Chaque étape n'est payée qu'une fois faite et prouvée sur photos. Touchez une étape pour la modifier.") }}</p></div>
+<div class="npx-plan-hero" id="total" aria-live="polite"></div>
 <span class="np-hint" id="np-hint">{{ _("Indiquez votre budget à l'étape précédente : il se répartit tout seul entre les étapes.") }}</span>
+<div class="card stack npx-card npx-plan">
 <div class="np-list" id="steps"></div>
-<button type="button" class="linkish" id="add-step">+ {{ _("Ajouter une étape") }}</button>
-<div class="np-total" id="total" aria-live="polite"></div>
+<button type="button" class="npx-add" id="add-step"><span aria-hidden="true">+</span>{{ _("Ajouter une étape") }}</button>
 <div class="np-pilot"><b>{{ _("Tout au long du chantier") }}</b><span>{{ _("Réunions de chantier, contrôles qualité, coordination des entreprises, validation des situations : ce ne sont pas des étapes payées, ils se gèrent dans Pilotage.") }}</span></div>
 <div class="np-fam" id="np-fam" hidden><b>{{ _("Budget par corps d'état") }}</b><span class="muted small">{{ _("Changez le montant d'une famille : ses étapes suivent, au prorata.") }}</span><div class="np-fam-rows" id="np-fam-rows"></div></div>
 </div>
-<div class="card stack plan-tips" id="plan-tips" hidden></div>
+<details class="card stack plan-tips npx-card" id="plan-tips" hidden></details>
 <details class="card fold-upload" id="quote-box">
 <summary>{{ _("Vous avez déjà le devis de l'entreprise ? Comparez-le") }}</summary>
 <div class="stack">
@@ -156,6 +179,8 @@
 
 {# ------------------------------------------------------------ 4. Les règles #}
 <section class="np-step" data-step="4">
+<div class="npx-q"><h1>{{ _("Dernière vérification") }}</h1><p>{{ _("Relisez votre chantier. Ces règles protègent votre argent ; vous pourrez les changer plus tard.") }}</p></div>
+<div class="npx-recap" id="recap"></div>
 {# Réglages conseillés d'abord, en une carte : la plupart des propriétaires n'ont rien à changer #}
 <div class="card np-reco">
 <b>{{ _("Nos réglages conseillés") }}</b>
@@ -193,8 +218,7 @@
 <label>{{ _("Description (facultatif)") }}<textarea name="description" maxlength="2000"></textarea></label>
 </div></details>
 
-<div class="card np-recap" id="recap"></div>
-<div class="np-nav"><button type="button" class="btn ghost" data-next="3">{{ _("Retour") }}</button><button class="btn" type="submit">{{ _("Créer le chantier") }}</button></div>
+<div class="np-nav"><button type="button" class="btn ghost" data-next="3">{{ _("Retour") }}</button><button class="btn npx-go" type="submit">{{ _("Créer mon chantier") }}</button></div>
 </section>
 </form>
 {% endblock %}
@@ -210,7 +234,12 @@
     'pos_wait': _("Recherche de la position…"), 'pos_ok': _("Position trouvée (précision %(n)s m)", n="__N__"), 'pos_ko': _("Position refusée : touchez la carte."),
     'total': _("Total des étapes"), 'gap_more': _("de plus que le budget"), 'gap_less': _("de moins que le budget"), 'match': _("égal au budget"),
     'step': _("Nom de l'étape"), 'amount': _("Montant"), 'days': _("jours"), 'remove': _("Retirer cette étape"),
-    'recap': _("Récapitulatif"), 'steps_n': _("étape(s)"), 'from_plot': _("terrain vérifié repris"), 'offline': _("Carte indisponible (réseau) : saisissez la latitude et la longitude.")
+    'recap': _("Récapitulatif"), 'steps_n': _("étape(s)"), 'from_plot': _("terrain vérifié repris"), 'offline': _("Carte indisponible (réseau) : saisissez la latitude et la longitude."),
+    'of': _("Étape %(n)s sur %(t)s", n="__N__", t=4), 'budget': _("Budget"), 'plan_n': _("%(n)s étapes", n="__N__"), 'edit_hint': _("Modifier"),
+    'est': _("Pour %(s)s m² en finition %(f)s, comptez au moins %(b)s FCFA.", s="__S__", f="__F__", b="__B__"), 'use': _("Utiliser ce montant"),
+    'r_place': _("Terrain"), 'r_type': _("Projet"), 'r_plan': _("Plan"), 'r_start': _("Début"), 'r_end': _("Fin estimée"), 'r_pay': _("Paiements"),
+    'r_pay_v': _("étape par étape, après preuves vérifiées"), 'r_edit': _("Modifier"), 'surface': _("m²"),
+    'tips_sum': _("Ce qui est vérifié avant chaque paiement")
   }|tojson }};
   var PT = {{ {'title': _("Votre plan de chantier"), 'ai': _("Ajusté par l'IA d'après votre description"), 'ai_short': _("IA"),
     'checks': _("Vérifié avant chaque paiement"), 'end': _("Fin estimée le"), 'edit': _("Tout se modifie : noms, montants, durées."),
@@ -229,6 +258,8 @@
     document.querySelectorAll('.np-steps li').forEach(function (l) {
       var k = +l.dataset.go; l.classList.toggle('on', k === n); l.classList.toggle('done', k < n);
     });
+    var of = document.getElementById('npx-of'); if (of) of.textContent = T.of.replace('__N__', n);
+    document.body.dataset.npStep = n;
     if (n === 1 && map) setTimeout(function () { map.invalidateSize(); }, 50);
     if (n === 4) recap();
     window.scrollTo({top: 0, behavior: 'smooth'});
@@ -264,6 +295,7 @@
     var r = num(document.getElementById('radius').value) || 100;
     document.getElementById('where').textContent = T.placed + ' · ' + (+a).toFixed(5) + ', ' + (+b).toFixed(5) + ' · ' + T.radius + ' ' + r + ' m';
     document.getElementById('err-1').textContent = '';
+    var mc = document.querySelector('.npx-mapcard'); if (mc) mc.classList.add('placed');
     if (!map) return;
     if (!mark) { mark = L.marker([a, b]).addTo(map); circle = L.circle([a, b], {radius: r, color: '#C9A46A', weight: 2, fillOpacity: 0.08}).addTo(map); }
     else { mark.setLatLng([a, b]); circle.setLatLng([a, b]).setRadius(r); }
@@ -334,7 +366,7 @@
   var SUBS_T = {{ _('%(k)s sous-étapes')|tojson }};
   function row(n, a, d, t, tl, f, subs) {
     var r = document.createElement('div'); r.className = 'np-row';
-    r.innerHTML = '<span class="np-num"></span><span class="np-nw"><input class="n" aria-label="' + T.step + '"><input type="hidden" class="t"><small class="np-tr"></small></span><span class="money"><input class="a" inputmode="numeric" aria-label="' + T.amount +
+    r.innerHTML = '<span class="np-num"></span><button type="button" class="np-sum" aria-expanded="false"><span class="np-sum-n"></span><span class="np-sum-t"></span><span class="np-sum-a"></span><span class="np-sum-d"></span></button><span class="np-nw"><input class="n" aria-label="' + T.step + '"><input type="hidden" class="t"><small class="np-tr"></small></span><span class="money"><input class="a" inputmode="numeric" aria-label="' + T.amount +
       '"><em>FCFA</em></span><span class="days"><input class="d" inputmode="numeric" aria-label="' + T.days + '"><em>' + T.days + '</em></span><button type="button" class="np-del" aria-label="' + T.remove + '">×</button>';
     r.querySelector('.n').value = n || ''; r.querySelector('.a').value = a ? fmt(a) : ''; r.querySelector('.d').value = d || '';
     r.querySelector('.t').value = t || ''; r.querySelector('.np-tr').textContent = tl || ''; r.dataset.fam = f || '';
@@ -348,7 +380,23 @@
     r.querySelector('.a').addEventListener('input', function () { var v = num(this.value); this.value = v ? fmt(v) : ''; total(); });
     r.querySelector('.n').addEventListener('input', total);
     r.querySelector('.np-del').addEventListener('click', function () { r.remove(); renumber(); total(); });
+    r.querySelector('.np-sum').addEventListener('click', function () {
+      var on = !r.classList.contains('edit');
+      list.querySelectorAll('.np-row.edit').forEach(function (x) { if (x !== r) { x.classList.remove('edit'); x.querySelector('.np-sum').setAttribute('aria-expanded', 'false'); } });
+      r.classList.toggle('edit', on); this.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) setTimeout(function () { r.querySelector('.a').focus(); }, 30);
+    });
+    ['.n', '.a', '.d'].forEach(function (k) { r.querySelector(k).addEventListener('input', function () { sync(r); }); });
+    sync(r);
     list.appendChild(r); renumber(); return r;
+  }
+  function sync(r) {
+    var n = r.querySelector('.n').value.trim(), a = num(r.querySelector('.a').value), d = num(r.querySelector('.d').value);
+    r.querySelector('.np-sum-n').textContent = n || T.step;
+    r.querySelector('.np-sum-t').textContent = r.querySelector('.np-tr').textContent || '';
+    r.querySelector('.np-sum-a').textContent = a ? fmt(a) : '—';
+    r.querySelector('.np-sum-d').textContent = d ? d + ' ' + T.days : '';
+    r.classList.toggle('empty', !n);
   }
   function renumber() {
     list.querySelectorAll('.np-row').forEach(function (r, i) {
@@ -360,9 +408,12 @@
   }
   function total() {
     var t = 0; list.querySelectorAll('.np-row').forEach(function (r) { if (r.querySelector('.n').value.trim()) t += num(r.querySelector('.a').value); });
-    var b = num(document.getElementById('budget').value), out = T.total + ' : <b>' + fmt(t) + ' FCFA</b>';
-    if (b) out += t === b ? ' <span class="tag green">' + T.match + '</span>'
-                          : ' <span class="tag amber">' + fmt(Math.abs(t - b)) + ' FCFA ' + (t > b ? T.gap_more : T.gap_less) + '</span>';
+    var b = num(document.getElementById('budget').value), cnt = 0;
+    list.querySelectorAll('.np-row').forEach(function (r) { if (r.querySelector('.n').value.trim()) cnt++; });
+    var out = '<small>' + T.total + '</small><b class="npx-tot">' + fmt(t) + ' <span>FCFA</span></b><span class="npx-meta">' + T.plan_n.replace('__N__', cnt) +
+      (window.__npEnd ? ' · ' + PT.end + ' ' + escapeHtml(window.__npEnd) : '') + '</span>';
+    if (b) out += t === b ? '<span class="npx-ok">✓ ' + T.match + '</span>'
+                          : '<span class="npx-gap">' + fmt(Math.abs(t - b)) + ' FCFA ' + (t > b ? T.gap_more : T.gap_less) + '</span>';
     document.getElementById('total').innerHTML = out;
     document.getElementById('np-hint').hidden = !!b;
     heads(); fams();
@@ -417,7 +468,8 @@
   }
   function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
   function tips(r) {
-    var box = document.getElementById('plan-tips'), h = '<b>' + esc(PT.title) + '</b>';
+    var box = document.getElementById('plan-tips'), h = '<summary>' + esc(T.tips_sum) + '</summary>';
+    window.__npEnd = r.end || '';
     if (r.ai) h += '<span class="tag blue">' + esc(PT.ai) + '</span>';
     (r.alerts || []).forEach(function (a) { h += '<p class="verdict-why vl-' + (a.level === 'warn' ? 'doute' : 'info') + '">' + (a.ia ? '<b>' + esc(PT.ai_short) + '</b> ' : '') + esc(a.text) + '</p>'; });
     h += '<b class="plan-sub">' + esc(PT.checks) + '</b><ul class="plan-checks">';
@@ -437,13 +489,16 @@
     fd.append('building_type', document.getElementById('btype').value);
     if (ROAD[document.getElementById('btype').value]) document.querySelectorAll('#np-road [name^=x_]').forEach(function (x) { if (x.value) fd.append(x.name, x.value); });
     else document.querySelectorAll('#np-precise [name^=x_]').forEach(function (x) { if (x.type === 'checkbox') { if (x.checked) fd.append(x.name, '1'); } else if (x.value) fd.append(x.name, x.value); });
+    lastB = b + '|' + lv + '|' + document.getElementById('btype').value;
     var btn = document.getElementById('split'); btn.classList.add('is-busy');
+    var nx = document.querySelector('section[data-step="2"] [data-next="3"]'); if (nx) nx.classList.add('is-busy');
     fetch({{ url_for('plan_propose')|tojson }}, {method: 'POST', body: fd, credentials: 'same-origin'})
       .then(function (r) { if (!r.ok) throw r; return r.json(); })
-      .then(function (r) { list.innerHTML = ''; r.steps.forEach(function (s) { row(s.name, s.amount, s.days, s.trade, s.trade_label, s.family, s.subs); }); total(); tips(r); })
+      .then(function (r) { list.innerHTML = ''; r.steps.forEach(function (s) { row(s.name, s.amount, s.days, s.trade, s.trade_label, s.family, s.subs); }); tips(r); total(); })
       .catch(function () { proposeLocal(b, lv); })
-      .then(function () { btn.classList.remove('is-busy'); });
+      .then(function () { btn.classList.remove('is-busy'); if (nx) nx.classList.remove('is-busy'); });
   }
+  var lastB = '';
   document.getElementById('quote-go').addEventListener('click', function () {
     var fd = new FormData(), f = document.getElementById('quote-file'), steps = [];
     list.querySelectorAll('.np-row').forEach(function (r) { var n = r.querySelector('.n').value.trim(); if (n) steps.push(n); });
@@ -466,8 +521,8 @@
   document.getElementById('split').addEventListener('click', propose);
   /* En arrivant aux étapes avec un budget, les montants se répartissent tout seuls */
   document.querySelectorAll('[data-next="3"]').forEach(function (b) { b.addEventListener('click', function () {
-    var any = [].some.call(list.querySelectorAll('.np-row .a'), function (x) { return num(x.value) > 0; });
-    if (!any && num(document.getElementById('budget').value)) propose();
+    var key = num(document.getElementById('budget').value) + '|' + document.getElementById('levels').value + '|' + document.getElementById('btype').value;
+    if (num(document.getElementById('budget').value) && key !== lastB) propose();
   }); });
   /* Les étapes proposées s'affichent tout de suite sur leur page */
   document.getElementById('split').addEventListener('click', function () { if (cur === 2 && check(2)) show(3); });
@@ -478,8 +533,7 @@
     var on = !!ROAD[document.getElementById('btype').value];
     document.getElementById('np-road').hidden = !on;
     document.getElementById('np-road-surf').hidden = document.getElementById('btype').value === 'route_terre';
-    ['levels', 'standing'].forEach(function (id) { var e = document.getElementById(id); if (e) e.closest('label').hidden = on; });
-    var sf = form.querySelector('[name=surface_floor]'); if (sf) sf.closest('label').hidden = on;
+    ['npx-levels', 'npx-standing', 'npx-surf'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = on; });
     ['np-precise'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = on; });
     var op = document.querySelector('.np-opts'); if (op) op.hidden = on;
   }
@@ -491,13 +545,59 @@
   total();
 
   function recap() {
-    var n = 0, t = 0; list.querySelectorAll('.np-row').forEach(function (r) { if (r.querySelector('.n').value.trim()) { n++; t += num(r.querySelector('.a').value); } });
-    var lv = document.getElementById('levels'), bt = document.getElementById('btype');
-    document.getElementById('recap').innerHTML = '<b>' + T.recap + '</b><span>' + escapeHtml(document.getElementById('name').value) + ' · ' +
-      escapeHtml(bt.options[bt.selectedIndex].text) + ' ' + escapeHtml(lv.options[lv.selectedIndex].text) + '</span><span class="muted">' + n + ' ' + T.steps_n + ' · ' + fmt(t) + ' FCFA' +
-      (document.getElementById('plot_id').value ? ' · ' + T.from_plot : '') + '</span>';
+    var n = 0, t = 0, days = 0; list.querySelectorAll('.np-row').forEach(function (r) { if (r.querySelector('.n').value.trim()) { n++; t += num(r.querySelector('.a').value); days += num(r.querySelector('.d').value); } });
+    var lv = document.getElementById('levels'), bt = document.getElementById('btype'), road = !!ROAD[bt.value];
+    var st = form.querySelector('[name=start_date]').value, sf = form.querySelector('[name=surface_floor]').value;
+    var addr = document.getElementById('address').value.trim();
+    function line(k, v, go) { return '<div class="npx-r"><span>' + k + '</span><b>' + v + '</b>' + (go ? '<button type="button" class="npx-r-go" data-go="' + go + '">' + T.r_edit + '</button>' : '') + '</div>'; }
+    var type = escapeHtml(bt.options[bt.selectedIndex].text) + (road ? '' : ' · ' + escapeHtml(lv.options[lv.selectedIndex].text)) + (sf && !road ? ' · ' + escapeHtml(sf) + ' ' + T.surface : '');
+    var d = st ? new Date(st + 'T00:00:00') : null;
+    var h = '<div class="npx-r-head"><small>' + T.recap + '</small><b>' + escapeHtml(document.getElementById('name').value) + '</b>' + (addr ? '<span>' + escapeHtml(addr) + '</span>' : '') +
+      '<span class="npx-r-big">' + fmt(t) + ' <em>FCFA</em></span></div>' +
+      line(T.r_place, (+lat.value).toFixed(5) + ', ' + (+lng.value).toFixed(5) + (document.getElementById('plot_id').value ? ' · ' + T.from_plot : ''), 1) +
+      line(T.r_type, type, 2) + line(T.r_plan, T.plan_n.replace('__N__', n), 3) +
+      (d ? line(T.r_start, d.toLocaleDateString(document.documentElement.lang || 'fr', {day: 'numeric', month: 'long', year: 'numeric'})) : '') +
+      (window.__npEnd ? line(T.r_end, escapeHtml(window.__npEnd)) : '') + line(T.r_pay, T.r_pay_v);
+    var box = document.getElementById('recap'); box.innerHTML = h;
+    box.querySelectorAll('.npx-r-go').forEach(function (b) { b.addEventListener('click', function () { show(+b.dataset.go); }); });
   }
   function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  /* --- Tuiles, segments, montants rapides, estimation --- */
+  function bindGroup(g) {
+    var sel = document.getElementById(g.dataset.for), btns = g.querySelectorAll('button');
+    function paint() {
+      var v = sel.value, hit = false;
+      btns.forEach(function (b) { var on = b.dataset.v === v; hit = hit || on; b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+      if (g.dataset.for === 'btype') {
+        var other = !hit; document.getElementById('npx-other').hidden = !other;
+        if (other) g.querySelector('[data-v="_autre"]').setAttribute('aria-checked', 'true');
+      }
+    }
+    btns.forEach(function (b) { b.addEventListener('click', function () {
+      if (b.dataset.v === '_autre') { document.getElementById('npx-other').hidden = false; btns.forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+        if (['maison', 'immeuble', 'residence'].indexOf(sel.value) >= 0) { sel.value = 'ecole'; sel.dispatchEvent(new Event('change')); } sel.focus(); return; }
+      sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); paint(); estimate();
+    }); });
+    sel.addEventListener('change', paint); paint();
+  }
+  document.querySelectorAll('[data-for]').forEach(bindGroup);
+  var M2 = {{ PLAN_STANDING_M2|tojson }}, SN = {}; document.querySelectorAll('[data-for=standing] [data-v]').forEach(function (b) { SN[b.dataset.v] = b.querySelector('b').textContent; });
+  function estimate() {
+    var box = document.getElementById('npx-est'), sf = parseFloat(String(form.querySelector('[name=surface_floor]').value).replace(',', '.')) || 0, st = document.getElementById('standing').value;
+    if (!sf || ROAD[document.getElementById('btype').value] || !M2[st]) { box.hidden = true; return; }
+    var b = Math.round(sf * M2[st] / 500000) * 500000;
+    box.innerHTML = '<span>' + escapeHtml(T.est.replace('__S__', sf).replace('__F__', String(SN[st]).toLowerCase()).replace('__B__', fmt(b))) + '</span><button type="button" class="npx-use">' + T.use + '</button>';
+    box.hidden = false;
+    box.querySelector('.npx-use').addEventListener('click', function () { var i = document.getElementById('budget'); i.value = fmt(b); i.dispatchEvent(new Event('input')); });
+  }
+  form.querySelector('[name=surface_floor]').addEventListener('input', estimate);
+  document.getElementById('standing').addEventListener('change', estimate);
+  document.querySelectorAll('.npx-quick [data-b]').forEach(function (q) { q.addEventListener('click', function () {
+    var i = document.getElementById('budget'); i.value = fmt(+q.dataset.b); i.dispatchEvent(new Event('input'));
+  }); });
+  document.getElementById('budget').addEventListener('input', function () {
+    var v = num(this.value); document.querySelectorAll('.npx-quick [data-b]').forEach(function (q) { q.classList.toggle('on', +q.dataset.b === v); });
+  });
   show(1);
 })();
 </script>

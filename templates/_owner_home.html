@@ -1,0 +1,144 @@
+{# Accueil du propriétaire (téléphone) : ce qui demande son attention, puis son chantier en grand, puis le reste.
+   Une seule information par endroit : le statut en haut, l'avancement et l'argent dans la carte du chantier. #}
+{% set qin = quality_inbox(cards) if cards else [] %}
+{% set n_decl = cards|map(attribute=1)|map(attribute='to_validate')|sum %}
+{% set first = (me.name or '').split(' ')[0] %}
+<div class="oh">
+<header class="oh-head">
+<span class="oh-date">{{ today_label }}</span>
+<h1 class="oh-hello">{{ greeting }}{% if first %}, <span>{{ first }}</span>{% endif %}</h1>
+</header>
+
+{% if cards %}
+{% set n_todo = portfolio.decisions if portfolio and portfolio.decisions is defined else n_decl + (qin|length) %}
+{% if n_todo %}
+<a class="oh-status hot" href="{{ url_for('project', project_id=portfolio.decide_at, onglet='valider') if portfolio and portfolio.decide_at else url_for('project', project_id=cards[0][0].id, onglet='valider') }}"><span class="oh-dot" aria-hidden="true"></span><span>{{ _("%(n)s décision(s) à prendre", n=n_todo) }}<span class="muted oh-st-sub">{{ _("Touchez pour les voir, de la plus urgente à la moins urgente.") }}</span></span></a>
+<div class="decide-list">
+{% for p, s, pred in cards %}{% for st in s.steps if st.status == 'declare' %}
+<a class="decide-card" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
+<span class="decide-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></span>
+<span class="decide-txt"><span class="decide-kicker">{{ _("Votre décision") }}</span><b>{{ _("%(name)s terminée", name=st.name)|nb }}</b><span class="muted">{{ p.name|nb }}</span></span>
+<span class="decide-amt">{{ compact(st.amount) }}<small>FCFA</small></span>
+</a>
+{% endfor %}{% endfor %}
+</div>
+{% if qin %}{% from "_beton_macros.html" import todo_list with context %}{{ todo_list(qin, show_project=True) }}{% endif %}
+{% else %}
+<p class="oh-status calm"><span class="oh-dot" aria-hidden="true"></span><span>{{ _("Rien à décider aujourd'hui") }}<span class="muted oh-st-sub">{{ _("Vous serez prévenu dès qu'une étape est terminée.") }}</span></span></p>
+{% endif %}
+{% endif %}
+
+{# ---------------------------------------------------------------- Le ou les chantiers #}
+{% if cards %}
+<div class="oh-sec"><h2>{{ _("Votre chantier") if cards|length == 1 else _("Vos chantiers") }}</h2>{% if cards|length > 1 %}<span class="muted">{{ cards|length }}</span>{% endif %}</div>
+<section id="chantiers" class="oh-projects{% if cards|length == 1 %} single{% endif %}" aria-label="{{ _("Vos chantiers") }}">
+{% for p, s, pred in cards %}
+{% set m = ohome.get(p.id, {}) %}{% set cov = covers.get(p.id) %}{% set tt = trusts.get(p.id) %}
+<article class="oh-card">
+<a class="oh-cover" href="{{ url_for('project', project_id=p.id) }}" aria-label="{{ _("Ouvrir le chantier") }} {{ p.name }}">
+{% if cov %}<img src="{{ url_for('proof_thumb', proof_id=cov) }}" alt="" loading="lazy">
+{% else %}<span class="oh-blueprint" aria-hidden="true"><svg viewBox="0 0 320 180" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+<g class="bp-grid" stroke-width=".6">{% for i in range(1, 16) %}<path d="M{{ i * 20 }} 0V180"/>{% endfor %}{% for i in range(1, 9) %}<path d="M0 {{ i * 20 }}H320"/>{% endfor %}</g>
+<g class="bp-house" stroke-width="1.6"><path d="M96 150V92l64-44 64 44v58"/><path d="M84 100l76-53 76 53"/><path d="M118 150v-34h26v34"/><path d="M170 110h32v22h-32z"/><path d="M186 110v22M170 121h32"/><path d="M60 150h200"/></g>
+<g class="bp-crane" stroke-width="1.2"><path d="M246 150V40"/><path d="M226 40h70"/><path d="M246 40l-20 0M246 52l14-12M246 64l14-12-14 0"/><path d="M286 40v26"/><path d="M280 66h12v8h-12z"/></g>
+</svg></span>{% endif %}
+<span class="oh-chip{% if s.to_validate and p.id in deciders %} hot{% elif pred and pred.delay > 7 and not pred.done %} warn{% endif %}">
+{% if s.to_validate and p.id in deciders %}{{ _("Étape à valider") }}{% elif s.to_validate %}{{ _("En attente de validation") }}{% elif pred and pred.delay > 7 and not pred.done %}{{ _("Retard prévu") }} {{ pred.delay }} {{ _("j") }}{% elif pred and pred.done %}{{ _("Terminé") }}{% elif not s.proofs_total %}{{ _("Démarrage") }}{% else %}{{ _("Dans les temps") }}{% endif %}</span>
+{% if tt and tt.score is not none %}<span class="oh-score" title="{{ _("Note du chantier") }}"><b>{{ tt.score }}</b><small>/100</small></span>{% endif %}
+<span class="oh-cover-txt"><b>{{ p.name }}</b>{% if p.address %}<small>{{ p.address }}</small>{% endif %}{% if cov %}<small class="oh-cov-at">{{ _("Photo vérifiée") }} · {{ ago(covers.get('at' ~ p.id)) }}</small>{% endif %}</span>
+</a>
+<div class="oh-body">
+<div class="oh-prog">
+<span class="oh-ring" style="--p:{{ s.verified_pct }}" role="img" aria-label="{{ _("Avancement validé") }} {{ s.verified_pct }} %"><b>{{ s.verified_pct }}<small>%</small></b></span>
+<span class="oh-prog-txt"><b>{{ _("Avancement validé") }}</b><span class="muted">{{ _("%(d)s étape(s) validée(s) sur %(n)s", d=m.done, n=m.n) if m.done else _("%(n)s étape(s) prévue(s)", n=m.n) }}</span>{% if m.end_label %}<span class="oh-end">{{ _("Fin prévue") }} <b>{{ m.end_label }}</b></span>{% endif %}</span>
+</div>
+{% if m.next %}
+<a class="oh-next" href="{{ url_for('step_page', project_id=p.id, step_id=m.next.id) }}">
+<span class="oh-next-n" aria-hidden="true">{{ m.idx }}</span>
+<span class="oh-next-t"><small>{{ _("Étape en cours") if m.next.status in ('en_cours', 'declare') else _("Prochaine étape") }} · {{ m.idx }}/{{ m.n }}</small><b>{{ m.next.name }}</b></span>
+<span class="oh-next-a">{{ compact(m.next.amount) }}<small>FCFA</small></span>
+</a>
+{% endif %}
+<div class="oh-money">
+<div class="oh-money-row"><span>{{ _("Versé") }}</span><b>{{ compact(s.paid) }}<small> / {{ compact(s.total) }} FCFA</small></b></div>
+<span class="oh-bar" aria-hidden="true"><span style="width:{{ m.paid_pct }}%"></span></span>
+<span class="muted oh-money-sub">{{ _("Chaque franc versé correspond à une étape prouvée sur photos.") }}</span>
+</div>
+{% if m.no_chef %}
+<div class="oh-invite">
+<span class="oh-invite-t"><b>{{ _("Invitez votre chef de chantier") }}</b><span class="muted">{{ _("Il rejoint le chantier avec ce code, puis envoie ses photos du terrain.") }}</span></span>
+<span class="oh-code" aria-label="{{ _("Code d'invitation") }}">{{ p.invite_code }}</span>
+<a class="btn oh-wa" href="{{ m.invite }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>{{ _("Envoyer par WhatsApp") }}</a>
+</div>
+{% elif s.to_validate and p.id in deciders %}
+<a class="btn oh-cta" href="{{ url_for('project', project_id=p.id, onglet='valider') }}">{{ _("Voir l'étape à valider") }}</a>
+{% else %}
+<a class="btn ghost oh-cta" href="{{ url_for('project', project_id=p.id) }}">{{ _("Ouvrir le chantier") }}<span aria-hidden="true">→</span></a>
+{% endif %}
+</div>
+</article>
+{% endfor %}
+</section>
+{% if cards|length > 1 %}<div class="oh-dots" aria-hidden="true">{% for c in cards %}<span{% if loop.first %} class="on"{% endif %}></span>{% endfor %}</div>{% endif %}
+{% else %}
+<div class="oh-sec"><h2>{{ _("Vos chantiers") }}</h2></div>
+{# Aucun chantier : une seule carte, claire, qui donne envie de commencer #}
+<a class="oh-empty" href="{{ url_for('new_project') }}">
+<span class="oh-blueprint" aria-hidden="true"><svg viewBox="0 0 320 180" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="bp-grid" stroke-width=".6">{% for i in range(1, 16) %}<path d="M{{ i * 20 }} 0V180"/>{% endfor %}{% for i in range(1, 9) %}<path d="M0 {{ i * 20 }}H320"/>{% endfor %}</g><g class="bp-house" stroke-width="1.6"><path d="M96 150V92l64-44 64 44v58"/><path d="M84 100l76-53 76 53"/><path d="M118 150v-34h26v34"/><path d="M170 110h32v22h-32z"/><path d="M60 150h200"/></g></svg></span>
+<span class="oh-empty-t"><small>{{ _("Premier chantier") }}</small><b>{{ _("Suivez votre construction comme si vous y étiez") }}</b><span>{{ _("Terrain, plan des étapes, budget : 3 minutes. Vous ne payez chaque étape qu'une fois prouvée sur photos.") }}</span></span>
+<span class="btn oh-cta">{{ _("Créer mon chantier") }}<span aria-hidden="true">→</span></span>
+</a>
+{% endif %}
+
+{# ---------------------------------------------------------------- Bien démarrer, en une ligne #}
+{% if onboarding %}
+{% set todo = onboarding['items']|rejectattr(1)|list %}
+{% set nxt = (todo|rejectattr(0, 'equalto', _("Inviter votre chef de chantier"))|rejectattr(0, 'equalto', _("Créer votre premier chantier"))|list or todo)|first %}
+{% if nxt %}
+<section class="oh-start" aria-labelledby="oh-start-h">
+<div class="oh-start-top"><span class="oh-ring sm" style="--p:{{ (onboarding.done * 100 / onboarding.total)|round|int }}"><b>{{ onboarding.done }}<small>/{{ onboarding.total }}</small></b></span>
+<span><small id="oh-start-h">{{ _("Bien démarrer") }}</small><b>{% if nxt[3] %}<a href="{{ nxt[3] }}">{{ nxt[0] }}</a>{% else %}{{ nxt[0] }}{% endif %}</b><span class="muted">{{ nxt[2] }}</span></span></div>
+<details class="oh-start-all"><summary>{{ _("Voir toute la liste") }} · <span class="oh-start-n">{{ onboarding.done }} / {{ onboarding.total }}</span></summary>
+<ol class="checklist">{% for title, done, help, url, cta in onboarding['items'] %}<li class="{{ 'done' if done else '' }}"><span aria-hidden="true">{{ '✓' if done else loop.index }}</span>{% if url and not done %}<a href="{{ url }}"{% if cta %} target="_blank" rel="noopener"{% endif %}>{{ title }}</a>{% else %}{{ title }}{% endif %}</li>{% endfor %}</ol>
+<form method="post" action="{{ url_for('hide_onboarding') }}">{{ csrf() }}<button class="linkish">{{ _("Masquer cette liste") }}</button></form>
+</details>
+</section>
+{% endif %}
+{% endif %}
+
+{# ---------------------------------------------------------------- Raccourcis #}
+<nav class="oh-quick" aria-label="{{ _("Raccourcis") }}">
+<a href="{{ url_for('new_project') }}"><span class="oh-q-ic gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>{{ _("Nouveau chantier") }}</b><small>{{ _("3 minutes") }}</small></a>
+<a href="{{ url_for('plots_page') }}"><span class="oh-q-ic" aria-hidden="true">{{ icon('land') }}</span><b>{{ _("Vérifier un terrain") }}</b><small>{{ _("Avant de payer") }}</small></a>
+<a href="{{ url_for('calculator_public') }}"><span class="oh-q-ic" aria-hidden="true">{{ icon('bill') }}</span><b>{{ _("Estimer un budget") }}</b><small>{{ _("Par m² et par étape") }}</small></a>
+<a href="{{ url_for('contractors') }}"><span class="oh-q-ic" aria-hidden="true">{{ icon('people') }}</span><b>{{ _("Trouver un pro") }}</b><small>{{ _("Entrepreneurs vérifiés") }}</small></a>
+</nav>
+
+{# ---------------------------------------------------------------- Plusieurs chantiers : l'argent de l'ensemble #}
+{% if portfolio and portfolio.n > 1 %}
+<section class="oh-wealth" aria-label="{{ _("Résumé de vos chantiers") }}">
+<small>{{ _("Argent suivi sur vos %(n)s chantiers", n=portfolio.n) }}</small>
+<b>{{ compact(portfolio.paid) }} <span>/ {{ compact(portfolio.total) }} FCFA</span></b>
+<span class="oh-bar" aria-hidden="true"><span style="width:{{ (100 * portfolio.paid / portfolio.total)|round(1) if portfolio.total else 0 }}%"></span></span>
+{% if portfolio.months and portfolio.months|sum(attribute='amount') %}
+<figure class="months" aria-label="{{ _("Versements des 6 derniers mois") }}">
+<div class="months-bars">{% for mm in portfolio.months %}<span class="mb{% if mm.current %} now{% endif %}" style="height:{{ [mm.pct, 6]|max }}%" title="{{ mm.label }} : {{ fcfa(mm.amount) }} FCFA"></span>{% endfor %}</div>
+<figcaption class="months-labels">{% for mm in portfolio.months %}<span{% if mm.current %} class="now"{% endif %}>{{ mm.label }}</span>{% endfor %}</figcaption>
+</figure>
+{% endif %}
+</section>
+{% endif %}
+
+{% if activity %}
+<div class="oh-sec"><h2>{{ _("Dernières nouvelles") }}</h2><a class="muted" href="{{ url_for('notifications') }}">{{ _("Tout voir") }}</a></div>
+<section class="oh-feed">
+{% for a in activity[:5] %}
+<a class="oh-feed-it" href="{{ a.link or (url_for('project', project_id=a.project_id) if a.project_id else url_for('notifications')) }}">
+<span class="oh-feed-dot{% if not a.is_read %} new{% endif %}" aria-hidden="true"></span>
+<span class="oh-feed-t"><b>{{ a.title|tr }}</b><span class="muted">{{ (a.body|tr)|truncate(90) }}</span></span>
+<span class="oh-feed-w muted">{{ ago(a.created_at) }}</span>
+</a>
+{% endfor %}
+</section>
+{% endif %}
+</div>

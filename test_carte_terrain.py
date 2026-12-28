@@ -108,7 +108,7 @@ check("Vous achetez un terrain" not in h, "ni l'encart « Vous achetez un terrai
 h = prom.get("/").get_data(as_text=True)
 check('class="join-mini"' in h and "Nouveau chantier de l" in h, "promoteur : code d'invitation rangé, bouton « Nouveau chantier de l'entreprise »")
 h = own.get("/").get_data(as_text=True)
-check("Étape à valider" in h and "Vous achetez un terrain" in h, "la propriétaire voit toujours « Étape à valider » et l'encart terrain")
+check("Étape à valider" in h and "Vérifier un terrain" in h, "la propriétaire voit toujours « Étape à valider » et le raccourci terrain")
 
 print("Finitions vues en parcours réel")
 h = own.get("/").get_data(as_text=True)
@@ -147,7 +147,7 @@ check('data-tour' not in own.get("/").get_data(as_text=True), "« Passer » : el
 s.execute("UPDATE users SET tour_done = 0 WHERE email = 'koffi@demo.fondarox.ci'"); s.commit()
 check("Une photo, c&#39;est une preuve" in chef.get("/").get_data(as_text=True), "le chef a sa propre visite")
 h = own.get("/").get_data(as_text=True)
-check(h.index("decide-list") < h.index('id="chantiers"') < h.index('class="band"'),
+check(h.index("decide-list") < h.index('id="chantiers"') < h.index('class="oh-wealth"'),
       "accueil propriétaire : décisions d'abord, chantiers ensuite, l'argent après")
 check("Note des chantiers" in h and "Confiance moyenne" not in h, "mots simples en affichage Standard")
 st = s.execute("SELECT id FROM steps WHERE project_id = ? AND status = 'declare'", (vid,)).fetchone()

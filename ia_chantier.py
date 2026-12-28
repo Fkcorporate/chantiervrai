@@ -314,5 +314,5 @@ def init(module):
     lr = M.login_required
     app.add_url_rule("/chantiers/plan-propose", "plan_propose", M.role_required("proprio")(plan_propose), methods=["POST"])
     app.add_url_rule("/chantiers/plan-devis", "plan_quote", M.role_required("proprio")(plan_quote), methods=["POST"])
-    app.jinja_env.globals.update(PLAN_OPTIONS={k: v[0] for k, v in OPTIONS.items()}, PLAN_STANDING={k: v[0] for k, v in STANDING.items()},
+    app.jinja_env.globals.update(PLAN_OPTIONS={k: v[0] for k, v in OPTIONS.items()}, PLAN_STANDING={k: v[0] for k, v in STANDING.items()}, PLAN_STANDING_M2={k: v[1] for k, v in STANDING.items()},
                                  plan_ai_on=ai_enabled)

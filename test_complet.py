@@ -296,7 +296,7 @@ print("documents ok, portail citoyen et marchés publics retirés")
 
 # --- 14. Carte ---
 h = own.get("/carte").get_data(as_text=True); assert "Villa R+1" in h and "L.map" in h
-h = own.get("/").get_data(as_text=True); assert "Argent suivi sur votre chantier" in h and "sur un budget de" in h
+h = own.get("/").get_data(as_text=True); assert "Avancement validé" in h and "Versé" in h and "FCFA" in h
 print("carte ok")
 
 # --- 15. Application installable et pages diverses ---

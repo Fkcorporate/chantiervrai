@@ -768,3 +768,73 @@ body.theme-nuit .qc-choice label{background:#101B16;color:#ECE8DD;border-color:r
 body.theme-nuit .qc-choice label.ok:has(input:checked){background:#11271C;color:#74DBA8}
 body.theme-nuit .qc-choice label.ko:has(input:checked){background:#2A1912;color:#F3A188}
 body.theme-nuit .pgc-note{color:#93A69D}
+body.theme-nuit .oh-date{color:#E3C48E}
+body.theme-nuit .oh-hello{color:#74DBA8}
+body.theme-nuit .oh-hello span{color:#74DBA8}
+body.theme-nuit .oh-status{background:#101B16;color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .oh-status.hot{background:#101B16;color:#E3C48E;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .oh-card{background:#101B16;color:#ECE8DD}
+body.theme-nuit .oh-chip{background:#101B16;color:#74DBA8}
+body.theme-nuit .oh-score{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .oh-ring::before{background:#101B16;color:#ECE8DD}
+body.theme-nuit .oh-ring b{color:#74DBA8}
+body.theme-nuit .oh-ring b small{color:#93A69D}
+body.theme-nuit .oh-end small{color:#93A69D}
+body.theme-nuit .oh-next{background:#101B16;color:#74DBA8}
+body.theme-nuit .oh-next:hover{background:#101B16;color:#ECE8DD}
+body.theme-nuit .oh-next-n{background:#101B16;color:#E3C48E}
+body.theme-nuit .oh-next-t small{color:#93A69D}
+body.theme-nuit .oh-next-a small{color:#93A69D}
+body.theme-nuit .oh-money-row span{color:#93A69D}
+body.theme-nuit .oh-money-row b small{color:#93A69D}
+body.theme-nuit .oh-bar{background:#101B16;color:#ECE8DD}
+body.theme-nuit .oh-wa:hover:not(:disabled){background:#11271C;color:#ECE8DD}
+body.theme-nuit .oh-dots span{background:#101B16;color:#ECE8DD}
+body.theme-nuit .oh-start{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .oh-start-top small{color:#E3C48E}
+body.theme-nuit .oh-start-all summary{color:#74DBA8}
+body.theme-nuit .oh-start-all li>span{color:#93A69D;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .oh-start-all li.done{color:#93A69D}
+body.theme-nuit .oh-quick a{background:#101B16;color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .oh-q-ic{background:#101B16;color:#74DBA8}
+body.theme-nuit .oh-quick small{color:#93A69D}
+body.theme-nuit .oh-feed{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .oh-feed-it{color:#74DBA8}
+body.theme-nuit .oh-feed-it+.oh-feed-it{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .oh-feed-dot{background:#101B16;color:#ECE8DD}
+body.theme-nuit .oh-end{color:#93A69D}
+body.theme-nuit .oh-end b{color:#74DBA8}
+body.theme-nuit .npx-close{background:#101B16;color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-kicker{color:#93A69D}
+body.theme-nuit .npx-kicker b{color:#74DBA8}
+body.theme-nuit .npx-q h1{color:#74DBA8}
+body.theme-nuit .npx-q p{color:#93A69D}
+body.theme-nuit .npx-lab{color:#ECE8DD}
+body.theme-nuit .npx-here{background:#101B16;color:#74DBA8}
+body.theme-nuit .npx-where{color:#93A69D}
+body.theme-nuit .npx-mapcard.placed .npx-where{color:#74DBA8}
+body.theme-nuit .npx-tiles button{background:#101B16;color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-tiles button small{color:#93A69D}
+body.theme-nuit .npx-ti{background:#101B16;color:#E3C48E}
+body.theme-nuit .npx-tiles button[aria-checked=true]{background:#101B16;color:#ECE8DD}
+body.theme-nuit .npx-seg{background:#101B16;color:#ECE8DD}
+body.theme-nuit .npx-seg button{color:#93A69D}
+body.theme-nuit .npx-seg button[aria-checked=true]{background:#101B16;color:#74DBA8}
+body.theme-nuit .npx-budget{background:#101B16;color:#ECE8DD}
+body.theme-nuit .npx-quick button{background:#101B16;color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-est{background:#101B16;color:#E3C48E}
+body.theme-nuit .npx-use{color:#74DBA8}
+body.theme-nuit .npx-chip span{background:#101B16;color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-chip span::before{color:#E3C48E}
+body.theme-nuit .npx-chip input:checked+span{background:#11271C;color:#74DBA8}
+body.theme-nuit .npx-chip input:checked+span::before{color:#74DBA8}
+body.theme-nuit .np-sum{color:#74DBA8}
+body.theme-nuit .np-sum-t{color:#93A69D}
+body.theme-nuit .np-sum-d{color:#93A69D}
+body.theme-nuit .np-sum:hover{background:#101B16;color:#ECE8DD}
+body.theme-nuit .npx-add{color:#74DBA8;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-recap{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-r{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-r span{color:#93A69D}
+body.theme-nuit .npx-r-go{color:#74DBA8}
+body.theme-nuit .oh-status.hot .oh-st-sub{color:#E3C48E}

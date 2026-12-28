@@ -528,3 +528,14 @@ document.addEventListener('submit', function (e) {
   var f = e.target;
   if (f && f.getAttribute && /\/deconnexion$/.test(f.getAttribute('action') || '') && window.caches) { try { caches.delete('fondarox-pages'); } catch (x) {} }
 }, true);
+
+/* Accueil propriétaire : le point actif suit la carte de chantier visible */
+(function () {
+  var row = document.querySelector('.oh-projects:not(.single)'); if (!row) return;
+  var dots = document.querySelectorAll('.oh-dots span'); if (!dots.length) return;
+  row.addEventListener('scroll', function () {
+    var w = row.firstElementChild ? row.firstElementChild.getBoundingClientRect().width + 12 : 1;
+    var i = Math.min(dots.length - 1, Math.round(row.scrollLeft / w));
+    dots.forEach(function (d, k) { d.classList.toggle('on', k === i); });
+  }, { passive: true });
+})();

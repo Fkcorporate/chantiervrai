@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block bodyclass %}{% if portfolio %}home-dark-ok{% endif %}{% if portfolio and THEME != 'blanc' %} top-dark night{% endif %}{% endblock %}
+{% block bodyclass %}{% if me and me.role == 'proprio' and not pro %}oh-page{% else %}{% if portfolio %}home-dark-ok{% endif %}{% if portfolio and THEME != 'blanc' %} top-dark night{% endif %}{% endif %}{% endblock %}
 {% from "_macros.html" import risk_pill, csrf, icon with context %}
 {% block content %}
 {% if me.role == 'inspecteur' %}
@@ -33,6 +33,7 @@
 {% else %}
 {% if desk %}{% include "_desk_home.html" %}<div class="mb-only">{% elif desk_fld %}{% include "_desk_field.html" %}<div class="mb-only">{% endif %}
 {% if pro %}{% include "_pro_home.html" %}{% endif %}
+{% if me.role == 'proprio' and not pro %}{% include "_owner_home.html" %}{% else %}
 {% if me.role == 'proprio' %}
 <div class="greet greet-n">
 <a class="greet-av" href="{{ url_for('account') }}" aria-label="{{ _("Mon compte") }}">{{ (me.name or '?')[:1]|upper }}{{ ((me.name or '').split(' ')[1] if (me.name or '').split(' ')|length > 1 else '')[:1]|upper }}</a>
@@ -185,6 +186,7 @@
 {% if join_small %}</details>{% endif %}
 {% if not me.phone %}<div class="card alert"><b>{{ _("Ajoutez votre numéro Mobile Money") }}</b><span class="muted">{{ _("Il sert à recevoir les paiements automatiques.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>{% endif %}
 {% endif %}
+{% endif %}{# fin accueil hors propriétaire #}
 {% if desk or desk_fld %}</div>{% endif %}
 {% endif %}
 {% endblock %}

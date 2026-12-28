@@ -92,21 +92,22 @@ def scenario(srv):
             page.click("[data-tour-next]"); clicks += 1
         page.wait_for_selector("#tour[open]", state="hidden", timeout=5000)
         page.screenshot(path=os.path.join(OUT, "01_bien_demarrer.png"), full_page=True)
-        page.click("text=Créer votre premier chantier"); clicks += 1
+        page.click(".oh-empty"); clicks += 1          # la grande carte « Créer mon chantier » de l'accueil
         page.wait_for_load_state()
         # Assistant en 4 étapes : lieu, budget, étapes, paiement
         page.fill("input[name=name]", "Villa familiale Bingerville")
         page.fill("input[name=address]", "Bingerville, quartier Akandjé")
         page.fill("#paste", f"{SITE[0]}, {SITE[1]}"); page.click("#paste-go"); clicks += 1     # coordonnées collées
         page.click("section[data-step='1'] button[data-next='2']"); clicks += 1
-        page.fill("#budget", "18000000"); page.click("#split"); clicks += 1     # répartit et passe aux étapes
+        page.fill("#budget", "18000000"); page.click("section[data-step='2'] button[data-next='3']"); clicks += 1     # « Voir mon plan » : répartit et passe aux étapes
+        page.wait_for_selector("#steps .np-row .np-sum")
         page.click("section[data-step='3'] button[data-next='4']"); clicks += 1
         box = page.locator("input[name=require_inspection]")
         if not box.is_checked():
             page.click(".np-more summary"); clicks += 1      # réglages conseillés repliés : on les ouvre pour cocher l'inspection
             page.click("label.check:has(input[name=require_inspection])"); clicks += 1
         page.screenshot(path=os.path.join(OUT, "02_creation.png"), full_page=True)
-        page.click("text=Créer le chantier"); clicks += 1
+        page.click("text=Créer mon chantier >> visible=true"); clicks += 1
         page.wait_for_load_state()
         onboarding_s = round(time.time() - t0, 1)
         pid = int(re.search(r"/chantiers/(\d+)", page.url).group(1))

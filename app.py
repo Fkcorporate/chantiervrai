@@ -3272,11 +3272,12 @@ def home():
     greeting, today_label = greeting_today()
     pro = pro_home(db, user) if user["role"] in ("inspecteur", "fournisseur") or is_pilot(user) else None
     desk = desk_home(db, user, cards, trusts, covers, portfolio) if user["role"] == "proprio" else None
+    ohome = owner_home(db, user, cards) if user["role"] == "proprio" else {}
     desk_sup = desk_supplier(db, user) if user["role"] == "fournisseur" else None
     desk_fld = desk_field(db, user) if user["role"] == "inspecteur" or is_pilot(user) else None
     return render_template("home.html", pro=pro, desk=desk, desk_sup=desk_sup, desk_fld=desk_fld, cards=cards, inspections=inspections, portfolio=portfolio, greeting=greeting, today_label=today_label, orders=orders,
                            trusts=trusts, deciders=deciders, controlled=controlled, pending_checks=pending_checks, covers=covers, activity=activity,
-                           onboarding=onboarding(db, user, [c[0] for c in cards]))
+                           onboarding=onboarding(db, user, [c[0] for c in cards]), ohome=ohome)
 
 
 def whatsapp_invite(p):
@@ -3286,6 +3287,38 @@ def whatsapp_invite(p):
              "et entrez le code %(code)s pour le rejoindre : %(url)s", name=p["name"], code=p["invite_code"],
              url=public_url("/") or request.host_url)
     return "https://wa.me/?text=" + quote(text)
+
+
+def month_year(d):
+    """« décembre 2027 » dans la langue de l'utilisateur."""
+    if not d:
+        return None
+    lang = I18N.current_lang()
+    lang = lang if lang in _MONTHS_LONG else "fr"
+    return f"{_MONTHS_LONG[lang][d.month - 1]} {d.year}"
+
+
+def owner_home(db, user, cards):
+    """Accueil du propriétaire : pour chaque chantier, ce qu'il faut savoir d'un coup d'œil."""
+    out = {}
+    for p, s, pred in cards:
+        steps = s["steps"]
+        nxt = s["current"] or next((x for x in steps if x["status"] == "attente"), None)
+        done = sum(1 for x in steps if x["status"] in VALIDATED)
+        idx = next((i for i, x in enumerate(steps, 1) if nxt and x["id"] == nxt["id"]), None)
+        end = pred["predicted_end"] if pred else None
+        if not end and p["start_date"]:
+            try:
+                end = (datetime.fromisoformat(p["start_date"]) + timedelta(days=sum(x["planned_days"] or 0 for x in steps))).date()
+            except ValueError:
+                end = None
+        out[p["id"]] = {
+            "next": nxt, "idx": idx, "n": len(steps), "done": done,
+            "no_chef": not p["chef_id"] and p["owner_id"] == user["id"],
+            "invite": whatsapp_invite(p) if not p["chef_id"] and p["owner_id"] == user["id"] else None,
+            "end": end, "end_label": month_year(end), "paid_pct": round(100 * s["paid"] / s["total"]) if s["total"] else 0,
+        }
+    return out
 
 
 def onboarding(db, user, projects):
