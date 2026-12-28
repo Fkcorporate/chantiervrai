@@ -11368,7 +11368,7 @@ def help_page(slug=None):
     me = current_user()
     staff = bool(staff_role(me))
     if slug is None:
-        slug = GUIDE.for_role(me["role"] if me else None)
+        slug = "acquereur" if me and PROMOTION.buyer_only(me) else GUIDE.for_role(me["role"] if me else None)
     gd = GUIDE.guide(slug, g.lang, staff=staff)
     if gd is None:
         abort(404)
@@ -12071,7 +12071,7 @@ def commission_pct():
 def qte_filter(x):
     """Quantite lisible : 120 au lieu de 120.0, 2,5 en francais."""
     if x is None:
-        return "–"
+        return "—"
     t = f"{float(x):g}"
     return t.replace(".", ",") if I18N.current_lang() == "fr" else t
 
@@ -12913,6 +12913,8 @@ def demo_cli(force):
                        "paid_on, status, created_at, answered_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                        (pid, "inspection", db.execute("SELECT id FROM inspections WHERE project_id = ?", (pid,)).fetchone()[0],
                         own, insp, 45000, "mobile_money", "WAVE-TX-51102", ago(24)[:10], "confirme", ago(24), ago(23)))
+        # la création du chantier a déjà été notée à l'instant : on la retire, la démo la date de 72 jours plus bas
+        db.execute("DELETE FROM activity WHERE project_id = ? AND text = ?", (pid, I18N.store(L("Chantier créé"))))
         for days, text in ((72, L("Chantier créé")), (70, L("%(amount)s FCFA déposés sur le séquestre%(sim)s",
                            amount="9 000 000", sim="") if demo_escrow else L("Mode de paiement : ") + PAY_MODE_LOG["suivi"]), (44, L("Étape « %(name)s » déclarée terminée", name=st[0]["name"])),
                            (43, L("Étape « %(name)s » validée et payée", name=st[0]["name"])),

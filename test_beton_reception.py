@@ -85,7 +85,7 @@ def last_pour():
 
 
 print("Garanties du contrat")
-end = (datetime.now() - timedelta(days=10)).date().isoformat()
+end = (datetime.now(timezone.utc) - timedelta(days=10)).date().isoformat()   # même horloge que qualite.penalty_state (UTC)
 h = html(post(own, GAR, dict(action="regler", retention_pct="5", penalty_permille="1", penalty_cap_pct="10", contract_end=end), hub))
 check("Garanties enregistrées" in h, "le propriétaire règle retenue 5 %, pénalité 1 ‰ par jour, plafond 10 %")
 check("Retenue de 0 à 10" in html(post(own, GAR, dict(action="regler", retention_pct="30", penalty_permille="1",

@@ -55,7 +55,7 @@ lot = {r["trade"]: r for r in s.execute("SELECT * FROM lots WHERE project_id = ?
 print("Corps d'état et tableau de pilotage")
 check(set(lot) >= {"vrd", "gros_oeuvre", "electricite", "plomberie", "revetements", "menuiserie"}, "les six corps d'état de la démo")
 code, h = page(promo, P + "/pilotage")
-check(code == 200 and "Avancement du chantier" in h and "Réel validé" in h and "Prévu à ce jour" in h and "Écart" in h, "réel, prévu, écart")
+check(code == 200 and "Avancement du chantier" in h and "Réalisé" in h and "Prévu à ce jour" in h and "Écart" in h, "réel, prévu, écart")
 check('class="pg-chart"' in h and "pg-planned" in h and "pg-real" in h and "pg-est" in h, "courbe en S : prévu, réel, estimation photo")
 for t in ("VRD", "Gros œuvre", "Électricité", "Plomberie", "Revêtements", "Menuiserie"):
     assert t in h, t

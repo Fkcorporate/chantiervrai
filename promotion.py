@@ -157,6 +157,17 @@ def buyer_only(user):
     return not M.user_projects(user)
 
 
+def buyer_only_cached(user):
+    from flask import g as _g
+    if not user:
+        return False
+    k = ("buyer_only", user["id"])
+    c = _g.setdefault("_buyer_only", {})
+    if k not in c:
+        c[k] = buyer_only(user)
+    return c[k]
+
+
 # --------------------------------------------------------------------------
 # Échéancier type et appels de fonds
 # --------------------------------------------------------------------------
@@ -678,6 +689,7 @@ def init(module):
     app.add_url_rule("/mon-logement/<int:unit_id>/photo/<int:proof_id>", "buyer_photo", lr(buyer_photo))
     app.add_url_rule("/entreprise/promotion", "promo_toggle", lr(org_toggle), methods=["POST"])
     app.jinja_env.globals.update(promo_org=org_ctx, promo_enabled=enabled)
+    app.jinja_env.globals["buyer_only"] = buyer_only_cached
 
     # appel de fonds automatique quand une étape est validée sur preuves
     base_emit = M.emit_event

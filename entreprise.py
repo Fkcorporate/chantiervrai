@@ -975,7 +975,7 @@ def _project_card(p):
         workers = (j["workers"] or 0) if j else 0
     open_safety = d.execute("SELECT COUNT(*) FROM safety_events WHERE project_id = ? AND status = 'ouvert' "
                             "AND kind IN ('accident','presque','danger','epi')", (pid,)).fetchone()[0]
-    return {"p": p, "budget": budget, "paid": paid, "pct": round(100 * done / n) if n else 0, "steps": n,
+    return {"p": p, "budget": budget, "paid": paid, "pct": M.project_stats(pid, d)["verified_pct"], "steps": n,
             "to_validate": to_validate, "last_proof": last, "workers_today": workers, "open_safety": open_safety,
             "days_safe": days_without_accident(pid),
             "had_accident": bool(d.execute("SELECT 1 FROM safety_events WHERE project_id = ? AND kind = 'accident'", (pid,)).fetchone())}
