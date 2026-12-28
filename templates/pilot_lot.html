@@ -8,7 +8,7 @@
 <h1>{{ lot.name }}</h1>
 <p class="pg-sub">{{ f.payee or _("Entreprise à désigner") }}{% if lot.start_date and lot.end_date %} · {{ _("du %(a)s au %(b)s", a=lot.start_date[8:10] ~ '/' ~ lot.start_date[5:7], b=lot.end_date[8:10] ~ '/' ~ lot.end_date[5:7] ~ '/' ~ lot.end_date[:4]) }}{% endif %}</p>
 <div class="pg-big">
-<div class="pg-m main"><span>{{ _("Réel validé") }}</span><b>{{ f.real|round|int }}<small>%</small></b><em>{{ compact(f.done) }} FCFA</em></div>
+<div class="pg-m main"><span>{{ _("Réalisé") }}</span><b>{{ f.real|round|int }}<small>%</small></b><em>{{ compact(f.done) }} FCFA</em></div>
 <div class="pg-m"><span>{{ _("Prévu à ce jour") }}</span><b>{% if f.planned is not none %}{{ f.planned|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{{ _("courbe en S") }}</em></div>
 <div class="pg-m gap {{ f.tone }}"><span>{{ _("Écart") }}</span><b>{% if f.gap is not none %}{{ '+' if f.gap > 0 }}{{ f.gap|round|int }}<small>{{ _("pts") }}</small>{% else %}–{% endif %}</b><em>{{ _("en retard") if f.tone == 'late' else (_("à surveiller") if f.tone == 'watch' else _("dans les temps")) }}</em></div>
 <div class="pg-m est"><span>{{ _("Estimation photo") }}</span><b>{% if f.estimate %}{{ f.estimate.pct|round|int }}<small>%</small>{% else %}–{% endif %}</b><em>{% if f.estimate %}{{ f.estimate.day[8:10] }}/{{ f.estimate.day[5:7] }} · {{ _("IA") if f.estimate.source == 'ia' else _("chef") }}{% else %}{{ _("pas encore") }}{% endif %}</em></div>

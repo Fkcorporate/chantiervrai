@@ -16,7 +16,7 @@
 </div>
 
 <section class="card sf-chart" aria-label="{{ _("Effectifs des 14 derniers jours") }}">
-<div class="row"><b>{{ _("Effectifs des 14 derniers jours") }}</b><span class="muted small">{{ _("≈ %(h)s heures travaillées", h=fcfa(stats.hours)) }}</span></div>
+<div class="row"><b>{{ _("Effectifs des 14 derniers jours") }}</b>{% if stats.hours %}<span class="muted small">{{ _("≈ %(h)s heures travaillées", h=fcfa(stats.hours)) }}</span>{% endif %}</div>
 <div class="sf-bars">
 {% for s in series %}<div class="sf-col{% if loop.last %} today{% endif %}" title="{{ d(s.day) }} : {{ s.n }}"><span class="sf-n">{{ s.n if s.n else '' }}</span><i style="height:{{ (100 * s.n / peak)|round|int if s.n else 2 }}%"{% if s.from_journal %} class="from-j"{% endif %}></i><small>{{ s.day[8:10] }}</small></div>{% endfor %}
 </div>

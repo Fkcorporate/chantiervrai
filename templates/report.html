@@ -10,8 +10,8 @@
 <div class="grid2">
 <div class="card"><span class="muted">{{ _("Preuves vérifiées") }}</span><span class="big">{{ c.proofs_ok }}</span><span class="muted">{{ c.proofs_bad }} {{ pl(c.proofs_bad, "refusée(s)") }}</span></div>
 <div class="card"><span class="muted">{{ _("Avancement vérifié") }}</span><span class="big">{{ c.verified_pct }} %</span><span class="muted">{{ _("déclaré") }} {{ c.declared_pct }} %</span></div>
-<div class="card"><span class="muted">{{ _("Versé cette semaine") }}</span><span class="big">{{ fcfa(c.released) }}</span><span class="muted">FCFA</span></div>
-<div class="card"><span class="muted">{{ _('Bloqué sur le séquestre') if c.sequestre else _('Reste à payer') }}</span><span class="big">{{ fcfa(c.locked) }}</span><span class="muted">FCFA</span></div>
+<div class="card"><span class="muted">{{ _("Versé cette semaine") }}</span><span class="big">{{ fcfa(c.released) }} <small class="unit">FCFA</small></span></div>
+<div class="card"><span class="muted">{{ _('Bloqué sur le séquestre') if c.sequestre else _('Reste à payer sur le contrat') }}</span><span class="big">{{ fcfa(c.locked) }} <small class="unit">FCFA</small></span></div>
 </div>
 {% if c.current %}<div class="card"><span class="muted">{{ _("Étape en cours") }}</span><b>{{ c.current }}</b></div>{% endif %}
 {% if c.prediction %}

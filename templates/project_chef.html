@@ -147,7 +147,7 @@
 </details>
 {% endif %}
 {% endblock %}
-{% block tabs %}{{ tabs(p, [('accueil',_('Chantier'),'home'),('preuves',_('Mes preuves'),'cam'),('factures',_('Matériaux'),'bill')], tab) }}{% endblock %}
+{% block tabs %}{% set _chat = url_for('chat_page', project_id=p.id) %}{{ tabs(p, [('accueil',_('Chantier'),'home'),('preuves',_('Preuves'),'cam'),(_chat,_('Messages'),'chat'),('factures',_('Matériaux'),'bill')], tab, {_chat: chat_unread(p.id)}) }}{% endblock %}
 {% block scripts %}
 <script src="{{ asset('chef.js') }}"></script>
 {% endblock %}

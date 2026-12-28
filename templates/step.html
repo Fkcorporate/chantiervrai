@@ -95,7 +95,7 @@
 <form method="post" action="{{ url_for('step_checks_action', project_id=p.id, step_id=st.id) }}" enctype="multipart/form-data" class="stack">{{ csrf() }}
 <input type="hidden" name="action" value="result"><input type="hidden" name="check_id" value="{{ c.id }}">
 {% if c.kind == 'essai' %}<label>{{ _("Résultat") }} ({{ c.unit }})<input name="value" inputmode="decimal" required></label>
-{% else %}<div class="grid2"><label><input type="radio" name="status" value="conforme" required> {{ _("Conforme") }}</label><label><input type="radio" name="status" value="non_conforme"> {{ _("Non conforme") }}</label></div>{% endif %}
+{% else %}<div class="qc-choice" role="radiogroup" aria-label="{{ _("Résultat du contrôle") }}"><label class="ok"><input type="radio" name="status" value="conforme" required><i></i>{{ _("Conforme") }}</label><label class="ko"><input type="radio" name="status" value="non_conforme"><i></i>{{ _("Non conforme") }}</label></div>{% endif %}
 <label>{{ _("Observations") }}<textarea name="note" maxlength="500"></textarea></label>
 <label>{{ _("Rapport, PV d'essai ou photo (facultatif)") }}<input type="file" name="file"></label>
 <button class="btn">{{ _("Enregistrer le contrôle") }}</button>

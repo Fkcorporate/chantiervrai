@@ -10,7 +10,7 @@
 <b>{{ _("Ajouter un produit") }}</b>
 <label>{{ _("Produit") }}<input name="name" required maxlength="120" placeholder="{{ _("Ciment CPJ 42,5 sac de 50 kg") }}"></label>
 <div class="grid2">
-<label>{{ _("Matériau") }}<select name="material"><option value="">{{ _("Reconnaître depuis le nom") }}</option>{% for m in MATERIALS %}<option value="{{ m }}">{{ _(m) }}</option>{% endfor %}</select></label>
+<label>{{ _("Matériau") }}<select name="material"><option value="">{{ _("Automatique") }}</option>{% for m in MATERIALS %}<option value="{{ m }}">{{ _(m) }}</option>{% endfor %}</select></label>
 <label>{{ _("Unité") }}<input name="unit" maxlength="20" placeholder="{{ _("sac") }}"></label>
 </div>
 <label>{{ _("Prix unitaire livré (FCFA)") }}<input name="price" inputmode="numeric" required></label>
