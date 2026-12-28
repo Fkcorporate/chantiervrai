@@ -66,10 +66,10 @@ p{margin:0 0 14px;max-width:62ch}
 @media (prefers-reduced-motion:no-preference){
   .checks li{opacity:0;animation:pass .45s ease-out forwards}
   .checks li .tick{transform:scale(.4);animation:tick .35s cubic-bezier(.3,1.6,.5,1) forwards}
-  .checks li:nth-child(1),.checks li:nth-child(1) .tick{animation-delay:.7s}
-  .checks li:nth-child(2),.checks li:nth-child(2) .tick{animation-delay:1.3s}
-  .checks li:nth-child(3),.checks li:nth-child(3) .tick{animation-delay:1.9s}
-  .checks li:nth-child(4),.checks li:nth-child(4) .tick{animation-delay:2.5s}
+  .checks li:nth-child(1),.checks li:nth-child(1) .tick{animation-delay:.15s}
+  .checks li:nth-child(2),.checks li:nth-child(2) .tick{animation-delay:.5s}
+  .checks li:nth-child(3),.checks li:nth-child(3) .tick{animation-delay:.85s}
+  .checks li:nth-child(4),.checks li:nth-child(4) .tick{animation-delay:1.2s}
   .payout{opacity:0;transform:translateY(10px);animation:pay .6s ease-out 3.3s forwards}
 }
 @keyframes pass{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}

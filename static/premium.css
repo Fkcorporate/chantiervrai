@@ -286,3 +286,7 @@ body.theme-nuit .mail-help{background:#2A2414;color:#ECE8DD}
 /* Tableau des étapes : la colonne Montant reste visible dès 1280 px */
 .dk-table td:first-child{white-space:normal;min-width:150px}
 @media (max-width:1440px){.dk-table th,.dk-table td{padding-left:10px;padding-right:10px}}
+/* Accueil bureau : sur un écran moyen, l'étape passe sous le nom du chantier pour que la colonne Statut reste visible */
+.dk-table .dk-step-in{display:none}
+@media (max-width:1440px){.dk-table .dk-hide-lg{display:none}.dk-table .dk-step-in{display:block}}
+.dk-table .dk-chip{white-space:nowrap}
