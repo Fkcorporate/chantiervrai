@@ -327,8 +327,8 @@ GUIDES = [
                    "Fondarox assigns inspections to you. You go on site, take the photos in the app and file a report."),
         "sections": [
             sec(t("1. Être vérifié", "1. Get verified"), [
-                t("Créez un compte « Inspecteur indépendant » : zone, tarif, diplômes et expérience.",
-                  "Create an “Independent inspector” account: area, rate, qualifications and experience."),
+                t("Créez un compte « Inspecteur indépendant », puis complétez votre zone d'intervention et votre présentation dans « Mon compte ». Envoyez vos diplômes et références au support.",
+                  "Create an “Independent inspector” account, then fill in your area and introduction in “My account”. Send your qualifications and references to support."),
                 t("Fondarox vérifie votre profil avant de vous attribuer des missions.",
                   "Fondarox checks your profile before assigning you missions."),
             ]),
@@ -346,6 +346,38 @@ GUIDES = [
             sec(t("3. Être payé", "3. Get paid"), [
                 t("Pour une inspection vendue par Fondarox, la rémunération vous est versée par Fondarox après le rapport.",
                   "For an inspection sold by Fondarox, your fee is paid by Fondarox after the report."),
+            ]),
+        ],
+    },
+    {
+        "slug": "acquereur", "roles": (),
+        "title": t("Acquéreur d'un logement", "Home buyer"),
+        "who": t("Vous achetez un logement sur plan et suivez sa construction, souvent depuis l'étranger.",
+                 "You are buying a home off-plan and follow its construction, often from abroad."),
+        "intro": t("Votre promoteur vous a invité. Vous voyez l'avancement réel de votre logement, prouvé par des photos vérifiées, et vous ne payez chaque appel de fonds qu'une fois l'étape faite.",
+                   "Your developer invited you. You see the real progress of your home, proven by verified photos, and you only pay each call for funds once the stage is done."),
+        "sections": [
+            sec(t("1. Suivre votre logement", "1. Follow your home"), [
+                t("« Mon logement » montre l'étape en cours, le pourcentage validé et la liste des étapes.",
+                  "“My home” shows the current stage, the validated percentage and the list of stages."),
+                t("Une étape cochée a été validée sur des photos prises sur place : lieu et date contrôlés, jamais la même photo deux fois.",
+                  "A ticked stage was validated on photos taken on site: place and date checked, never the same photo twice."),
+                t("« Les dernières photos du chantier » : touchez une photo pour l'agrandir.",
+                  "“Latest site photos”: tap a photo to enlarge it."),
+            ]),
+            sec(t("2. Payer un appel de fonds", "2. Pay a call for funds"), [
+                t("Chaque appel part quand l'étape prévue dans votre contrat est validée. Vous recevez une alerte.",
+                  "Each call is sent when the stage set in your contract is validated. You receive an alert."),
+                t("Payez par Mobile Money ou virement, puis saisissez la référence et touchez « J'ai payé ».",
+                  "Pay by Mobile Money or bank transfer, then enter the reference and tap “I have paid”."),
+                t("Le promoteur confirme la réception : le paiement passe en « Payé ».",
+                  "The developer confirms receipt: the payment turns to “Paid”."),
+            ], t("Les appels « Plus tard » ne sont pas encore dus : rien à payer tant que l'étape n'est pas faite.",
+                 "Calls marked “Later” are not due yet: nothing to pay until the stage is done.")),
+            sec(t("3. Réception et remise des clés", "3. Handover"), [
+                t("Les points à reprendre relevés à la réception apparaissent dans « Points à reprendre », avec leur suivi.",
+                  "Snags noted at handover appear under “Points to fix”, with their follow-up."),
+                t("Le dernier appel tombe à la remise des clés.", "The last call is due at key handover."),
             ]),
         ],
     },
