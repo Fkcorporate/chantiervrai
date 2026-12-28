@@ -838,3 +838,9 @@ body.theme-nuit .npx-r{border-top-color:rgba(255,255,255,.1)}
 body.theme-nuit .npx-r span{color:#93A69D}
 body.theme-nuit .npx-r-go{color:#74DBA8}
 body.theme-nuit .oh-status.hot .oh-st-sub{color:#E3C48E}
+body.theme-nuit .m3d-fs{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .lg-done::before{background:#101B16;color:#ECE8DD}
+body.theme-nuit .lg-todo::before{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .m3d-view button[aria-pressed=true]{background:#101B16;color:#74DBA8}
+body.theme-nuit .m3d-range::-webkit-slider-thumb{background:#101B16;color:#ECE8DD}
+body.theme-nuit .m3d-range::-moz-range-thumb{background:#101B16;color:#ECE8DD}

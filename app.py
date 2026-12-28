@@ -1789,6 +1789,35 @@ def ago(iso):
     return _("il y a %(n)s j", n=m // 1440)
 
 
+@app.route("/mon-chantier")
+@login_required
+def my_site():
+    """Onglet « Mon chantier » : le chantier lui-même s'il n'y en a qu'un, sinon la liste de l'accueil."""
+    me = current_user()
+    rows = [p for p in user_projects(me) if p["owner_id"] == me["id"]] or user_projects(me)
+    if not rows:
+        return redirect(url_for("new_project"))
+    if len(rows) == 1:
+        return redirect(url_for("project", project_id=rows[0]["id"]))
+    return redirect(url_for("home") + "#chantiers")
+
+
+@app.route("/mes-paiements")
+@login_required
+def my_payments():
+    """Onglet « Paiements » du propriétaire : l'argent de chaque chantier, versé, à verser, et le registre de chacun."""
+    me = current_user()
+    db = get_db()
+    rows = [p for p in user_projects(me, db) if p["owner_id"] == me["id"]] or user_projects(me, db)
+    if len(rows) == 1:
+        return redirect(url_for("payments_ledger", project_id=rows[0]["id"]))
+    items = []
+    for p in rows:
+        s = project_stats(p["id"], db)
+        items.append((p, s))
+    return render_template("my_payments.html", items=items, paid=sum(s["paid"] for _p, s in items), total=sum(s["total"] for _p, s in items))
+
+
 HOME_ENDPOINTS = ("home", "project", "new_project", "reports", "report", "invoice", "dispute")
 
 
@@ -1796,9 +1825,9 @@ def app_nav(me):
     """Menu de l'application selon le rôle : 4 onglets en bas sur téléphone (+ « Plus »), le reste dans le panneau.
     Chaque entrée : (clé, libellé, adresse, icône, points d'entrée qui l'allument)."""
     role = me["role"]
-    home_label = {"fournisseur": _("Commandes"), "inspecteur": _("Missions")}.get(role, _("Chantiers"))
+    home_label = {"fournisseur": _("Commandes"), "inspecteur": _("Missions"), "proprio": _("Accueil")}.get(role, _("Chantiers"))
     items = {
-        "home": (home_label, url_for("home"), "home", HOME_ENDPOINTS),
+        "home": (home_label, url_for("home"), "home", ("home",) if role == "proprio" else HOME_ENDPOINTS),
         "payments": (_("Paiements"), url_for("payments_received"), "wallet", ("payments_received",)),
         "map": (_("Carte"), url_for("map_view"), "map", ("map_view",)),
         "land": (_("Terrains"), url_for("plots_page"), "land", ("plots_page", "plot_page")),
@@ -1809,19 +1838,24 @@ def app_nav(me):
         "help": (_("Aide"), url_for("help_page"), "help", ("help_page",)),
         "account": (_("Mon compte"), url_for("account"), "user", ("account", "security", "subscription")),
         "alerts": (_("Alertes"), url_for("notifications"), "bell", ("notifications",)),
+        "mysite": (_("Mon chantier"), url_for("my_site"), "steps", ("my_site", "project", "step_page", "payments_ledger", "edit_steps")),
+        "mypay": (_("Paiements"), url_for("my_payments"), "wallet", ("my_payments",)),
     }
-    primary = {"proprio": ["home", "map", "assistant", "help"], "pro": ["home", "payments", "assistant", "help"],
-               "chef": ["home", "payments", "assistant", "help"], "inspecteur": ["home", "payments", "academy", "help"],
-               "fournisseur": ["home", "payments", "help"]}.get(role, ["home", "help"])
+    # Trois onglets au plus, le ＋ au centre et « Plus » : le reste (carte, assistant, aide…) est dans « Plus ».
+    primary = {"proprio": ["home", "mysite", "mypay"], "pro": ["home", "payments", "alerts"],
+               "chef": ["home", "payments", "alerts"], "inspecteur": ["home", "payments", "alerts"],
+               "fournisseur": ["home", "payments", "alerts"]}.get(role, ["home", "alerts"])
     allowed = {"proprio": ["home", "map", "land", "academy", "assistant", "contractors"],
                "pro": ["home", "payments", "map", "land", "academy", "assistant"],
                "chef": ["home", "payments", "academy", "assistant"], "inspecteur": ["home", "payments", "academy"],
                "fournisseur": ["home", "payments"]}.get(role, ["home"])
     if is_pilot(me):
-        primary, allowed = ["home", "drone", "payments", "help"], ["home", "drone", "payments", "academy"]
+        primary, allowed = ["home", "drone", "payments"], ["home", "drone", "payments", "academy"]
     order = ["home", "drone", "payments", "map", "land", "assistant", "academy", "contractors", "help", "alerts", "account"]
     full = [k for k in order if k in allowed or k in ("help", "alerts", "account")]
     more = [k for k in full if k not in primary and k != "alerts"]
+    if role == "proprio" and not is_pilot(me):
+        full = ["home", "mysite", "mypay"] + [k for k in full if k != "home"]
     mk = lambda k: dict(key=k, label=items[k][0], url=items[k][1], icon=items[k][2], eps=items[k][3])
     admin = []
     if me["is_admin"]:
@@ -14295,3 +14329,21 @@ init_db()
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),
             debug=os.environ.get("FLASK_DEBUG") == "1")
+
+# Maison 3D : la maquette qui se construit étape par étape, d'après le plan et les validations sur photos
+import maison3d as M3D  # noqa: E402
+
+
+def house_model(p, steps=None):
+    """Modèle de la maquette 3D d'un chantier (None pour une route ou un grand projet sans maison à dessiner)."""
+    try:
+        if steps is None:
+            steps = get_db().execute("SELECT id, name, status, paid_at, declared_at FROM steps WHERE project_id = ? ORDER BY position",
+                                     (p["id"],)).fetchall()
+        return M3D.model(p, steps)
+    except Exception:          # une maquette ne doit jamais empêcher d'ouvrir le chantier
+        app.logger.exception("maquette 3D")
+        return None
+
+
+app.jinja_env.globals["house_model"] = house_model

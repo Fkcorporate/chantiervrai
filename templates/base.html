@@ -132,7 +132,7 @@
 {% if ptabs %}{{ ptabs|safe }}{% elif me %}
 <nav class="bottombar" aria-label="{{ _("Menu principal") }}">
 {% for it in NAV.primary %}
-<a href="{{ it.url }}"{% if ep in it.eps %} class="on" aria-current="page"{% endif %}><span class="bb-ico">{{ _ico(it.icon) }}</span><span>{{ it.label }}</span></a>
+<a href="{{ it.url }}"{% if ep in it.eps %} class="on" aria-current="page"{% endif %}><span class="bb-ico">{{ _ico(it.icon) }}{% if it.key == 'alerts' and unread %}<i class="bb-badge">{{ unread if unread < 100 else '99+' }}</i>{% endif %}</span><span>{{ it.label }}</span></a>
 {% if loop.index == 2 and QA %}<button type="button" class="bb-plus" data-sheet="quick-sheet" aria-haspopup="dialog" aria-label="{{ _("Actions rapides") }}"><span>＋</span></button>{% endif %}
 {% endfor %}
 <button type="button" class="bb-more" data-sheet="nav-sheet" aria-haspopup="dialog"><span class="bb-ico">{{ _ico('more') }}</span><span>{{ _("Plus") }}</span></button>
@@ -175,6 +175,7 @@
 {% endif %}
 <script>window.CV_T = {{ JS_T|tojson }}; window.CV_GLOSS = {{ GLOSS|tojson }};</script>
 <script src="{{ asset('ui.js') }}" defer></script>
+<script src="{{ asset('maison3d.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 <script>
 (function () {

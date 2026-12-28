@@ -10,6 +10,7 @@
 </div>
 <div class="dk-grid">
 <div class="dk-col">
+{% from "_m3d.html" import m3d %}{% set hm_dk = house_model(p) %}{% if hm_dk %}{{ m3d(hm_dk, hid='m3d-h-dk') }}{% endif %}
 <section class="dk-card"><div class="dk-flow">
 {% for st in s.steps %}{% set state = 'ok' if st.status in ('paye', 'versement') else ('cur' if st.status in ('en_cours', 'declare') else '') %}
 <a class="{{ state }}" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}"><span class="n"><span>{{ '✓' if state == 'ok' else loop.index }}</span>{% if not loop.last %}<i></i>{% endif %}</span><b>{{ st.name }}</b><small>{{ {'paye': _("Payée"), 'versement': _("Validée"), 'declare': _("À valider"), 'en_cours': _("En cours")}.get(st.status, _("À venir")) }} · {{ compact(st.amount) }}</small></a>

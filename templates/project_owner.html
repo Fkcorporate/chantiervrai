@@ -39,6 +39,7 @@
 </nav>
 
 {% if not full_feed %}{% set pc = pilot_card(p) %}{% if pc %}{% include "_pilot_card.html" %}{% endif %}{% endif %}
+{% if not full_feed %}{% from "_m3d.html" import m3d, m3d_texts %}{% set hm = house_model(p) %}{% if hm %}{{ m3d(hm) }}{% endif %}{% endif %}
 {% if not full_feed %}
 {% if not p.chef_id %}<section class="dv fp-invite" aria-labelledby="inv-h">
 <span class="dv-k warm">{{ _("Pour commencer") }}</span>

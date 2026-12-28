@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Paiements") }}{% endblock %}
+{% block content %}
+<div class="oh">
+<header class="oh-head"><span class="oh-date">{{ _("Paiements") }}</span><h1 class="oh-hello">{{ _("L'argent de vos chantiers") }}</h1></header>
+{% if items %}
+<section class="oh-wealth" aria-label="{{ _("Total") }}">
+<small>{{ _("Versé sur vos %(n)s chantiers", n=items|length) }}</small>
+<b>{{ compact(paid) }} <span>/ {{ compact(total) }} FCFA</span></b>
+<span class="oh-bar" aria-hidden="true"><span style="width:{{ (100 * paid / total)|round(1) if total else 0 }}%"></span></span>
+</section>
+<section class="oh-feed">
+{% for p, s in items %}
+<a class="oh-feed-it mp-it" href="{{ url_for('payments_ledger', project_id=p.id) }}">
+<span class="oh-ring sm" style="--p:{{ (100 * s.paid / s.total)|round|int if s.total else 0 }}" aria-hidden="true"><b>{{ (100 * s.paid / s.total)|round|int if s.total else 0 }}<small>%</small></b></span>
+<span class="oh-feed-t"><b>{{ p.name }}</b><span class="muted">{{ _("Versé") }} {{ compact(s.paid) }} / {{ compact(s.total) }} FCFA</span></span>
+<span class="oh-feed-w" aria-hidden="true">→</span>
+</a>
+{% endfor %}
+</section>
+{% else %}
+<a class="oh-empty" href="{{ url_for('new_project') }}"><span class="oh-empty-t"><small>{{ _("Paiements") }}</small><b>{{ _("Aucun chantier pour l'instant") }}</b><span>{{ _("Chaque paiement apparaîtra ici, étape par étape, avec ses preuves.") }}</span></span><span class="btn oh-cta">{{ _("Créer mon chantier") }}</span></a>
+{% endif %}
+</div>
+{% endblock %}

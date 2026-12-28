@@ -1,0 +1,30 @@
+{# Maison 3D : mode « full » (page du chantier) avec curseur, vues et plein écran ; « mini » (accueil) sans commandes. #}
+{% macro m3d_texts() %}<script type="application/json" class="m3d-t">{{ {
+  'today': _("Aujourd'hui"), 'start': _("Avant le premier coup de pioche"), 'after': _("Après « __S__ »"),
+  'living': _("Séjour"), 'kitchen': _("Cuisine"), 'master': _("Chambre parentale"), 'bed': _("Chambre"), 'bath': _("Salle d'eau"),
+  'guest': _("Chambre d'amis"), 'stairs': _("Escalier"), 'store': _("Rangement"), 'apA': _("Appartement A"), 'apB': _("Appartement B"),
+  'apC': _("Appartement C"), 'ext': _("Extérieur"), 'rdc': _("Plan RDC"), 'lvl': _("Plan étage %(n)s", n="__N__")}|tojson }}</script>{% endmacro %}
+{% macro m3d(model, mode='full', title=None, hid='m3d-h') %}
+{% if model %}
+{% if mode == 'mini' %}
+<div class="m3d m3d-mini m3d-dark" data-m3d='{{ model|tojson }}'><canvas aria-hidden="true"></canvas></div>
+{% else %}
+{{ m3d_texts() }}<section class="m3d m3d-card m3d-dark" data-m3d='{{ model|tojson }}' aria-labelledby="{{ hid }}">
+<div class="m3d-top">
+<span><small>{{ _("Maquette 3D") }}</small><b id="{{ hid }}">{{ title or _("Votre maison en 3D") }}</b></span>
+<button type="button" class="m3d-fs" aria-pressed="false" aria-label="{{ _("Plein écran") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div class="m3d-stage"><canvas role="img" aria-label="{{ _("Maquette 3D de la maison : les parties validées sur photos sont construites, l'étape en cours est dorée, les étapes à venir sont en pointillés.") }}"></canvas>
+<span class="m3d-hint" aria-hidden="true">{{ _("Faites glisser pour tourner") }}</span></div>
+<div class="m3d-legend"><span class="lg-done">{{ _("Validé sur photos") }}</span><span class="lg-cur">{{ _("En cours") }}</span><span class="lg-todo">{{ _("À venir") }}</span></div>
+<div class="m3d-view" role="group" aria-label="{{ _("Vue") }}">
+<button type="button" aria-pressed="true" data-floor="">{{ _("Extérieur") }}</button>
+{% for f in range(model.floors) %}<button type="button" aria-pressed="false" data-floor="{{ f }}">{{ _("Plan RDC") if f == 0 else _("Plan étage %(n)s", n=f) }}</button>{% endfor %}
+</div>
+<div class="m3d-time"><div class="m3d-time-top"><span>{{ _("Revoir le chantier") }}</span><b class="m3d-when">{{ _("Aujourd'hui") }}</b></div>
+<input type="range" class="m3d-range" min="0" max="1" value="1" step="1" aria-label="{{ _("Revoir le chantier étape par étape") }}"></div>
+<p class="m3d-note">{{ _("Maquette indicative dessinée d'après le plan des étapes. Une partie n'apparaît construite qu'une fois son étape validée sur photos. Le plan des pièces est une proposition à faire valider par votre architecte.") }}</p>
+</section>
+{% endif %}
+{% endif %}
+{% endmacro %}

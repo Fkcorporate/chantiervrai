@@ -2,7 +2,7 @@
 {% block title %}{{ _("Nouveau chantier · Fondarox") }}{% endblock %}
 {% block bodyclass %}np-flow{% endblock %}
 {% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
-{% block content %}{% from "_macros.html" import icon %}
+{% block content %}{% from "_macros.html" import icon %}{% from "_m3d.html" import m3d_texts %}{{ m3d_texts() }}
 <div class="npx-top">
 <a class="npx-close" href="{{ url_for('home') }}" aria-label="{{ _("Fermer sans créer") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
 <span class="npx-kicker">{{ _("Nouveau chantier") }} · <b id="npx-of">{{ _("Étape %(n)s sur %(t)s", n=1, t=4) }}</b></span>
@@ -101,6 +101,14 @@
 <span class="muted small">{{ _("Le plan proposé suit les couches de la chaussée. Après la création, dessinez l'axe sur la carte : l'avancement se suit au PK, tronçon par tronçon.") }}</span>
 </div>
 </div>
+
+<section class="m3d m3d-card m3d-dark npx-3d" id="npx-3d" aria-labelledby="npx-3d-h">
+<div class="m3d-top"><span><small>{{ _("Esquisse 3D") }}</small><b id="npx-3d-h">{{ _("Votre projet, en volume") }}</b></span>
+<button type="button" class="m3d-fs" aria-pressed="false" aria-label="{{ _("Plein écran") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<div class="m3d-stage"><canvas role="img" aria-label="{{ _("Esquisse 3D du projet, mise à jour selon vos réponses") }}"></canvas><span class="m3d-hint" aria-hidden="true">{{ _("Faites glisser pour tourner") }}</span></div>
+<div class="m3d-view" role="group" aria-label="{{ _("Vue") }}"></div>
+<p class="m3d-note">{{ _("Volume et pièces proposés d'après vos réponses : un point de départ à discuter avec votre architecte, pas un plan de construction.") }}</p>
+</section>
 
 <div class="card stack npx-card npx-budget">
 <div class="grid2 npx-sb">
@@ -260,6 +268,8 @@
     });
     var of = document.getElementById('npx-of'); if (of) of.textContent = T.of.replace('__N__', n);
     document.body.dataset.npStep = n;
+    if (n === 2 && e3 && e3._m3d) setTimeout(function () { e3._m3d.redraw(); }, 40);
+    if (n === 4) setTimeout(recap3d, 40);
     if (n === 1 && map) setTimeout(function () { map.invalidateSize(); }, 50);
     if (n === 4) recap();
     window.scrollTo({top: 0, behavior: 'smooth'});
@@ -544,6 +554,13 @@
   DEFAULT.forEach(function (s) { row(s[0], s[1], s[2], s[3], s[4], s[5], s[6]); });
   total();
 
+  function recap3d() {
+    var box = document.getElementById('recap'); if (!box || !window.Maison3D) return;
+    var r = esqModel(); if (BLD.indexOf(r.bt) < 0) return;
+    var hd = box.querySelector('.npx-r-head'); if (!hd || hd.querySelector('.npx-r3d')) return;
+    var holder = document.createElement('span'); holder.className = 'npx-r3d m3d m3d-mini m3d-dark'; holder.id = 'npx-r3d';
+    holder.dataset.m3d = JSON.stringify(r.m); holder.innerHTML = '<canvas aria-hidden="true"></canvas>'; hd.appendChild(holder); Maison3D.mount(holder);
+  }
   function recap() {
     var n = 0, t = 0, days = 0; list.querySelectorAll('.np-row').forEach(function (r) { if (r.querySelector('.n').value.trim()) { n++; t += num(r.querySelector('.a').value); days += num(r.querySelector('.d').value); } });
     var lv = document.getElementById('levels'), bt = document.getElementById('btype'), road = !!ROAD[bt.value];
@@ -598,6 +615,29 @@
   document.getElementById('budget').addEventListener('input', function () {
     var v = num(this.value); document.querySelectorAll('.npx-quick [data-b]').forEach(function (q) { q.classList.toggle('on', +q.dataset.b === v); });
   });
+  /* --- Esquisse 3D : suit le type, les niveaux, la surface, la toiture et les options --- */
+  var e3 = document.getElementById('npx-3d');
+  function esqModel() {
+    var bt = document.getElementById('btype').value, sf = parseFloat(String(form.querySelector('[name=surface_floor]').value).replace(',', '.')) || 0;
+    var opts = [].map.call(form.querySelectorAll('.plan-opt:checked'), function (x) { return x.value; });
+    var xr = form.querySelector('[name=x_roof]');
+    return { bt: bt, m: window.Maison3D ? Maison3D.esquisse({ type: bt, levels: document.getElementById('levels').value, surface: sf, roof: xr && xr.value ? xr.value : null,
+      pool: opts.indexOf('piscine') >= 0, fence: opts.indexOf('cloture') >= 0 }) : null };
+  }
+  var BLD = ['maison', 'immeuble', 'residence', 'ecole', 'sante', 'administratif'];
+  function esqUpdate() {
+    if (!e3 || !window.Maison3D) return;
+    var r = esqModel(); e3.hidden = BLD.indexOf(r.bt) < 0;
+    if (e3.hidden) return;
+    if (!e3._m3d) { e3.dataset.m3d = JSON.stringify(r.m); Maison3D.floorButtons(e3, r.m); Maison3D.mount(e3); }
+    else { Maison3D.floorButtons(e3, r.m); e3._m3d.setInside(false, null); e3._m3d.setModel(r.m); }
+    var rec = document.getElementById('npx-r3d'); if (rec && rec._m3d) rec._m3d.setModel(r.m);
+  }
+  ['btype', 'levels'].forEach(function (id) { document.getElementById(id).addEventListener('change', esqUpdate); });
+  form.querySelector('[name=surface_floor]').addEventListener('change', esqUpdate);
+  form.querySelectorAll('.plan-opt, [name=x_roof]').forEach(function (x) { x.addEventListener('change', esqUpdate); });
+  window.addEventListener('DOMContentLoaded', esqUpdate);
+  if (document.readyState !== 'loading') setTimeout(esqUpdate, 0);
   show(1);
 })();
 </script>

@@ -110,8 +110,9 @@ check('class="appbar"' in h and 'class="tabs tabs-5"' in h and 'class="bottombar
       "chantier du propriétaire sur téléphone : barre du haut (retour, alertes), onglets Accueil · Preuves · À valider · Messages · Plus")
 h_home = html(own.get("/"))
 bb = re.search(r'<nav class="bottombar".*?</nav>', h_home, re.S).group(0)
-check(len(re.findall(r"<a href=", bb)) == 4 and "bb-more" in bb and 'class="on" aria-current="page"' in bb,
-      "accueil sur téléphone : 4 onglets en bas + « Plus », onglet actif signalé")
+check(len(re.findall(r"<a href=", bb)) == 3 and "bb-plus" in bb and "bb-more" in bb and 'class="on" aria-current="page"' in bb
+      and "Mon chantier" in bb and "Paiements" in bb and "Carte" not in bb and "Assistant" not in bb,
+      "accueil sur téléphone : Accueil · Mon chantier · ＋ · Paiements · Plus, onglet actif signalé")
 check('<dialog class="sheet" id="nav-sheet"' in h_home and "Déconnexion" in h_home.split('id="nav-sheet"')[1],
       "panneau « Plus » : compte, autres rubriques, langue, déconnexion")
 h_chef = html(chef.get("/"))

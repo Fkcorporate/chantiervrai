@@ -36,7 +36,9 @@
 {% set m = ohome.get(p.id, {}) %}{% set cov = covers.get(p.id) %}{% set tt = trusts.get(p.id) %}
 <article class="oh-card">
 <a class="oh-cover" href="{{ url_for('project', project_id=p.id) }}" aria-label="{{ _("Ouvrir le chantier") }} {{ p.name }}">
+{% set hm = house_model(p) if not cov else None %}
 {% if cov %}<img src="{{ url_for('proof_thumb', proof_id=cov) }}" alt="" loading="lazy">
+{% elif hm %}<span class="oh-blueprint oh-3d" aria-hidden="true"><span class="m3d m3d-mini m3d-dark" data-m3d='{{ hm|tojson }}'><canvas></canvas></span></span>
 {% else %}<span class="oh-blueprint" aria-hidden="true"><svg viewBox="0 0 320 180" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
 <g class="bp-grid" stroke-width=".6">{% for i in range(1, 16) %}<path d="M{{ i * 20 }} 0V180"/>{% endfor %}{% for i in range(1, 9) %}<path d="M0 {{ i * 20 }}H320"/>{% endfor %}</g>
 <g class="bp-house" stroke-width="1.6"><path d="M96 150V92l64-44 64 44v58"/><path d="M84 100l76-53 76 53"/><path d="M118 150v-34h26v34"/><path d="M170 110h32v22h-32z"/><path d="M186 110v22M170 121h32"/><path d="M60 150h200"/></g>
@@ -45,7 +47,7 @@
 <span class="oh-chip{% if s.to_validate and p.id in deciders %} hot{% elif pred and pred.delay > 7 and not pred.done %} warn{% endif %}">
 {% if s.to_validate and p.id in deciders %}{{ _("Étape à valider") }}{% elif s.to_validate %}{{ _("En attente de validation") }}{% elif pred and pred.delay > 7 and not pred.done %}{{ _("Retard prévu") }} {{ pred.delay }} {{ _("j") }}{% elif pred and pred.done %}{{ _("Terminé") }}{% elif not s.proofs_total %}{{ _("Démarrage") }}{% else %}{{ _("Dans les temps") }}{% endif %}</span>
 {% if tt and tt.score is not none %}<span class="oh-score" title="{{ _("Note du chantier") }}"><b>{{ tt.score }}</b><small>/100</small></span>{% endif %}
-<span class="oh-cover-txt"><b>{{ p.name }}</b>{% if p.address %}<small>{{ p.address }}</small>{% endif %}{% if cov %}<small class="oh-cov-at">{{ _("Photo vérifiée") }} · {{ ago(covers.get('at' ~ p.id)) }}</small>{% endif %}</span>
+<span class="oh-cover-txt"><b>{{ p.name }}</b>{% if p.address %}<small>{{ p.address }}</small>{% endif %}{% if hm and not cov %}<small class="oh-cov-at">{{ _("Maquette 3D · construite au fil des étapes validées") }}</small>{% endif %}{% if cov %}<small class="oh-cov-at">{{ _("Photo vérifiée") }} · {{ ago(covers.get('at' ~ p.id)) }}</small>{% endif %}</span>
 </a>
 <div class="oh-body">
 <div class="oh-prog">
