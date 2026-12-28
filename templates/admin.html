@@ -40,8 +40,8 @@
 
 {% if can('money') %}<h2 id="abonnements">{{ _("Abonnements") }}</h2>
 <div class="grid3">
-<div class="card"><span class="muted">{{ _("Revenu mensuel récurrent (HT)") }}</span><span class="big">{{ fcfa(stats.mrr) }}</span><span class="muted">FCFA</span></div>
-<div class="card"><span class="muted">{{ _("Encaissé ce mois (HT)") }}</span><span class="big">{{ fcfa(stats.revenue_month) }}</span><span class="muted">FCFA</span></div>
+<div class="card"><span class="muted">{{ _("Revenu mensuel récurrent (HT)") }}</span><span class="big">{{ fcfa(stats.mrr) }} <small class="unit">FCFA</small></span></div>
+<div class="card"><span class="muted">{{ _("Encaissé ce mois (HT)") }}</span><span class="big">{{ fcfa(stats.revenue_month) }} <small class="unit">FCFA</small></span></div>
 <div class="card"><span class="muted">{{ _("Clients") }}</span><span>{% for k, n in stats.subs.items() %}{{ SUB_STATUS[k] }} : <b>{{ n }}</b>{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</span></div>
 </div>
 <div class="card"><b>{{ _("Factures à encaisser") }}</b>

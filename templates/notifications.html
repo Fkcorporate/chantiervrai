@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon as _ico %}
 {% from "_macros.html" import icon with context %}
 {% block title %}{{ _("Alertes · Fondarox") }}{% endblock %}
 {% block content %}
@@ -11,10 +12,10 @@
 <button type="button" class="on" data-f="all">{{ _("Tout") }}</button>
 <button type="button" data-f="todo">{{ _("À décider") }}{% if todo %} · {{ todo }}{% endif %}</button>
 <button type="button" data-f="argent">{{ _("Argent") }}</button>
-<button type="button" data-f="decision">{{ _("Étapes") }}</button>
-<button type="button" data-f="drone">{{ _("Drone") }}</button>
-<button type="button" data-f="terrain">{{ _("Terrains") }}</button>
-<button type="button" data-f="journal">{{ _("Journal") }}</button>
+{% if me.role != 'fournisseur' and not buyer_only(me) %}<button type="button" data-f="decision">{{ _("Étapes") }}</button>{% endif %}
+{% if me.role not in ('fournisseur', 'inspecteur') and not buyer_only(me) %}<button type="button" data-f="drone">{{ _("Drone") }}</button>{% endif %}
+{% if me.role not in ('fournisseur', 'inspecteur') and not buyer_only(me) %}<button type="button" data-f="terrain">{{ _("Terrains") }}</button>{% endif %}
+{% if me.role not in ('fournisseur', 'inspecteur') and not buyer_only(me) %}<button type="button" data-f="journal">{{ _("Journal") }}</button>{% endif %}
 </div>
 {% for label, items in groups %}
 <section class="act-group">
@@ -28,7 +29,8 @@
 {% endfor %}
 </section>
 {% else %}
-<div class="card muted">{{ _("Aucune alerte.") }}</div>
+<div class="card empty-state"><span class="es-ico" aria-hidden="true">{{ _ico('bell') }}</span><b>{{ _("Rien à signaler pour l'instant") }}</b>
+<p class="muted">{% if buyer_only(me) %}{{ _("Vous serez prévenu ici dès qu'une étape de votre logement est validée sur photos, qu'un appel de fonds part et quand votre paiement est confirmé.") }}{% elif me.role == 'fournisseur' %}{{ _("Vous serez prévenu ici dès qu'une commande arrive, qu'une livraison approche, qu'un écart de comptage est signalé ou qu'un paiement est déclaré.") }}{% elif me.role == 'inspecteur' %}{{ _("Vous serez prévenu ici dès qu'une inspection vous est proposée, la veille d'une visite et quand votre rémunération est versée.") }}{% else %}{{ _("Vous serez prévenu ici dès qu'une étape attend votre validation, qu'une preuve est refusée, qu'un paiement est confirmé ou que le compte rendu de la semaine est prêt.") }}{% endif %}</p></div>
 {% endfor %}
 <p class="act-empty muted" hidden>{{ _("Rien dans ce filtre.") }}</p>
 {% if sent %}

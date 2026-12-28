@@ -23,7 +23,7 @@
 <td>{% if o.status in ('envoyee', 'acceptee') %}{{ ds.when[o.id] }}{% elif o.delivered_at %}{{ d(o.delivered_at) }}{% else %}<span class="dk-muted">—</span>{% endif %}</td>
 <td><span class="dk-chip {{ ds.tone.get(o.status, 'mu') }}">{{ {'envoyee': _('À accepter'), 'acceptee': _('À livrer')}.get(o.status) or _(ORDER_STATUS[o.status]) }}</span></td>
 <td class="dk-num"><b>{{ fcfa(o.total) }}</b></td></tr>{% endfor %}</tbody></table>
-{% else %}<p class="dk-empty">{{ _("Aucune commande pour l'instant. Les chantiers vous trouvent par votre catalogue :") }} <a href="{{ url_for('supplier_catalog') }}">{{ _("ajoutez vos produits et vos prix") }}</a>.</p>{% endif %}
+{% else %}<p class="dk-empty">{{ _("Les chefs de chantier commandent dans votre catalogue. Plus il est complet et à jour, plus vous recevez de commandes.") }} <a href="{{ url_for('supplier_catalog') }}">{{ _("Compléter mon catalogue") }} →</a></p>{% endif %}
 </section>
 </div>
 <aside class="dk-col">

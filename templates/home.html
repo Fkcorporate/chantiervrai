@@ -5,7 +5,7 @@
 {% if me.role == 'inspecteur' %}
 {% if desk_fld %}{% include "_desk_field.html" %}<div class="mb-only">{% endif %}
 {% include "_pro_home.html" %}
-{% if not pro.hero and not pro.todo and not pro.done %}<div class="card muted">{{ _("Aucune demande pour l'instant. Complétez votre zone et votre tarif dans") }} <a href="{{ url_for('account') }}">{{ _("votre compte") }}</a> {{ _(": les propriétaires vous trouvent ainsi.") }}</div>{% endif %}
+{% if not pro.hero and not pro.todo and not pro.done %}{% if not me.verified %}<div class="card alert"><b>{{ _("Profil en attente de vérification") }}</b><span class="muted">{{ _("Fondarox vérifie vos diplômes et vos références avant de vous attribuer des inspections. Complétez votre zone d'intervention et votre présentation, puis envoyez vos justificatifs au support.") }}</span><a class="btn ghost" href="{{ url_for('account') }}#profil-inspecteur">{{ _("Compléter mon profil") }}</a></div>{% else %}<div class="card"><b>{{ _("Aucune demande pour l'instant") }}</b><span class="muted">{{ _("Fondarox vous attribue les inspections de votre zone. Gardez votre zone et votre présentation à jour.") }}</span><a class="btn ghost" href="{{ url_for('account') }}#profil-inspecteur">{{ _("Mon profil d'inspecteur") }}</a></div>{% endif %}{% endif %}
 {% set ctrl_cards = cards|selectattr('0.id', 'in', controlled)|list %}
 {% if ctrl_cards %}
 <h2 class="ph-h2">{{ _("Chantiers où vous êtes contrôleur habilité") }}</h2>
@@ -22,10 +22,10 @@
 
 {% elif me.role == 'fournisseur' %}
 {% if desk_sup %}{% include "_desk_supplier.html" %}<div class="mb-only">{% endif %}
-{% if not me.supplier_terms_at %}<a class="card alert" href="{{ url_for('supplier_terms') }}" style="text-decoration:none;color:inherit"><b>{{ _("Acceptez les conditions fournisseur") }}</b><span class="muted">{{ _("Votre catalogue n'est proposé aux chantiers qu'après acceptation de la commission Fondarox.") }}</span></a>{% endif %}
-{% if not me.verified %}<div class="card alert"><b>{{ _("Entreprise en attente de vérification") }}</b><span class="muted">{{ _("Préparez votre catalogue : il sera proposé aux chantiers dès que l'équipe aura vérifié votre entreprise.") }}</span></div>{% endif %}
 {% include "_pro_home.html" %}
-{% if not pro.hero and not pro.todo and not pro.done %}<div class="card muted">{{ _("Aucune commande pour l'instant. Les chantiers vous trouvent par votre catalogue :") }} <a href="{{ url_for('supplier_catalog') }}">{{ _("ajoutez vos produits et vos prix") }}</a>.</div>{% endif %}
+{% if not me.supplier_terms_at %}<a class="card alert" href="{{ url_for('supplier_terms') }}" style="text-decoration:none;color:inherit"><b>{{ _("Acceptez les conditions fournisseur") }}</b><span class="muted">{{ _("Votre catalogue n'est proposé aux chantiers qu'après acceptation de la commission Fondarox.") }}</span></a>{% endif %}
+{% if not me.verified %}<div class="card alert"><b>{{ _("Entreprise en attente de vérification") }}</b><span class="muted">{{ _("Envoyez votre RCCM et l'adresse de votre dépôt au support. En attendant, préparez votre catalogue : il sera proposé aux chantiers dès que votre entreprise sera vérifiée.") }}</span><a class="btn ghost" href="{{ url_for('supplier_catalog') }}">{{ _("Préparer mon catalogue") }}</a></div>
+{% elif not pro.hero and not pro.todo and not pro.done %}<div class="card"><b>{{ _("Aucune commande pour l'instant") }}</b><span class="muted">{{ _("Les chefs de chantier commandent dans votre catalogue. Plus il est complet et à jour, plus vous recevez de commandes.") }}</span><a class="btn ghost" href="{{ url_for('supplier_catalog') }}">{{ _("Compléter mon catalogue") }}</a></div>{% endif %}
 <a class="ph-link" href="{{ url_for('supplier_catalog') }}">{{ icon('steps') }}<span><b>{{ _("Mon catalogue") }}</b><small>{{ _("Produits, prix et délais vus par les chantiers") }}</small></span><span aria-hidden="true">›</span></a>
 {% if not me.phone %}<div class="card alert"><b>{{ _("Ajoutez votre numéro Mobile Money") }}</b><span class="muted">{{ _("Il sert à recevoir les paiements automatiques.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>{% endif %}
 {% if desk_sup %}</div>{% endif %}

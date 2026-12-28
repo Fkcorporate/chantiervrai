@@ -3,7 +3,7 @@
 <div class="ph-top"><span class="ph-date">{{ greeting }} · {{ today_label }}</span><h1>{{ me.name.split(' ')[0] }}</h1></div>
 {% if pro.hero %}{% set h = pro.hero %}
 <article class="ph-hero{% if not h.thumb %} ph-noimg{% endif %}"{% if h.thumb %} style="--ph-img:url('{{ url_for('proof_thumb', proof_id=h.thumb) }}')"{% endif %}>
-{% if not h.thumb %}<span class="ph-glyph" aria-hidden="true">{{ icon('drone' if me.role == 'pro' else ('steps' if me.role == 'fournisseur' else 'shield')) }}</span>{% endif %}
+{% if not h.thumb %}<span class="ph-glyph" aria-hidden="true">{{ icon('drone' if me.role == 'pro' else ('cube' if me.role == 'fournisseur' else 'shield')) }}</span>{% endif %}
 <span class="ph-kicker">{{ h.kicker }}</span>
 <h2>{{ h.title }}</h2>
 {% if h.sub %}<p>{{ h.sub }}</p>{% endif %}

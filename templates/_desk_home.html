@@ -18,11 +18,11 @@
 <section class="dk-card">
 <div class="dk-ch"><h2>{{ _("Chantiers") }}</h2><a href="{{ url_for('new_project') }}">+ {{ _("Nouveau chantier") }}</a></div>
 <table class="dk-table">
-<thead><tr><th>{{ _("Chantier") }}</th><th>{{ _("Étape en cours") }}</th><th>{{ _("Avancement vérifié") }}</th><th class="dk-hide-md">{{ _("Confiance") }}</th><th class="dk-num">{{ _("Versé / budget") }}</th><th>{{ _("Statut") }}</th></tr></thead>
+<thead><tr><th>{{ _("Chantier") }}</th><th class="dk-hide-lg">{{ _("Étape en cours") }}</th><th>{{ _("Avancement vérifié") }}</th><th class="dk-hide-md">{{ _("Confiance") }}</th><th class="dk-num">{{ _("Versé / budget") }}</th><th>{{ _("Statut") }}</th></tr></thead>
 <tbody>
 {% for r in desk.rows %}<tr data-href="{{ url_for('project', project_id=r.p.id) }}">
-<td><a class="dk-pj" href="{{ url_for('project', project_id=r.p.id) }}"><span class="dk-th"{% if r.cover %} style="background-image:url('{{ url_for('proof_thumb', proof_id=r.cover) }}')"{% endif %}>{% if not r.cover %}{{ r.p.name[:1] }}{% endif %}</span><span><b>{{ r.p.name }}</b><span class="dk-muted">{% if r.chef %}{{ _("Chef :") }} {{ r.chef }}{% else %}{{ r.p.address }}{% endif %}</span></span></a></td>
-<td>{{ r.step }} <span class="dk-muted">· {{ r.idx }}/{{ r.n }}</span></td>
+<td><a class="dk-pj" href="{{ url_for('project', project_id=r.p.id) }}"><span class="dk-th"{% if r.cover %} style="background-image:url('{{ url_for('proof_thumb', proof_id=r.cover) }}')"{% endif %}>{% if not r.cover %}{{ r.p.name[:1] }}{% endif %}</span><span><b>{{ r.p.name }}</b><span class="dk-muted">{% if r.chef %}{{ _("Chef :") }} {{ r.chef }}{% else %}{{ r.p.address }}{% endif %}</span><span class="dk-muted dk-step-in">{{ r.step }} · {{ r.idx }}/{{ r.n }}</span></span></a></td>
+<td class="dk-hide-lg">{{ r.step }} <span class="dk-muted">· {{ r.idx }}/{{ r.n }}</span></td>
 <td><span class="dk-bar"><i style="width:{{ r.pct }}%"></i></span>{{ r.pct }} %</td>
 <td class="dk-hide-md">{% if r.trust is not none %}<span class="dk-chip {{ 'ok' if r.trust >= 70 else ('am' if r.trust >= 50 else 'rd') }}">{{ r.trust }}</span>{% else %}<span class="dk-muted">—</span>{% endif %}</td>
 <td class="dk-num"><b>{{ fcfa(r.paid) }}</b><br><span class="dk-muted">/ {{ fcfa(r.total) }}</span></td>

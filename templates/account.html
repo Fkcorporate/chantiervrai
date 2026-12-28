@@ -12,13 +12,14 @@
 {% endif %}
 <form method="post" class="card">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<span class="muted">{{ ROLES[me.role] }} · {{ me.email }}{% if me.email_confirmed_at %} · <span class="acct-ok">{{ _("adresse confirmée") }}</span>{% endif %}{% if my_org %} · <a href="{{ url_for('org_page') }}">{{ my_org.name }}</a>{% elif me.role in ('proprio', 'pro') %} · <a href="{{ url_for('org_page') }}">{{ _("Créer un espace entreprise") }}</a>{% endif %}</span>
+{% set bo = buyer_only(me) %}<span class="muted">{{ _("Acquéreur") if bo else ROLES[me.role] }} · {{ me.email }}{% if me.email_confirmed_at %} · <span class="acct-ok">{{ _("adresse confirmée") }}</span>{% endif %}{% if my_org %} · <a href="{{ url_for('org_page') }}">{{ my_org.name }}</a>{% elif me.role in ('proprio', 'pro') and not bo %} · <a href="{{ url_for('org_page') }}">{{ _("Créer un espace entreprise") }}</a>{% endif %}</span>
 <label>{{ _("Nom complet") }}<input name="name" value="{{ me.name }}" required></label>
 <label>{{ _("Téléphone (WhatsApp, SMS, Mobile Money)") }}<input name="phone" value="{{ me.phone or '' }}" inputmode="tel" placeholder="{{ _("07 00 00 00 00 ou +225…") }}"></label>
 <b>{{ _("Me prévenir des événements importants par") }}</b>
-<span class="muted">{{ _("Étape à valider, preuve refusée, paiement, rapport de la semaine, inspection.") }}</span>
+<span class="muted">{% if bo %}{{ _("Étape validée sur votre logement, appel de fonds, paiement confirmé.") }}{% elif me.role == 'fournisseur' %}{{ _("Nouvelle commande, livraison à faire, écart de comptage, paiement.") }}{% elif me.role == 'inspecteur' %}{{ _("Nouvelle inspection, rappel de visite, paiement.") }}{% else %}{{ _("Étape à valider, preuve refusée, paiement, rapport de la semaine, inspection.") }}{% endif %}</span>
 {% for ch, label in [('whatsapp', 'WhatsApp'), ('sms', 'SMS'), ('email', 'E-mail')] %}
-<label class="check check-2l"><input type="checkbox" name="notify_{{ ch }}" value="1"{% if me['notify_' ~ ch] %} checked{% endif %}> <span class="c2-txt"><span>{{ label }}</span>{% if not channels[ch] %}<span class="muted">{{ _("bientôt disponible") }}</span>{% endif %}</span></label>
+{% if channels[ch] %}<label class="check check-2l"><input type="checkbox" name="notify_{{ ch }}" value="1"{% if me['notify_' ~ ch] %} checked{% endif %}> <span class="c2-txt"><span>{{ label }}</span></span></label>
+{% else %}{# canal pas encore branché sur ce serveur : le choix est gardé pour plus tard, sans faire croire qu'il marche déjà #}{% if me['notify_' ~ ch] %}<input type="hidden" name="notify_{{ ch }}" value="1">{% endif %}<label class="check check-2l is-off"><input type="checkbox" disabled{% if me['notify_' ~ ch] %} checked{% endif %}> <span class="c2-txt"><span>{{ label }}</span><span class="muted">{{ _("bientôt disponible : votre choix sera appliqué dès son ouverture") }}</span></span></label>{% endif %}
 {% endfor %}
 {% if me.role == 'chef' or (me.role == 'pro' and me.profession == 'entrepreneur') %}
 <b>{{ _("Profil d'entrepreneur") }}</b>
@@ -35,25 +36,25 @@
 <label>{{ _("Présentation et matériel") }}<textarea name="bio" placeholder="{{ _("Ex. DJI Mavic 3 Enterprise, orthophotos avec WebODM") }}">{{ me.bio or '' }}</textarea></label>
 {% if me.verified %}<span class="tag blue">{{ _("Télépilote vérifié") }}</span>{% elif me.anac_ref %}<span class="tag amber">{{ _("Vérification en cours") }}</span>{% endif %}
 {% elif me.role in ('inspecteur', 'fournisseur') %}
-<b>{{ _("Profil d'inspecteur") if me.role == 'inspecteur' else _("Profil du fournisseur") }}</b>
+<b id="profil-inspecteur" class="anchor-target">{{ _("Profil d'inspecteur") if me.role == 'inspecteur' else _("Profil du fournisseur") }}</b>
 <label>{{ _("Zone d'intervention") if me.role == 'inspecteur' else _("Zone de livraison") }}<input name="zone" value="{{ me.zone or '' }}"></label>
 {% if me.role == 'inspecteur' %}<span class="muted">{{ _("Fondarox vous attribue les inspections de votre zone et vous verse la rémunération fixée pour chaque visite, après votre rapport. Vous ne traitez pas d'argent avec le propriétaire.") }}</span>{% endif %}
 <label>{{ _("Présentation") }}<textarea name="bio">{{ me.bio or '' }}</textarea></label>
 {% endif %}
 {% if me.role in ('proprio', 'chef') %}
-{% if me.role == 'proprio' %}<a class="card cardlink" href="{{ url_for('account_features') }}"><b>{{ _("Fonctions de l'appli") }}</b><span class="muted">{{ _("Activez seulement ce dont vous avez besoin sur vos chantiers") }}</span></a>
-{% else %}<label class="check"><input type="checkbox" name="advanced" value="1"{% if me.advanced %} checked{% endif %}> {{ _("Afficher les fonctions avancées : maquette numérique, capteurs, visites 360°, zones et quantités") }}</label>{% endif %}
+{% if me.role == 'proprio' and not bo %}<a class="card cardlink" href="{{ url_for('account_features') }}"><b>{{ _("Fonctions de l'appli") }}</b><span class="muted">{{ _("Activez seulement ce dont vous avez besoin sur vos chantiers") }}</span></a>
+{% elif not bo %}<label class="check"><input type="checkbox" name="advanced" value="1"{% if me.advanced %} checked{% endif %}> {{ _("Afficher les fonctions avancées : maquette numérique, capteurs, visites 360°, zones et quantités") }}</label>{% endif %}
 {% endif %}
 <button class="btn" type="submit">{{ _("Enregistrer") }}</button>
 </form>
-{% if me.role in ('proprio', 'chef') %}
+{% if me.role in ('proprio', 'chef') and not bo %}
 {% from "_beton_macros.html" import frame_switch with context %}
 <div class="card stack"><b>{{ _("Affichage") }}</b><span class="muted">{{ _("Standard : l'essentiel, en mots simples. Expert : les chiffres et le vocabulaire technique.") }}</span>{{ frame_switch(url_for('account')) }}</div>
 {% endif %}
 <nav class="set-list" aria-label="{{ _("Réglages") }}">
-{% if me.role == 'proprio' %}<a class="set-row" href="{{ url_for('api_settings') }}">{{ _("API et webhooks : connecter d'autres logiciels") }}</a>{% endif %}
+{% if me.role == 'proprio' and not bo %}<a class="set-row" href="{{ url_for('api_settings') }}">{{ _("API et webhooks : connecter d'autres logiciels") }}</a>{% endif %}
 <a class="set-row" href="{{ url_for('security') }}">{{ _("Sécurité, double authentification et mes données") }}</a>
-{% if me.role == 'proprio' %}<a class="set-row" href="{{ url_for('subscription') }}">{{ _("Mon abonnement et mes factures") }}</a>{% endif %}
+{% if me.role == 'proprio' and not bo %}<a class="set-row" href="{{ url_for('subscription') }}">{{ _("Mon abonnement et mes factures") }}</a>{% endif %}
 {% if me.is_admin %}<a class="set-row" href="{{ url_for('admin') }}">{{ _("Administration") }}</a>{% endif %}
 {% if me.role == 'fournisseur' %}<a class="set-row" href="{{ url_for('supplier_catalog') }}">{{ _("Mon catalogue de produits") }}</a>{% endif %}
 </nav>

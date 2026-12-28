@@ -20,7 +20,7 @@
 <td><span class="dk-chip {{ m.tone }}">{{ m.label }}</span></td>
 {% if insp %}<td class="dk-num"><b>{{ fcfa(m.amount) if m.amount else '—' }}</b></td>{% endif %}
 </tr>{% endfor %}</tbody></table>
-{% else %}<p class="dk-empty">{% if insp %}{{ _("Aucune demande pour l'instant. Complétez votre zone et votre tarif dans") }} <a href="{{ url_for('account') }}">{{ _("votre compte") }}</a> {{ _(": les propriétaires vous trouvent ainsi.") }}{% else %}{{ _("Aucune mission pour l'instant. Les vols vous sont confiés quand un propriétaire choisit une formule drone.") }}{% endif %}</p>{% endif %}
+{% else %}<p class="dk-empty">{% if insp %}{% if not me.verified %}<b>{{ _("Profil en attente de vérification") }}</b> {{ _("Fondarox vérifie vos diplômes et vos références avant de vous attribuer des inspections. Complétez votre zone d'intervention et votre présentation, puis envoyez vos justificatifs au support.") }}{% else %}{{ _("Fondarox vous attribue les inspections de votre zone. Gardez votre zone et votre présentation à jour.") }}{% endif %} <a href="{{ url_for('account') }}#profil-inspecteur">{{ _("Mon profil d'inspecteur") }} →</a>{% else %}{{ _("Aucune mission pour l'instant. Les vols vous sont confiés quand un propriétaire choisit une formule drone.") }}{% endif %}</p>{% endif %}
 </section>
 </div>
 <aside class="dk-col">

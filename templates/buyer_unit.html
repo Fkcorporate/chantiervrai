@@ -21,7 +21,7 @@
 <h2 class="section-title">{{ _("Les travaux, étape par étape") }}</h2>
 <ol class="by-steps">
 {% for s in st.steps %}{% set done = s.status in ('versement', 'paye') %}
-<li class="{{ 'done' if done else ('now' if st.current and s.id == st.current.id else '') }}"><span class="by-dot" aria-hidden="true">{{ '✓' if done else loop.index }}</span><span>{{ s.name }}{% if done and s.paid_at %}<small>{{ _("validée sur photos vérifiées") }}</small>{% elif st.current and s.id == st.current.id %}<small>{{ _("en cours") }}</small>{% endif %}</span></li>
+<li class="{{ 'done' if done else ('now' if st.current and s.id == st.current.id else '') }}"><span class="by-dot" aria-hidden="true">{{ '✓' if done else loop.index }}</span><span><span class="by-n">{{ s.name }}</span>{% if done and s.paid_at %}<small>{{ _("validée sur photos vérifiées") }}</small>{% elif st.current and s.id == st.current.id %}<small>{{ _("en cours") }}</small>{% endif %}</span></li>
 {% endfor %}
 </ol>
 
