@@ -26,7 +26,9 @@ CURRENT = ("en_cours", "declare")
 SHAPES = ("rect", "L", "U")
 ROOFS = ("tole", "tuile", "dalle")
 MIGRATIONS = {"projects": [("shape", "TEXT"), ("dim_w", "REAL"), ("dim_d", "REAL"), ("floor_h", "REAL"), ("orient", "REAL"),
-                           ("fp_lat", "REAL"), ("fp_lng", "REAL"), ("plan_rooms", "TEXT"), ("shape_source", "TEXT")]}
+                           ("fp_lat", "REAL"), ("fp_lng", "REAL"), ("plan_rooms", "TEXT"), ("shape_source", "TEXT"),
+                           ("wall_color", "TEXT"), ("roof_color", "TEXT"), ("m3d_style", "TEXT"), ("accent_color", "TEXT")],
+              "steps": [("m3d_part", "TEXT")]}       # parties 3D choisies pour l'étape ; vide = d'après son nom, "none" = aucune
 PLAN_MAX = 15 * 1024 * 1024
 M = None
 
@@ -40,7 +42,7 @@ def L(s, **kw):
 
 
 def _norm(s):
-    s = unicodedata.normalize("NFD", (s or "").lower())
+    s = unicodedata.normalize("NFD", (s or "").lower().replace("œ", "oe").replace("æ", "ae"))
     return "".join(c for c in s if unicodedata.category(c) != "Mn")
 
 
@@ -70,6 +72,19 @@ def _level(n, floors):
 def parts_of(name, floors, roof, slab_seen):
     """Parties de la maison que construit une étape, d'après son nom. slab_seen compte les dalles hautes déjà rencontrées."""
     n = _norm(name)
+    # plan simple en grandes étapes : une étape construit plusieurs parties, dans l'ordre du chantier
+    if "gros oeuvre" in n or "gros-oeuvre" in n or "structure" == n.strip():
+        out = ["fond", "soub", "dalle0"]
+        for f in range(floors):
+            out.append(f"murs{f}")
+            if f < floors - 1:
+                out.append(f"dalle{f + 1}")
+        slab_seen[0] = max(slab_seen[0], floors - 1)
+        return out + ["toit"]
+    if "second oeuvre" in n or "second-oeuvre" in n:
+        return ["menext", "enduit", "int"]
+    if "finitions et equipements" in n or n.strip() in ("finitions", "finitions et exterieurs"):
+        return ["peinture", "ext"]
     if "piscine" in n:
         return ["piscine"]
     if "cloture" in n or "portail" in n:
@@ -147,7 +162,8 @@ def model(p, steps, options=None, ifc=None):
         fh = ifc["fh"] or fh
         rooms = ifc["rooms"]
         source = "ifc"
-    roof = _col(p, "roof", None) or ("dalle" if floors >= 3 or btype != "maison" else "tole")
+    style = "moderne" if _col(p, "m3d_style", None) == "moderne" else None
+    roof = "dalle" if style else (_col(p, "roof", None) or ("dalle" if floors >= 3 or btype != "maison" else "tole"))
     surface = float(_col(p, "surface_floor", 0) or 0) or 110 * floors
     shape = _col(p, "shape", "rect") if _col(p, "shape", "rect") in SHAPES else "rect"
     w, d = float(_col(p, "dim_w", 0) or 0), float(_col(p, "dim_d", 0) or 0)
@@ -163,16 +179,29 @@ def model(p, steps, options=None, ifc=None):
         except (ValueError, TypeError):
             rooms = None
     slab_seen, out, used = [0], [], set()
+    valid = set(part_options(floors))
     for st in steps:
         keys = parts_of(st["name"], floors, roof, slab_seen)
+        chosen = _col(st, "m3d_part", None)
+        if chosen == "none":
+            keys = []
+        elif chosen:
+            keys = [k for k in chosen.split(",") if k in valid] or keys
         used.update(keys)
-        out.append({"id": st["id"], "n": st["name"], "k": keys, "s": step_state(st["status"]),
-                    "at": (st["paid_at"] or st["declared_at"]) if st["status"] in VALIDATED else None})
+        state = step_state(st["status"])
+        item = {"id": st["id"], "n": st["name"], "k": keys, "s": state,
+                "at": (st["paid_at"] or st["declared_at"]) if st["status"] in VALIDATED else None}
+        if state == "cur":
+            item["p"] = round(PCT(st), 1)
+        item.update(_step_links(p, st, state))
+        out.append(item)
     opts = set(options or ())
     return {"type": btype, "floors": floors, "w": round(w, 2), "d": round(d, 2), "fh": round(fh, 2), "roof": roof,
             "shape": shape, "orient": float(_col(p, "orient", 0) or 0), "surface": round(surface),
             "beds": _col(p, "rooms", None), "baths": _col(p, "bathrooms", None), "rooms": rooms, "source": source or "auto",
-            "pool": "piscine" in used or "piscine" in opts, "fence": "cloture" in used or "cloture" in opts, "steps": out}
+            "pool": "piscine" in used or "piscine" in opts, "fence": "cloture" in used or "cloture" in opts,
+            "wc": _col(p, "wall_color", None), "rc": _col(p, "roof_color", None), "ac": _col(p, "accent_color", None),
+            "style": style, "steps": out}
 
 
 # --------------------------------------------------------------------------
@@ -283,6 +312,89 @@ def road_model(p, db=None):
             "secs": [[a, b] for _i, a, b in secs], "layers": layers, "steps": steps, "source": "route"}
 
 
+def part_options(floors):
+    """Parties de la maquette, dans l'ordre d'un chantier."""
+    out = ["site", "fouilles", "fond", "soub", "dalle0"]
+    for f in range(floors):
+        out.append(f"murs{f}")
+        if f < floors - 1:
+            out.append(f"dalle{f + 1}")
+    return out + ["toit", "menext", "enduit", "peinture", "int", "ext", "piscine", "cloture", "fin"]
+
+
+def part_label(k):
+    if k.startswith("murs"):
+        f = int(k[4:])
+        return _("Murs du rez-de-chaussée") if f == 0 else _("Murs de l'étage %(n)s", n=f)
+    if k.startswith("dalle") and k != "dalle0":
+        return _("Dalle haute du niveau %(n)s", n=int(k[5:]))
+    names = {"site": _("Terrain et implantation"), "fouilles": _("Fouilles et réseaux enterrés"), "fond": _("Fondations"),
+             "soub": _("Soubassement"), "dalle0": _("Dalle basse"), "toit": _("Toiture"), "menext": _("Portes et fenêtres"),
+             "enduit": _("Enduits"), "peinture": _("Peinture"), "ext": _("Abords et cour"), "int": _("Travaux intérieurs"),
+             "piscine": _("Piscine"), "cloture": _("Clôture et portail"), "fin": _("Réception")}
+    return names.get(k, k)
+
+
+def _step_links(p, st, state):
+    """Lien vers l'étape et miniatures de ses photos vérifiées, pour la bulle qui s'ouvre quand on touche une partie."""
+    try:
+        from flask import has_request_context
+        if not has_request_context():
+            return {}
+        out = {"u": url_for("step_page", project_id=p["id"], step_id=st["id"])}
+        if state != "todo":
+            rows = M.get_db().execute("SELECT id FROM proofs WHERE project_id = ? AND step_id = ? AND ok = 1 ORDER BY id DESC LIMIT 3",
+                                      (p["id"], st["id"])).fetchall()
+            out["ph"] = [url_for("proof_thumb", proof_id=r["id"]) for r in rows]
+        return out
+    except Exception:
+        return {}
+
+
+def step_parts(p, st):
+    """Pour la page d'une étape : les parties de la maquette qu'elle construit, proposées d'après son nom ou choisies."""
+    btype = _col(p, "building_type", "maison")
+    if btype not in BUILDINGS or _col(p, "road_kind", None):
+        return None
+    floors = max(1, min(int(_col(p, "levels", 0) or 0) + 1, 8))
+    style = "moderne" if _col(p, "m3d_style", None) == "moderne" else None
+    roof = "dalle" if style else (_col(p, "roof", None) or ("dalle" if floors >= 3 or btype != "maison" else "tole"))
+    db = M.get_db()
+    seen = [0]
+    auto = []
+    for s2 in db.execute("SELECT id, name FROM steps WHERE project_id = ? ORDER BY position", (p["id"],)):
+        k = parts_of(s2["name"], floors, roof, seen)
+        if s2["id"] == st["id"]:
+            auto = k
+            break
+    chosen = _col(st, "m3d_part", None)
+    opts = part_options(floors)
+    keys = [] if chosen == "none" else ([k for k in (chosen or "").split(",") if k in opts] or auto)
+    return {"auto": auto, "keys": keys, "custom": bool(chosen), "none": chosen == "none",
+            "options": [(k, part_label(k)) for k in opts], "labels": [part_label(k) for k in keys]}
+
+
+def step_part_save(project_id, step_id):
+    p = M.load_project(project_id, roles=("owner", "chef", "intervenant", "inspecteur", "admin"))
+    if not can_shape(g.get("project_role")):
+        abort(403)
+    db = M.get_db()
+    st = db.execute("SELECT * FROM steps WHERE id = ? AND project_id = ?", (step_id, project_id)).fetchone()
+    if not st:
+        abort(404)
+    floors = max(1, min(int(_col(p, "levels", 0) or 0) + 1, 8))
+    if request.form.get("mode") == "auto":
+        val = None
+    else:
+        keys = [k for k in request.form.getlist("part") if k in part_options(floors)]
+        val = ",".join(keys) if keys else "none"
+    db.execute("UPDATE steps SET m3d_part = ? WHERE id = ?", (val, step_id))
+    M.log(project_id, M.L("Maquette 3D : parties de l'étape « %(s)s » mises à jour", s=st["name"]), db, M.current_user()["id"])
+    db.commit()
+    flash(_("Maquette 3D mise à jour pour cette étape."), "ok")
+    return redirect(url_for("step_page", project_id=project_id, step_id=step_id, _anchor="m3d-part"))
+
+
 def PCT(st):
     try:
         import pilotage
@@ -298,7 +410,7 @@ def house_model(p, steps=None):
         if "road_kind" in p.keys() and p["road_kind"]:
             return road_model(p, db)
         if steps is None:
-            steps = db.execute("SELECT id, name, status, paid_at, declared_at FROM steps WHERE project_id = ? ORDER BY position",
+            steps = db.execute("SELECT * FROM steps WHERE project_id = ? ORDER BY position",
                                (p["id"],)).fetchall()
         ifc = latest_ifc(db, p["id"])
         m = model(p, steps, ifc=ifc)
@@ -333,6 +445,14 @@ def save_shape(db, pid, f, source):
             vals["orient"] = (vals["orient"] + 90) % 360
     sets = ", ".join(f"{k} = ?" for k in vals) + ", shape_source = ?"
     args = list(vals.values()) + [source]
+    if f.get("m3d_style") in ("moderne", "classique"):
+        sets += ", m3d_style = ?"
+        args.append(f["m3d_style"] if f["m3d_style"] == "moderne" else None)
+    for ck in ("wall_color", "roof_color", "accent_color"):           # couleurs lues sur une photo de façade
+        if ck in f:
+            v = str(f.get(ck) or "").strip()
+            sets += f", {ck} = ?"
+            args.append(v.upper() if re.fullmatch(r"#[0-9a-fA-F]{6}", v) else None)
     if f.get("roof") in ROOFS:
         sets += ", roof = ?"
         args.append(f["roof"])
@@ -361,7 +481,7 @@ def shape_page(project_id):
         abort(403)
     db = M.get_db()
     if request.method == "POST":
-        save_shape(db, project_id, request.form, request.form.get("source") if request.form.get("source") in ("saisie", "carte", "plan_ia") else "saisie")
+        save_shape(db, project_id, request.form, request.form.get("source") if request.form.get("source") in ("saisie", "carte", "plan_ia", "photo_ia") else "saisie")
         M.log(project_id, L("Forme de la maison mise à jour pour la maquette 3D"))
         db.commit()
         flash(_("Forme enregistrée : la maquette 3D suit maintenant ces cotes."), "ok")
@@ -371,26 +491,44 @@ def shape_page(project_id):
                            ai=M.VISION.ai_enabled(), can_bim=M.bim_can_edit(g.project_role) if hasattr(M, "bim_can_edit") else False)
 
 
+def _read_upload():
+    """Lit le fichier envoyé (plan ou photo de façade) avec l'IA. Retourne (réponse JSON, code)."""
+    if not M.VISION.ai_enabled():
+        return jsonify(ok=False, error=_("La lecture des plans par l'IA n'est pas activée sur ce serveur.")), 400
+    kind = "photo" if request.form.get("kind") == "photo" else "plan"
+    f = request.files.get("plan") or request.files.get("file")
+    if not f or not f.filename:
+        return jsonify(ok=False, error=_("Choisissez la photo de la façade.") if kind == "photo" else _("Choisissez le plan (PDF ou photo).")), 400
+    raw = f.read(PLAN_MAX + 1)
+    if len(raw) > PLAN_MAX:
+        return jsonify(ok=False, error=_("Fichier trop lourd (15 Mo maximum).")), 400
+    pdf = raw[:4] == b"%PDF"
+    if kind == "photo" and pdf:
+        return jsonify(ok=False, error=_("Pour la façade, envoyez une photo (JPEG ou PNG), pas un PDF.")), 400
+    try:
+        r = M.VISION.read_facade(raw) if kind == "photo" else M.VISION.read_house_plan(raw, "application/pdf" if pdf else "image/jpeg")
+    except Exception:
+        M.app.logger.exception("lecture de plan ou de façade")
+        return jsonify(ok=False, error=_("La photo n'a pas pu être lue. Essayez une photo plus nette, de face.") if kind == "photo"
+                       else _("Le plan n'a pas pu être lu. Essayez une image plus nette, ou saisissez les cotes.")), 502
+    r["kind"] = kind
+    return jsonify(ok=True, plan=r), 200
+
+
 def plan_read(project_id):
-    """Lecture d'un plan d'architecte par l'IA : renvoie des cotes et des pièces à vérifier, rien n'est enregistré ici."""
+    """Lecture d'un plan d'architecte ou d'une photo de façade par l'IA : renvoie des valeurs à vérifier, rien n'est enregistré ici."""
     M.load_project(project_id, roles=("owner", "chef", "intervenant", "inspecteur", "admin"))
     if not can_shape(g.project_role):
         abort(403)
-    if not M.VISION.ai_enabled():
-        return jsonify(ok=False, error=_("La lecture des plans par l'IA n'est pas activée sur ce serveur.")), 400
-    f = request.files.get("plan")
-    if not f or not f.filename:
-        return jsonify(ok=False, error=_("Choisissez le plan (PDF ou photo).")), 400
-    raw = f.read(PLAN_MAX + 1)
-    if len(raw) > PLAN_MAX:
-        return jsonify(ok=False, error=_("Plan trop lourd (15 Mo maximum).")), 400
-    media = "application/pdf" if raw[:4] == b"%PDF" else "image/jpeg"
-    try:
-        r = M.VISION.read_plan(raw, media)
-    except Exception:
-        M.app.logger.exception("lecture de plan")
-        return jsonify(ok=False, error=_("Le plan n'a pas pu être lu. Essayez une image plus nette, ou saisissez les cotes.")), 502
-    return jsonify(ok=True, plan=r)
+    return _read_upload()
+
+
+def new_plan_read():
+    """La même lecture, dans le formulaire de création : la maquette est juste dès le départ."""
+    me = M.current_user()
+    if not me or me["role"] not in ("proprio", "pro") and not me["is_admin"]:
+        abort(403)
+    return _read_upload()
 
 
 def init(module):
@@ -403,7 +541,11 @@ def init(module):
     M.house_model = house_model
     app.add_url_rule("/chantiers/<int:project_id>/forme", "house_shape", M.login_required(shape_page), methods=["GET", "POST"])
     app.add_url_rule("/chantiers/<int:project_id>/forme/plan", "house_plan_read", M.login_required(plan_read), methods=["POST"])
+    app.add_url_rule("/chantiers/nouveau/lire-plan", "new_plan_read", M.login_required(new_plan_read), methods=["POST"])
     app.jinja_env.globals["can_shape"] = lambda: can_shape(g.get("project_role"))
+    app.jinja_env.globals["step_parts"] = step_parts
+    app.add_url_rule("/chantiers/<int:project_id>/etapes/<int:step_id>/maquette", "step_part_save",
+                     M.login_required(step_part_save), methods=["POST"])
     orig = M.create_project
 
     def create_project(db, *a, **kw):
@@ -411,9 +553,13 @@ def init(module):
         try:
             from flask import has_request_context
             if has_request_context() and request.method == "POST" and request.endpoint == "new_project" and \
-                    (request.form.get("shape") in ("L", "U") or request.form.get("dim_w") or request.form.get("floor_h")):
-                f = {k: request.form.get(k) for k in ("shape", "dim_w", "dim_d", "floor_h")}
-                save_shape(db, pid, f, "saisie")
+                    (request.form.get("shape") in ("L", "U") or request.form.get("dim_w") or request.form.get("floor_h")
+                     or request.form.get("plan_rooms") or request.form.get("wall_color") or request.form.get("shape_source")
+                     or request.form.get("m3d_style") == "moderne"):
+                f = {k: request.form.get(k) for k in ("shape", "dim_w", "dim_d", "floor_h", "plan_rooms", "wall_color", "roof_color",
+                                                      "accent_color", "m3d_style")}
+                src = request.form.get("shape_source")
+                save_shape(db, pid, f, src if src in ("plan_ia", "photo_ia") else "saisie")
         except Exception:
             M.app.logger.exception("forme à la création")
         return pid

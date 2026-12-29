@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05120d}
+#stage{position:absolute;inset:0;background:radial-gradient(80% 90% at var(--gx,68%) 38%,#1f4a37 0%,#10301f 40%,#08190f 70%,#040d09 100%)}
+#warm{position:absolute;inset:0;opacity:0;background:radial-gradient(55% 45% at var(--gx,68%) 46%,rgba(232,170,92,.30),rgba(201,120,60,.08) 55%,transparent 75%);mix-blend-mode:screen}
+#glow{position:absolute;inset:0;background:radial-gradient(40% 30% at var(--gx,68%) 28%,rgba(229,207,162,.14),transparent 70%);mix-blend-mode:screen}
+.m3d{position:absolute;inset:0}
+canvas{width:100%;height:100%;display:block}
+#vig{position:absolute;inset:0;background:radial-gradient(120% 100% at 50% 50%,transparent 52%,rgba(0,0,0,.62) 100%);pointer-events:none}
+#fade{position:absolute;inset:0;background:#040d09;opacity:0}
+</style></head><body>
+<div id="stage"></div><div id="warm"></div><div id="glow"></div>
+<div class="m3d m3d-dark" id="h" data-auto="0"><canvas></canvas></div>
+<div id="vig"></div><div id="fade"></div>
+<script>
+/* Vidéo d'ouverture : une villa moderne R+1 qui se construit, partie par partie, puis s'allume à la tombée du jour. */
+var Q = new URLSearchParams(location.search), PORTRAIT = Q.get('p') === '1';
+var M = {type: 'maison', floors: 2, w: 17, d: 11, fh: 3.1, roof: 'dalle', style: 'moderne', shape: 'L', surface: 300, pool: true, fence: false,
+         orient: 0, wc: '#F3F2EE', ac: '#3F444E', steps: []};
+document.getElementById('h').dataset.m3d = JSON.stringify(M);
+document.documentElement.style.setProperty('--gx', PORTRAIT ? '50%' : '68%');
+</script>
+<script src="../../static/maison3d.js"></script>
+<script>
+var box = document.getElementById('h');
+var SEQ = ['site', 'fouilles', 'fond', 'soub', 'dalle0', 'murs0', 'dalle1', 'murs1', 'toit', 'menext', 'enduit', 'peinture', 'ext', 'piscine'];
+var DUR = 20, START = 1.1, STEP = 0.86, CUR = 0.56;
+function ease(x) { return x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x); }
+function lerp(a, b, u) { return a + (b - a) * u; }
+window.frameAt = function (t) {
+  var st = {};
+  SEQ.forEach(function (k, i) { var a = START + i * STEP; st[k] = t < a ? 'todo' : (t < a + CUR ? 'cur' : 'done'); });
+  var built = START + SEQ.length * STEP;                       // ≈ 13,1 s : la villa est finie
+  var u = ease(t / (built + 3)), w = ease((t - built) / 3.2);   // caméra ; tombée du jour
+  var yaw = lerp(-1.12, -0.4, u), pitch = lerp(0.6, 0.21, u), zoom = PORTRAIT ? lerp(0.82, 1.08, u) : lerp(0.55, 0.8, u);
+  if (t > built + 3) zoom += (t - built - 3) * (PORTRAIT ? 0.007 : 0.01);   // lente poussée finale
+  var pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 1.1);
+  box._m3d.film({ state: st, yaw: yaw, pitch: pitch, zoom: zoom, pulse: pulse, glow: w, amb: lerp(1, 0.78, w),
+                  cx: PORTRAIT ? 0.5 : lerp(0.6, 0.66, u), cy: PORTRAIT ? 0.72 : 0.6 });
+  var f = t < 0.6 ? 1 - t / 0.6 : (t > DUR - 0.7 ? (t - (DUR - 0.7)) / 0.7 : 0);
+  document.getElementById('fade').style.opacity = f.toFixed(3);
+  document.getElementById('glow').style.opacity = (0.5 + 0.5 * u).toFixed(3);
+  document.getElementById('warm').style.opacity = w.toFixed(3);
+};
+</script></body></html>

@@ -844,3 +844,79 @@ body.theme-nuit .lg-todo::before{border-color:rgba(255,255,255,.1)}
 body.theme-nuit .m3d-view button[aria-pressed=true]{background:#101B16;color:#74DBA8}
 body.theme-nuit .m3d-range::-webkit-slider-thumb{background:#101B16;color:#ECE8DD}
 body.theme-nuit .m3d-range::-moz-range-thumb{background:#101B16;color:#ECE8DD}
+body.theme-nuit .m3d-edit{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .fm-src{background:#251F14;color:#74DBA8}
+body.theme-nuit .fm-drop{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .fm-drop b{color:#74DBA8}
+body.theme-nuit .fm-drop small{color:#93A69D}
+body.theme-nuit .fm-drop-ic{background:#101B16;color:#E3C48E}
+body.theme-nuit .fm-ai-msg.busy{background:#101B16;color:#E3C48E}
+body.theme-nuit .fm-ai-msg.ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .fm-ai-msg.err{background:#2A1912;color:#F3A188}
+body.theme-nuit .fm-rooms div{background:#101B16;color:#ECE8DD}
+body.theme-nuit .fm-sh{background:#101B16;color:#E3C48E}
+body.theme-nuit .fm-ifc{background:#11271C;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .led-pct{color:#74DBA8}
+body.theme-nuit .led-warn b{color:#F3A188}
+body.theme-nuit .vf-t small{color:#93A69D}
+body.theme-nuit .st-m3d-edit>summary{color:#74DBA8}
+body.theme-nuit .m3d-pop{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .m3d-pop-ph img{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-read-btn{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-read-btn small{color:#93A69D}
+body.theme-nuit .npx-read-st{background:#101B16;color:#ECE8DD}
+body.theme-nuit .npx-read-st.ok{background:#11271C;color:#ECE8DD}
+body.theme-nuit .npx-read-st.ok b{color:#74DBA8}
+body.theme-nuit .npx-read-st.bad{background:#101B16;color:#F3A188}
+body.theme-nuit .npx-form{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .npx-form[aria-checked=true]{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .bg-hero h1 small{color:#93A69D}
+body.theme-nuit .bg-delta.bg-ok{color:#74DBA8}
+body.theme-nuit .bg-delta.bg-warn{color:#E3C48E}
+body.theme-nuit .bg-delta.bg-over{color:#F3A188}
+body.theme-nuit .bg-alert.warn{background:#251F14;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .bg-alert.over{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .bg-alert.over b{color:#F3A188}
+body.theme-nuit .bg-alert.warn b{color:#E3C48E}
+body.theme-nuit .bg-track{background:#101B16;color:#ECE8DD}
+body.theme-nuit .bg-legend{color:#93A69D}
+body.theme-nuit .bg-row{border-bottom-color:rgba(255,255,255,.1)}
+body.theme-nuit .bg-plus{color:#E3C48E}
+body.theme-nuit .bg-minus{color:#74DBA8}
+body.theme-nuit .bg-rebase{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .co-impact{background:#101B16;color:#ECE8DD}
+body.theme-nuit .co-impact.bg-warn{background:#251F14;color:#ECE8DD}
+body.theme-nuit .co-impact.bg-over{background:#101B16;color:#F3A188}
+body.theme-nuit .fp-budget{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .fp-bud{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .fp-bud-ic{background:#11271C;color:#74DBA8}
+body.theme-nuit .fp-bud-t small{color:#93A69D}
+body.theme-nuit .fp-bud.bg-warn{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .fp-bud.bg-warn .fp-bud-ic{background:#251F14;color:#E3C48E}
+body.theme-nuit .fp-bud.bg-warn b{color:#E3C48E}
+body.theme-nuit .fp-bud.bg-over{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .fp-bud.bg-over .fp-bud-ic{background:#2A1912;color:#F3A188}
+body.theme-nuit .fp-bud.bg-over b{color:#F3A188}
+body.theme-nuit .mb-help>summary{color:#74DBA8}
+body.theme-nuit .fin-all>summary{color:#74DBA8}
+body.theme-nuit .npx-3d .npx-style button[aria-checked=true]{background:#101B16;color:#74DBA8}
+body.theme-nuit .m3d-goal{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .m3d-src button[aria-pressed=true]{background:#101B16;color:#74DBA8}
+body.theme-nuit .adn-line{background:#101B16;color:#ECE8DD}
+body.theme-nuit .adn-line i{background:#101B16;color:#ECE8DD}
+body.theme-nuit .adn-chip-r{background:#101B16;color:#74DBA8}
+body.theme-nuit .adn-add-ic,body.theme-nuit .adn-read-ic,body.theme-nuit .adn-invite-ic{background:#101B16;color:#E3C48E}
+body.theme-nuit .adn-read-top small{color:#E3C48E}
+body.theme-nuit .adn-vd.adn-ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .adn-vd.adn-avance{background:#101B16;color:#E3C48E}
+body.theme-nuit .adn-vd.adn-retard{background:#101B16;color:#F3A188}
+body.theme-nuit .adn-p{background:#101B16;color:#ECE8DD}
+body.theme-nuit .adn-gread{background:#101B16;color:#ECE8DD}
+body.theme-nuit .adn-card{background:#101B16;color:#ECE8DD}
+body.theme-nuit .adn-card-top small{color:#E3C48E}
+body.theme-nuit .adn-card-top a{color:#74DBA8}
+body.theme-nuit .adn-card-read{color:#ECE8DD}
+body.theme-nuit .adn-invite label{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .adn-invite label:hover{background:#101B16;color:#ECE8DD}
+body.theme-nuit .adn-invite small{color:#93A69D}
+body.theme-nuit .fp-hero-goal .fp-hero-chip{background:#101B16;color:#74DBA8}

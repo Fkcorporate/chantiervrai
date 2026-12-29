@@ -12,10 +12,11 @@
     block: [206, 198, 182], render: [236, 230, 216], paint: [244, 236, 222], band: [201, 164, 106],
     tole: [120, 132, 134], tuile: [168, 74, 46], terrace: [208, 202, 190], glass: [120, 162, 178], frame: [40, 44, 42],
     void: [34, 30, 26], paving: [214, 206, 190], water: [72, 170, 196], coping: [232, 226, 214], fence: [222, 214, 198],
-    room: [250, 246, 238]
+    room: [250, 246, 238], white: [243, 242, 238], anthra: [70, 74, 82], wood: [178, 128, 88]
   };
   var GOLD = [201, 164, 106];
 
+  function hexc(h, fb) { var m = /^#([0-9a-f]{6})$/i.exec(h || ''); if (!m) return fb; var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
   function shade(c, k) { return 'rgb(' + Math.round(c[0] * k) + ',' + Math.round(c[1] * k) + ',' + Math.round(c[2] * k) + ')'; }
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 
@@ -74,8 +75,8 @@
     var P = [];   // polygones : {p:[[x,y,z]…], c, st, …}
     var W = m.w, D = m.d, fh = m.fh || 3, F = m.floors, base = 0.6, slab = 0.22, t = 0.22;
     var ox = -W / 2, oz = -D / 2;          // la maison est centrée sur l'origine, façade côté +z
-    var S = function (k) { return state[k] || null; };
-    function poly(pts, c, st, extra) { var o = { p: pts, c: c, st: st || 'done' }; if (extra) for (var k in extra) o[k] = extra[k]; P.push(o); }
+    var S = function (k) { return state[k] || null; }, FR = state._frac || {}, PK = null;
+    function poly(pts, c, st, extra) { var o = { p: pts, c: c, st: st || 'done' }; if (extra) for (var k in extra) o[k] = extra[k]; if (PK && !o.pk) o.pk = PK; P.push(o); }
     function box(x0, y0, z0, x1, y1, z1, c, st, extra) {
       x0 += ox; x1 += ox; z0 += oz; z1 += oz;
       poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], c, st, extra);
@@ -93,7 +94,9 @@
     // Parcelle
     var mx = 6, mzF = 9, mzB = 5, site = S('site');
     flat(-mx, -mzB, W + mx, D + mzF, 0, MAT.grass, 'ground', { ground: 1 });
+    PK = 'site';
     if (site === 'done' || site === 'cur') WG.forEach(function (g) { flat(g.x - 0.8, g.z - 0.8, g.x + g.w + 0.8, g.z + g.d + 0.8, 0.005, MAT.earth, site, { ground: 1 }); });
+    PK = 'fouilles';
     if (S('fouilles') && S('soub') !== 'done') {
       var fs = S('fouilles');
       WG.forEach(function (g) {
@@ -102,21 +105,25 @@
         });
       });
     }
+    PK = 'ext';
     if (S('ext')) {
       var e = S('ext');
       flat(-1.6, -1.2, W + 1.6, D + 1.6, 0.012, MAT.paving, e, { ground: 1 });
       flat(W / 2 - 0.9, D + 1.6, W / 2 + 0.9, D + mzF, 0.012, MAT.paving, e, { ground: 1 });
     }
+    PK = 'piscine';
     if (m.pool && S('piscine')) {
       var pw = Math.min(8, W * 0.6), px = W + 1.6 - pw - 0.2, pz = D + 2.4, ps = S('piscine');
       flat(px - 0.4, pz - 0.4, px + pw + 0.4, pz + 3.8, 0.02, MAT.coping, ps, { ground: 1 });
       flat(px, pz, px + pw, pz + 3, 0.03, MAT.water, ps, { ground: 1 });
     }
+    PK = null;
     if (m.orient || m.source === 'carte') {        // flèche du nord, posée sur la parcelle
       var a = -(m.orient || 0) * Math.PI / 180, cx0 = -mx + 1.6, cz0 = D + mzF - 1.6, L2 = 1.1;
       var tip = [cx0 + Math.sin(a) * L2, cz0 - Math.cos(a) * L2], lft = [cx0 + Math.sin(a + 2.5) * 0.6, cz0 - Math.cos(a + 2.5) * 0.6], rgt = [cx0 + Math.sin(a - 2.5) * 0.6, cz0 - Math.cos(a - 2.5) * 0.6];
       poly([[tip[0] + ox, 0.04, tip[1] + oz], [lft[0] + ox, 0.04, lft[1] + oz], [cx0 + ox, 0.04, cz0 + oz], [rgt[0] + ox, 0.04, rgt[1] + oz]], GOLD, 'done', { ground: 1, north: [tip[0] + ox, tip[1] + oz] });
     }
+    PK = 'cloture';
     if (m.fence && S('cloture')) {
       var cs = S('cloture'), ch = 1.9, ct = 0.15, gate = 3.2;
       box(-mx, 0, -mzB, W + mx, ch, -mzB + ct, MAT.fence, cs);
@@ -127,10 +134,31 @@
     }
 
     var fo = S('fond'), sb = S('soub'), d0 = S('dalle0');
-    var fin = S('peinture') === 'done' ? MAT.paint : (S('enduit') === 'done' ? MAT.render : MAT.block);
-    var men = S('menext');
+    var fin = S('peinture') === 'done' ? hexc(m.wc, m.style === 'moderne' ? MAT.white : MAT.paint) : (S('enduit') === 'done' ? MAT.render : MAT.block);   // couleur des murs lue sur la photo
+    var men = S('menext'), MOD = m.style === 'moderne';
+    var ZN = MOD ? { cp: 0.55, cu0: 0.63, cu1: 0.93 } : null;     // villa moderne : garage sous auvent à gauche, mur rideau à droite
+    function opens(sd, f) {         // ouvertures d'un côté : {c0, c1, sill, head, door, grid, entry}
+      var o = [], head = Math.min(2.25, fh - slab - 0.45), full = fh - slab;
+      if (sd.blind || sd.len < 2.6) return o;
+      if (MOD && sd.front && sd.len >= 8) {
+        var L0 = sd.len, cp = L0 * ZN.cp, bw = Math.min(2.3, cp * 0.3);
+        if (f === 0) { o.push({ c0: cp * 0.27 - bw / 2, c1: cp * 0.27 + bw / 2, sill: 0.1, head: head }); o.push({ c0: cp * 0.72 - bw / 2, c1: cp * 0.72 + bw / 2, sill: 0.1, head: head }); }
+        else if (f === 1 || f === F - 1) o.push({ c0: L0 * 0.06, c1: cp - L0 * 0.04, sill: 0.08, head: Math.min(full - 0.2, 2.6), grid: 1 });
+        else { o.push({ c0: cp * 0.27 - bw / 2, c1: cp * 0.27 + bw / 2, sill: 0.6, head: head }); o.push({ c0: cp * 0.72 - bw / 2, c1: cp * 0.72 + bw / 2, sill: 0.6, head: head }); }
+        if (f <= 1) o.push({ c0: L0 * ZN.cu0, c1: L0 * ZN.cu1, sill: 0, head: full, grid: 1, entry: f === 0 });
+        else o.push({ c0: L0 * (ZN.cu0 + 0.05), c1: L0 * (ZN.cu1 - 0.05), sill: 0.5, head: head, grid: 1 });
+        return o;
+      }
+      var nwin = Math.max(1, Math.round(sd.len / 3.2)), sg = sd.len / nwin, wd = MOD ? Math.min(2.2, sg * 0.62) : Math.min(1.6, sg * 0.5);
+      for (var k = 0; k < nwin; k++) {
+        var c0 = k * sg + (sg - wd) / 2, door = sd.front && f === 0 && k === Math.floor(nwin / 2);
+        o.push({ c0: c0, c1: c0 + wd, sill: door ? 0 : (MOD ? 0.55 : 0.9), head: head, door: door });
+      }
+      return o;
+    }
     WG.forEach(function (g, gi) {
       var X = g.x, Z = g.z, w = g.w, d = g.d;
+      PK = 'fond';
       if (fo && sb !== 'done') {
         var nx = Math.max(1, Math.round(w / 4)), nz = Math.max(1, Math.round(d / 4));
         for (var i = 0; i <= nx; i++) for (var j = 0; j <= nz; j++) {
@@ -140,11 +168,14 @@
         box(X, 0, Z, X + w, 0.3, Z + 0.3, MAT.footing, fo); box(X, 0, Z + d - 0.3, X + w, 0.3, Z + d, MAT.footing, fo);
         box(X, 0, Z, X + 0.3, 0.3, Z + d, MAT.footing, fo); box(X + w - 0.3, 0, Z, X + w, 0.3, Z + d, MAT.footing, fo);
       }
-      if (sb) box(X, 0, Z, X + w, base, Z + d, MAT.block, sb);
-      if (d0) box(X - 0.05, base, Z - 0.05, X + w + 0.05, base + 0.08, Z + d + 0.05, MAT.concrete, d0);
+      PK = 'soub'; if (sb) box(X, 0, Z, X + w, base, Z + d, MAT.block, sb);
+      PK = 'dalle0'; if (d0) box(X - 0.05, base, Z - 0.05, X + w + 0.05, base + 0.08, Z + d + 0.05, MAT.concrete, d0);
       for (var f = 0; f < F; f++) {
         if (inside && f > cut) break;
         var y0 = base + 0.08 + f * fh, y1 = y0 + fh - slab, ws = S('murs' + f), low = inside && f === cut, wallTop = low ? y0 + 1.1 : y1;
+        PK = 'murs' + f;
+        var fr = FR['murs' + f], partial = ws === 'cur' && fr != null && fr < 0.999 && !low;     // murs qui montent pendant l'étape
+        if (partial) wallTop = y0 + Math.max(0.3, (y1 - y0) * fr);
         if (ws) {
           // les quatre côtés de l'aile ; côté qui touche une autre aile : mur plein, sans fenêtre
           var sides = [
@@ -155,49 +186,58 @@
           if (!g.main && g.x > 0.01 && g.x + g.w < W - 0.01) sides[2].blind = sides[3].blind = true;
           sides.forEach(function (sd) {
             if (sd.skip) return;
-            var dx = (sd.b[0] - sd.a[0]) / sd.len, dz = (sd.b[1] - sd.a[1]) / sd.len, nwin = sd.blind || sd.len < 2.6 ? 0 : Math.max(1, Math.round(sd.len / 3.2));
+            var dx = (sd.b[0] - sd.a[0]) / sd.len, dz = (sd.b[1] - sd.a[1]) / sd.len, ops = opens(sd, f);
             var inx = -sd.out[0] * t, inz = -sd.out[1] * t;
             function seg(u0, u1, ya, yb) {      // morceau de mur épais entre u0 et u1 le long du côté
+              if (u1 - u0 < 0.005 || yb - ya < 0.005) return;
               var ax = sd.a[0] + dx * u0, az = sd.a[1] + dz * u0, bx = sd.a[0] + dx * u1, bz = sd.a[1] + dz * u1;
               var x0 = Math.min(ax, bx, ax + inx, bx + inx), x1 = Math.max(ax, bx, ax + inx, bx + inx), z0 = Math.min(az, bz, az + inz, bz + inz), z1 = Math.max(az, bz, az + inz, bz + inz);
               box(x0, ya, z0, x1, yb, z1, fin, ws, { wall: f });
             }
-            if (!nwin) { seg(0, sd.len, y0, wallTop); return; }
-            var sg = sd.len / nwin, wd = Math.min(1.6, sg * 0.5), sill = 0.9, head = Math.min(2.25, fh - slab - 0.45);
-            for (var k = 0; k < nwin; k++) {
-              var u0 = k * sg, c0 = u0 + (sg - wd) / 2, c1 = c0 + wd, u1 = u0 + sg;
-              var door = sd.front && f === 0 && k === Math.floor(nwin / 2);
-              seg(u0, c0, y0, wallTop); seg(c1, u1, y0, wallTop);
-              if (low) continue;
-              if (!door) seg(c0, c1, y0, y0 + sill);
-              seg(c0, c1, y0 + head, y1);
-              if (ws === 'done') {
-                var ex = sd.out[0] * 0.012, ez = sd.out[1] * 0.012, st2 = men === 'cur' ? 'cur' : 'done';
-                var pax = sd.a[0] + dx * c0 + ex, paz = sd.a[1] + dz * c0 + ez, pbx = sd.a[0] + dx * c1 + ex, pbz = sd.a[1] + dz * c1 + ez;
-                if (door) pane(pax + dx * 0.1, paz + dz * 0.1, pbx - dx * 0.1, pbz - dz * 0.1, y0, y0 + head, men === 'done' ? MAT.frame : MAT.void, st2);
-                else pane(pax, paz, pbx, pbz, y0 + sill, y0 + head, men === 'done' ? MAT.glass : MAT.void, st2, { glass: men === 'done' });
-              }
-            }
+            if (!ops.length || partial) { seg(0, sd.len, y0, wallTop); return; }
+            var u = 0;
+            ops.forEach(function (op) {
+              seg(u, op.c0, y0, wallTop); u = op.c1;
+              if (low) return;
+              if (op.sill > 0) seg(op.c0, op.c1, y0, y0 + op.sill);
+              seg(op.c0, op.c1, y0 + op.head, y1);
+            });
+            seg(u, sd.len, y0, wallTop);
+            if (ws !== 'done' || low) return;
+            var ex = sd.out[0] * 0.012, ez = sd.out[1] * 0.012, st2 = men === 'cur' ? 'cur' : 'done';
+            function at(uu, k) { return [sd.a[0] + dx * uu + ex * k, sd.a[1] + dz * uu + ez * k]; }
+            ops.forEach(function (op) {
+              var A = at(op.c0, 1), B = at(op.c1, 1);
+              if (op.door) { pane(A[0] + dx * 0.1, A[1] + dz * 0.1, B[0] - dx * 0.1, B[1] - dz * 0.1, y0, y0 + op.head, men === 'done' ? MAT.frame : MAT.void, st2); return; }
+              pane(A[0], A[1], B[0], B[1], y0 + op.sill, y0 + op.head, men === 'done' ? MAT.glass : MAT.void, st2, { glass: men === 'done' });
+              if (!op.grid || men !== 'done') return;
+              var n = Math.max(2, Math.round((op.c1 - op.c0) / 1.15));      // montants du mur rideau
+              for (var q = 1; q < n; q++) { var uq = op.c0 + (op.c1 - op.c0) * q / n, M0 = at(uq - 0.04, 2.4), M1 = at(uq + 0.04, 2.4); pane(M0[0], M0[1], M1[0], M1[1], y0 + op.sill, y0 + op.head, MAT.frame, 'done'); }
+              var T0 = at(op.c0, 2.4), T1 = at(op.c1, 2.4), ym = y0 + Math.min(op.head * 0.52, 2.4);
+              pane(T0[0], T0[1], T1[0], T1[1], ym - 0.04, ym + 0.04, MAT.frame, 'done');
+              if (op.entry) { var E0 = at((op.c0 + op.c1) / 2 - 0.55, 3.6), E1 = at((op.c0 + op.c1) / 2 + 0.55, 3.6); pane(E0[0], E0[1], E1[0], E1[1], y0, y0 + 2.35, MAT.frame, 'done'); }
+            });
           });
-          if (S('peinture') === 'done' && !low && g.main) box(X - 0.02, y1 - 0.18, Z + d - 0.01, X + w + 0.02, y1, Z + d + 0.02, MAT.band, 'done');
+          if (!MOD && S('peinture') === 'done' && !low && g.main) box(X - 0.02, y1 - 0.18, Z + d - 0.01, X + w + 0.02, y1, Z + d + 0.02, MAT.band, 'done');
         }
         if (f < F - 1 && !(inside && f >= cut)) {
-          var ds = S('dalle' + (f + 1));
+          var ds = S('dalle' + (f + 1)); PK = 'dalle' + (f + 1);
           if (ds) box(X - 0.12, y1, Z - 0.12, X + w + 0.12, y1 + slab, Z + d + 0.12, MAT.concrete, ds);
         }
       }
       // Toiture de l'aile
-      var top = base + 0.08 + F * fh - slab + 0.04, rs = S('toit');
+      var top = base + 0.08 + F * fh - slab + 0.04, rs = S('toit'); PK = 'toit';
       if (rs && !inside) {
         if (m.roof === 'dalle') {
-          box(X - 0.12, top, Z - 0.12, X + w + 0.12, top + slab, Z + d + 0.12, MAT.terrace, rs);
-          var pt = top + slab, ph = 0.7;
-          box(X - 0.12, pt, Z - 0.12, X + w + 0.12, pt + ph, Z + 0.05, MAT.terrace, rs);
-          box(X - 0.12, pt, Z + d - 0.05, X + w + 0.12, pt + ph, Z + d + 0.12, MAT.terrace, rs);
-          box(X - 0.12, pt, Z + 0.05, X + 0.05, pt + ph, Z + d - 0.05, MAT.terrace, rs);
-          box(X + w - 0.05, pt, Z + 0.05, X + w + 0.12, pt + ph, Z + d - 0.05, MAT.terrace, rs);
+          var TR = MOD && S('peinture') === 'done' ? MAT.white : MAT.terrace;
+          box(X - 0.12, top, Z - 0.12, X + w + 0.12, top + slab, Z + d + 0.12, TR, rs);
+          var pt = top + slab, ph = MOD ? 0.42 : 0.7;
+          box(X - 0.12, pt, Z - 0.12, X + w + 0.12, pt + ph, Z + 0.05, TR, rs);
+          box(X - 0.12, pt, Z + d - 0.05, X + w + 0.12, pt + ph, Z + d + 0.12, TR, rs);
+          box(X - 0.12, pt, Z + 0.05, X + 0.05, pt + ph, Z + d - 0.05, TR, rs);
+          box(X + w - 0.05, pt, Z + 0.05, X + w + 0.12, pt + ph, Z + d - 0.05, TR, rs);
         } else {
-          var c = m.roof === 'tuile' ? MAT.tuile : MAT.tole, o = 0.6, alongX = w >= d || g.main;
+          var c = hexc(m.rc, m.roof === 'tuile' ? MAT.tuile : MAT.tole), o = 0.6, alongX = w >= d || g.main;
           var x0 = X + ox - o, x1 = X + ox + w + o, z0 = Z + oz - o, z1 = Z + oz + d + o, h = Math.min(2.4, (alongX ? d : w) * 0.22), yt = top + h;
           if (alongX) {
             var zm = Z + oz + d / 2;
@@ -214,6 +254,44 @@
         }
       }
     });
+    // Villa moderne : auvent du garage, terrasse vitrée, cadres en saillie, bardage bois
+    var mg = WG[0];
+    if (MOD && !inside && mg.w >= 8) (function () {
+      var X = mg.x, Z = mg.z, w = mg.w, d = mg.d, cp = w * ZN.cp, cu0 = w * ZN.cu0, cu1 = w * ZN.cu1, ZF = Z + d;
+      var painted = S('peinture') === 'done', top = base + 0.08 + F * fh - slab + 0.04;
+      var yC = F >= 2 ? base + 0.08 + fh - slab : top, kC = F >= 2 ? 'dalle1' : 'toit', sC = S(kC);
+      PK = kC;
+      if (sC) {
+        box(X - 0.3, yC, ZF, X + cp, yC + 0.48, ZF + 4.4, painted ? MAT.white : MAT.concrete, sC);          // auvent épais
+        [X + 0.1, X + cp - 0.62].forEach(function (px) { box(px, base, ZF + 3.8, px + 0.5, yC, ZF + 4.3, painted ? MAT.wood : MAT.concrete, sC); });
+      }
+      PK = 'menext';
+      if (F >= 2 && sC === 'done' && (men === 'done' || men === 'cur')) {          // garde-corps vitré de la terrasse au-dessus du garage
+        var gy0 = yC + 0.5, gy1 = gy0 + 1.0, gs = men === 'cur' ? 'cur' : 'done';
+        pane(X - 0.25, ZF + 4.35, X + cp - 0.05, ZF + 4.35, gy0, gy1, MAT.glass, gs, { clear: 1 });
+        pane(X - 0.25, ZF + 1.0, X - 0.25, ZF + 4.35, gy0, gy1, MAT.glass, gs, { clear: 1 });
+        pane(X + cp - 0.05, ZF + 4.35, X + cp - 0.05, ZF + 1.0, gy0, gy1, MAT.glass, gs, { clear: 1 });
+      }
+      var kT = 'murs' + (F - 1), sT = S(kT);
+      PK = kT;
+      if (F >= 2 && sT === 'done') {                 // cadre sombre autour de l'étage, au-dessus du garage
+        var dk = painted ? hexc(m.ac, MAT.anthra) : MAT.concrete, yb = base + 0.08 + (F - 1) * fh, yt = top + slab + 0.42;
+        box(X - 0.3, yt - 0.6, ZF, X + cp, yt, ZF + 1.0, dk, 'done');
+        box(X - 0.3, yb + 0.5, ZF, X + 0.05, yt - 0.6, ZF + 1.0, dk, 'done');
+      }
+      var kW = F >= 2 ? 'murs1' : 'murs0', sW = S(kW);
+      PK = kW;
+      if (sW === 'done') {                           // cadre blanc en saillie autour du mur rideau
+        var yt2 = (F >= 2 ? base + 0.08 + 2 * fh - slab : top) + (F <= 2 ? slab + 0.42 : 0.3);
+        var wc2 = painted ? MAT.white : MAT.concrete;
+        box(X + cu0 - 0.4, base, ZF, X + cu0 - 0.08, yt2, ZF + 0.75, wc2, 'done');
+        box(X + cu1 + 0.08, base, ZF, X + Math.min(w, cu1 + 0.4), yt2, ZF + 0.75, wc2, 'done');
+        box(X + cu0 - 0.4, yt2 - 0.45, ZF, X + Math.min(w, cu1 + 0.4), yt2, ZF + 0.75, wc2, 'done');
+      }
+      PK = 'peinture';
+      if (S('peinture')) box(X + cp + 0.15, base, ZF, X + cu0 - 0.55, yC, ZF + 0.07, MAT.wood, S('peinture'));   // bardage bois près de l'entrée
+    })();
+    PK = null;
     if (inside) {
       var y0r = base + 0.08 + cut * fh;
       rooms(m, cut).forEach(function (r) {
@@ -231,16 +309,24 @@
     var steps = m.steps || [], done = {}, order = steps.filter(function (s) { return s.s === 'done'; });
     order.sort(function (a, b) { return (a.at || '') < (b.at || '') ? -1 : (a.at || '') > (b.at || '') ? 1 : 0; });
     if (upto != null) order.slice(0, upto).forEach(function (s) { done[s.id] = 1; });
-    var st = {};
+    var st = {}, frac = {};
     steps.forEach(function (s) {
       var v = upto == null ? s.s : (done[s.id] ? 'done' : (upto === order.length && s.s === 'cur' ? 'cur' : 'todo'));
-      s.k.forEach(function (k) {
+      // étape en cours : ses parties dans l'ordre, au prorata de son avancement (sous-étapes cochées)
+      var n = s.k.length, nf = v === 'cur' ? Math.min(n, Math.max(0, (s.p || 0) / 100 * n)) : 0, full = Math.floor(nf);
+      s.k.forEach(function (k, i) {
+        var vi = v;
+        if (v === 'cur' && n > 1) vi = i < full ? 'cur' : (i === full ? 'cur' : 'todo');
+        if (v === 'cur' && i === full && nf - full > 0.02) frac[k] = nf - full;
+        else if (v === 'cur' && i === full && n === 1 && s.p > 2 && s.p < 98) frac[k] = s.p / 100;
         var cur = st[k];
-        if (!cur) st[k] = v;
-        else if (cur !== v) st[k] = (cur === 'todo' && v === 'todo') ? 'todo' : 'cur';
+        if (!cur) st[k] = vi;
+        else if (cur !== vi) st[k] = (cur === 'todo' && vi === 'todo') ? 'todo' : (cur === 'done' && vi === 'todo') || (cur === 'todo' && vi === 'done') ? 'cur' : 'cur';
       });
     });
+    st._frac = frac;
     if (!Object.keys(st).some(function (k) { return k.indexOf('murs') === 0; })) {
+      st._frac = {};
       // Plan aux noms libres : on montre la maison au prorata des étapes validées, dans l'ordre d'un chantier
       var seq = ['site', 'fouilles', 'fond', 'soub', 'dalle0'];
       for (var f = 0; f < m.floors; f++) { seq.push('murs' + f); if (f < m.floors - 1) seq.push('dalle' + (f + 1)); }
@@ -250,14 +336,14 @@
       var cut = Math.round(seq.length * dn / n);
       seq.forEach(function (k, i) { st[k] = i < cut ? 'done' : (i === cut && dn < n ? 'cur' : 'todo'); });
     }
-    if (m.esquisse) Object.keys(st).forEach(function (k) { st[k] = 'done'; });   // esquisse : la maison terminée, telle qu'elle pourrait être
+    if (m.esquisse) { Object.keys(st).forEach(function (k) { if (k !== '_frac') st[k] = 'done'; }); st._frac = {}; }   // esquisse : la maison terminée, telle qu'elle pourrait être
     return st;
   }
 
   /* ------------------------------------------------------------ Routes : la chaussée couche par couche, tronçon par tronçon */
   var RMAT = {
     clear: [176, 146, 104], plat: [152, 116, 80], forme: [196, 162, 112], fond: [184, 104, 64], base: [150, 146, 138], renf: [170, 164, 152],
-    impr: [64, 48, 38], asph: [72, 75, 78], old: [128, 124, 116], oldbody: [128, 112, 92], patch: [110, 107, 101], crack: [70, 66, 60], track: [150, 118, 82],
+    impr: [64, 48, 38], asph: [72, 75, 78], old: [128, 124, 116], oldbody: [128, 112, 92], patch: [124, 121, 114], crack: [62, 58, 52], track: [150, 118, 82],
     lat: [200, 112, 62], compact: [172, 94, 54], acc: [190, 120, 74], trench: [94, 72, 52], water: [80, 150, 180], line: [242, 240, 232],
     concrete: [196, 192, 182], post: [236, 234, 228], red: [196, 58, 48], sign: [34, 98, 168], rail: [200, 204, 206], tree: [52, 112, 70], trunk: [96, 72, 50],
     camp: [214, 208, 196]
@@ -490,7 +576,7 @@
     var opt = { inside: false, floor: null }, upto = null, polys = [], dirty = true, raf = 0, visible = true;
     var dark = el.classList.contains('m3d-dark') || document.body.classList.contains('night');
     var isRoad = m.type === 'route';
-    var span = isRoad ? roadGeo(m).span : Math.max(m.w + 12, m.d + 14, (m.floors * m.fh + 3) * 1.6);
+    var span = isRoad ? roadGeo(m).span : Math.max(m.w + 12, m.d + 14 + (m.style === 'moderne' ? 4 : 0), (m.floors * m.fh + 3) * 1.6);
 
     var forced = null;
     function build() { polys = isRoad ? RoadScene(m, upto, opt) : Scene(m, forced || partsState(m, upto), opt); dirty = true; }
@@ -530,7 +616,7 @@
         list.push({ q: q, s: sp2, z: dsum / sp2.length, lit: lit, g: q.ground ? 1 : 0, area: area, i: i });
       }
       list.sort(function (A, B) { return (B.g - A.g) || (A.g ? A.i - B.i : B.z - A.z); });   // le sol dans l'ordre de pose, le reste du plus loin au plus proche
-      var labels = [], shadowed = isRoad, northAt = null;
+      var labels = [], shadowed = isRoad, northAt = null; hits = [];
       for (i = 0; i < list.length; i++) {
         var it = list[i], q2 = it.q, st = q2.st, pts2 = it.s;
         if (!shadowed && !q2.ground) {           // ombre douce sous la maison
@@ -543,9 +629,16 @@
         ctx.beginPath(); ctx.moveTo(pts2[0][0], pts2[0][1]);
         for (j = 1; j < pts2.length; j++) ctx.lineTo(pts2[j][0], pts2[j][1]);
         ctx.closePath();
+        if (q2.pk && st !== 'ground') hits.push([pts2, q2.pk, st]);
         if (st === 'ground' || st === 'done') {
-          var k = it.lit * (q2.ground ? (dark ? 0.82 : 1) : 1);
+          var k = it.lit * (q2.ground ? (dark ? 0.82 : 1) : 1) * filmAmb;
+          if (q2.clear) { ctx.fillStyle = rgba([150, 190, 204], 0.32 * filmAmb); ctx.fill(); ctx.strokeStyle = 'rgba(250,250,250,0.9)'; ctx.lineWidth = 1.2 * dpr; ctx.stroke(); continue; }
           ctx.fillStyle = shade(q2.c, k); ctx.fill();
+          if (q2.glass && filmGlow > 0) {        // fenêtres allumées, à la tombée du jour (vidéo de présentation)
+            var gw = ctx.createLinearGradient(pts2[0][0], pts2[0][1], pts2[2][0], pts2[2][1]);
+            gw.addColorStop(0, 'rgba(255,214,150,' + (0.85 * filmGlow).toFixed(3) + ')'); gw.addColorStop(1, 'rgba(240,160,80,' + (0.75 * filmGlow).toFixed(3) + ')');
+            ctx.fillStyle = gw; ctx.fill();
+          }
           if (q2.glass) {
             var gg = ctx.createLinearGradient(pts2[0][0], pts2[0][1], pts2[2][0], pts2[2][1]);
             gg.addColorStop(0, 'rgba(255,255,255,0.32)'); gg.addColorStop(0.5, 'rgba(255,255,255,0.04)'); gg.addColorStop(1, 'rgba(255,255,255,0.18)');
@@ -592,20 +685,47 @@
       if ((auto && now - idle > 2500) || hasCur) loop();
     }
     function roundRect(x, y, w2, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w2, y, x + w2, y + h, r); ctx.arcTo(x + w2, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w2, y, r); ctx.closePath(); }
-    var hasCur = false, filmPulse = null, camX = 0.5, camY = 0.56;
+    var hasCur = false, filmPulse = null, filmGlow = 0, filmAmb = 1, camX = 0.5, camY = 0.56, hits = [];
+    function inPoly(x, y, P) { var c = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) { var a = P[i], b = P[j]; if (((a[1] > y) !== (b[1] > y)) && (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] || 1e-9) + a[0])) c = !c; } return c; }
+    function pick(cx, cy) {
+      var r = cv.getBoundingClientRect(), x = (cx - r.left) * cv.width / r.width, y = (cy - r.top) * cv.height / r.height;
+      // d'abord ce qui est construit ou en cours, puis les pointillés de ce qui reste à faire
+      for (var i = hits.length - 1; i >= 0; i--) if (hits[i][2] !== 'todo' && inPoly(x, y, hits[i][0])) return hits[i][1];
+      for (i = hits.length - 1; i >= 0; i--) if (inPoly(x, y, hits[i][0])) return hits[i][1];
+      return null;
+    }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function showPart(pk) {
+      var old = el.querySelector('.m3d-pop'); if (old) old.remove();
+      if (!pk || m.esquisse || isRoad) return;
+      var sts = (m.steps || []).filter(function (s) { return s.k.indexOf(pk) >= 0; });
+      if (!sts.length) return;
+      var s0 = sts.filter(function (s) { return s.s === 'cur'; })[0] || sts.filter(function (s) { return s.s === 'todo'; })[0] || sts[sts.length - 1];
+      var lab = s0.s === 'done' ? T.st_done : (s0.s === 'cur' ? T.st_cur + (s0.p ? ' · ' + Math.round(s0.p) + ' %' : '') : T.st_todo);
+      var ph = (s0.ph || []).map(function (u) { return '<img src="' + esc(u) + '" alt="" loading="lazy">'; }).join('');
+      var pop = document.createElement('div'); pop.className = 'm3d-pop m3d-pop-' + s0.s; pop.setAttribute('role', 'dialog');
+      pop.innerHTML = '<button type="button" class="m3d-pop-x" aria-label="' + esc(T.close) + '">×</button><small>' + esc(lab) + '</small><b>' + esc(s0.n) + '</b>' +
+        (ph ? '<span class="m3d-pop-ph">' + ph + '</span>' : (s0.s !== 'todo' ? '<span class="m3d-pop-no">' + esc(T.nophoto) + '</span>' : '')) +
+        (s0.u ? '<a href="' + esc(s0.u) + '">' + esc(T.open) + ' →</a>' : '');
+      (el.querySelector('.m3d-stage') || el).appendChild(pop);
+      pop.querySelector('.m3d-pop-x').addEventListener('click', function () { pop.remove(); });
+    }
     function loop() { if (!raf) raf = requestAnimationFrame(draw); }
     function refresh() { build(); hasCur = !RM && polys.some(function (p) { return p.st === 'cur'; }); loop(); }
 
     // Manipulation au doigt et à la souris
     var drag = null, pinch = null;
-    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yaw, pitch: pitch }; cv.setPointerCapture(e.pointerId); idle = performance.now() + 4000; auto = false; });
+    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yaw, pitch: pitch, x0: e.clientX, y0: e.clientY }; cv.setPointerCapture(e.pointerId); idle = performance.now() + 4000; auto = false; });
     cv.addEventListener('pointermove', function (e) {
       if (!drag) return;
       yaw = drag.yaw + (e.clientX - drag.x) * 0.009;
       pitch = Math.max(0.12, Math.min(1.25, drag.pitch + (e.clientY - drag.y) * 0.005));
       loop();
     });
-    cv.addEventListener('pointerup', function () { drag = null; });
+    cv.addEventListener('pointerup', function (e) {
+      if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6 && !pinch) showPart(pick(e.clientX, e.clientY));    // un simple toucher : la partie et son étape
+      drag = null;
+    });
     cv.addEventListener('wheel', function (e) { if (!el.classList.contains('m3d-full')) return; e.preventDefault(); zoom = Math.max(0.7, Math.min(2.6, zoom * (e.deltaY < 0 ? 1.08 : 0.92))); loop(); }, { passive: false });
     cv.addEventListener('touchmove', function (e) {
       if (e.touches.length !== 2) return; e.preventDefault();
@@ -626,13 +746,21 @@
       setUpto: function (n) { upto = n; refresh(); },
       // Tournage image par image (vidéo de présentation) : état des parties, caméra et respiration du doré imposés
       film: function (o) {
-        auto = false; forced = o.state; yaw = o.yaw; pitch = o.pitch; zoom = o.zoom || 1; filmPulse = o.pulse; camX = o.cx || 0.5; camY = o.cy || 0.56;
-        if (isRoad) { opt.sim = o.sim; polys = RoadScene(m, null, opt); } else polys = Scene(m, forced, opt);
+        auto = false; forced = o.state; yaw = o.yaw; pitch = o.pitch; zoom = o.zoom || 1; filmPulse = o.pulse; filmGlow = o.glow || 0; filmAmb = o.amb || 1; camX = o.cx || 0.5; camY = o.cy || 0.56;
+        if (isRoad) { opt.sim = o.sim; polys = RoadScene(m, null, opt); } else polys = Scene(m, forced || partsState(m, upto), opt);
         hasCur = false; draw(performance.now());
       },
       setState: function (st) { forced = st; refresh(); },
       setInside: function (on, f) { opt.inside = on; opt.floor = f; refresh(); },
-      setModel: function (nm) { m = nm; isRoad = m.type === 'route'; span = isRoad ? roadGeo(m).span : Math.max(m.w + 12, m.d + 14, (m.floors * m.fh + 3) * 1.6); refresh(); },
+      setModel: function (nm) {
+        var was = isRoad; m = nm; isRoad = m.type === 'route';
+        span = isRoad ? roadGeo(m).span : Math.max(m.w + 12, m.d + 14 + (m.style === 'moderne' ? 4 : 0), (m.floors * m.fh + 3) * 1.6);
+        if (was !== isRoad) {        // maison ↔ route : la caméra de chacune
+          yaw = isRoad ? -0.34 : -0.62; pitch = isRoad ? 0.6 : 0.5; zoom = 1; camY = isRoad ? 0.5 : 0.56;
+          var rr = cv.getBoundingClientRect(); if (isRoad && rr.width && rr.width / rr.height < 1.4) { yaw = -0.6; pitch = 0.66; zoom = 0.68; }
+        }
+        resize(); refresh();
+      },
       setSim: function (t) { opt.sim = t; refresh(); },
       redraw: function () { resize(); loop(); }
     };
@@ -661,6 +789,27 @@
       });
       range.style.setProperty('--v', '100%');
     }
+    // Avancement lu sur une photo du chantier : on bascule la maquette entre « validé » et « vu sur la photo »
+    var srcSeg = el.querySelector('.m3d-src');
+    if (srcSeg && m.photo) {
+      srcSeg.hidden = false;
+      srcSeg.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        srcSeg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        var ph = b.dataset.src === 'photo';
+        if (range) range.closest('.m3d-time').hidden = ph || !order.length;
+        el.classList.toggle('m3d-ph', ph);
+        if (!ph) { v.setState(null); return; }
+        var st = { _frac: {} };
+        (m.photo.done || []).forEach(function (k) { st[k] = 'done'; });
+        (m.photo.cur || []).forEach(function (k) { if (!st[k]) st[k] = 'cur'; });
+        ['site', 'fond', 'soub', 'dalle0', 'toit', 'menext', 'enduit', 'peinture', 'int', 'ext', 'piscine', 'cloture'].concat(
+          Array.apply(null, Array(m.floors)).map(function (_, i) { return 'murs' + i; }),
+          Array.apply(null, Array(Math.max(0, m.floors - 1))).map(function (_, i) { return 'dalle' + (i + 1); })).forEach(function (k) { if (!st[k]) st[k] = 'todo'; });
+        if ((m.photo.done || []).length) st.site = 'done';
+        v.setState(st);
+      });
+    }
     var seg = el.querySelector('.m3d-view');
     if (seg) seg.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -681,9 +830,10 @@
     var floors = Math.max(1, Math.min((+o.levels || 0) + 1, 8)), surface = +o.surface || 110 * floors, shape = ['rect', 'L', 'U'].indexOf(o.shape) >= 0 ? o.shape : 'rect';
     var area = Math.max(50, Math.min(surface / floors, 900)) / { rect: 1, L: 0.775, U: 0.73 }[shape], w = Math.round(Math.sqrt(area * 1.35) * 2) / 2, d = Math.round(area / w * 2) / 2;
     if (o.w >= 3 && o.d >= 3) { w = Math.max(o.w, o.d); d = Math.min(o.w, o.d); }
-    var roof = o.roof || (floors >= 3 || o.type !== 'maison' ? 'dalle' : 'tole');
+    var roof = o.style === 'moderne' ? 'dalle' : (o.roof || (floors >= 3 || o.type !== 'maison' ? 'dalle' : 'tole'));
     return { type: o.type, floors: floors, w: w, d: d, fh: o.fh >= 2.2 && o.fh <= 6 ? o.fh : 3, roof: roof, shape: shape, surface: Math.round(surface),
-      beds: o.beds || null, baths: o.baths || null, pool: !!o.pool, fence: !!o.fence, steps: [], esquisse: true };
+      beds: o.beds || null, baths: o.baths || null, pool: !!o.pool, fence: !!o.fence, wc: o.wc || null, rc: o.rc || null, ac: o.ac || null,
+      rooms: o.rooms || null, source: o.source || 'auto', style: o.style === 'moderne' ? 'moderne' : null, steps: [], esquisse: true };
   }
   function floorButtons(el, m) {
     var seg = el.querySelector('.m3d-view'); if (!seg) return;

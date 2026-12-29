@@ -102,11 +102,24 @@
 </div>
 </div>
 
+<div class="card npx-read" id="npx-read">
+<div class="npx-read-h"><b>{{ _("Vous avez un plan ou une photo ?") }}</b><span class="muted">{{ _("L'IA lit les niveaux, la forme, la toiture, les pièces et les couleurs : la maquette 3D ressemble à votre projet dès le départ. Vous vérifiez chaque valeur.") }}</span></div>
+<div class="npx-read-b">
+<label class="npx-read-btn"><input type="file" accept="application/pdf,image/*" data-fz="1" data-kind="plan" hidden><span class="npx-read-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 12h7V4M11 12v8M15 12h5"/></svg></span><span><b>{{ _("Le plan de l'architecte") }}</b><small>{{ _("PDF ou photo du plan") }}</small></span></label>
+<label class="npx-read-btn"><input type="file" accept="image/*" data-fz="1" data-kind="photo" hidden><span class="npx-read-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span><span><b>{{ _("Une photo de façade") }}</b><small>{{ _("Votre maison, ou un modèle que vous aimez") }}</small></span></label>
+</div>
+<p class="npx-read-st" id="npx-read-st" role="status" aria-live="polite" hidden></p>
+<input type="hidden" name="plan_rooms" id="x_plan_rooms"><input type="hidden" name="wall_color" id="x_wc"><input type="hidden" name="roof_color" id="x_rc"><input type="hidden" name="shape_source" id="x_src"><input type="hidden" name="m3d_style" id="x_style"><input type="hidden" name="accent_color" id="x_ac">
+</div>
+
 <section class="m3d m3d-card m3d-dark npx-3d" id="npx-3d" aria-labelledby="npx-3d-h">
 <div class="m3d-top"><span><small>{{ _("Esquisse 3D") }}</small><b id="npx-3d-h">{{ _("Votre projet, en volume") }}</b></span>
 <button type="button" class="m3d-fs" aria-pressed="false" aria-label="{{ _("Plein écran") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 <div class="m3d-stage"><canvas role="img" aria-label="{{ _("Esquisse 3D du projet, mise à jour selon vos réponses") }}"></canvas><span class="m3d-hint" aria-hidden="true">{{ _("Faites glisser pour tourner") }}</span></div>
 <div class="m3d-view" role="group" aria-label="{{ _("Vue") }}"></div>
+<p class="npx-3d-src" id="npx-3d-src"></p>
+<div class="npx-forms" id="npx-forms" role="radiogroup" aria-label="{{ _("Forme de la maison") }}">{% for k, v in (('rect', _("Rectangle")), ('L', _("En L")), ('U', _("En U"))) %}<button type="button" role="radio" class="npx-form" data-shape="{{ k }}" aria-checked="false"><span class="npx-form-3d m3d m3d-dark" data-auto="0"><canvas aria-hidden="true"></canvas></span><b>{{ v }}</b></button>{% endfor %}</div>
+<div class="npx-seg npx-style" id="npx-style" role="radiogroup" aria-label="{{ _("Style de la maison") }}">{% for k, v in (('classique', _("Classique")), ('moderne', _("Villa moderne"))) %}<button type="button" role="radio" data-style="{{ k }}" aria-checked="{{ 'true' if k == 'classique' else 'false' }}">{{ v }}</button>{% endfor %}</div>
 <p class="m3d-note">{{ _("Volume et pièces proposés d'après vos réponses : un point de départ à discuter avec votre architecte, pas un plan de construction.") }}</p>
 </section>
 
@@ -134,6 +147,15 @@
 </div>
 <label>{{ _("Étude de sol") }}<select name="x_soil" class="x-plan"><option value="">{{ _("Je ne sais pas encore") }}</option>{% for k, v in X_SOIL.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select><small class="muted">{{ _("Elle dit quelles fondations faire. « À faire » ajoute une étape au début du plan.") }}</small></label>
 <b class="np-pt">{{ _("La construction") }}</b>
+<span class="npx-lab" id="lab-shape">{{ _("Forme de la maison") }}</span>
+<div class="npx-seg np-shape" role="radiogroup" aria-labelledby="lab-shape" data-for="x_shape">{% for k, v in (('rect', _("Rectangle")), ('L', _("En L")), ('U', _("En U"))) %}<button type="button" role="radio" data-v="{{ k }}">{{ v }}</button>{% endfor %}</div>
+<select name="shape" id="x_shape" class="npx-hidden" tabindex="-1" aria-hidden="true"><option value="rect" selected>rect</option><option value="L">L</option><option value="U">U</option></select>
+<div class="grid3">
+<label>{{ _("Longueur (m)") }}<input name="dim_w" id="x_dimw" inputmode="decimal" placeholder="{{ _("auto") }}"></label>
+<label>{{ _("Largeur (m)") }}<input name="dim_d" id="x_dimd" inputmode="decimal" placeholder="{{ _("auto") }}"></label>
+<label>{{ _("Hauteur d'étage (m)") }}<input name="floor_h" id="x_fh" inputmode="decimal" placeholder="3"></label>
+</div>
+<span class="muted small">{{ _("Vous pourrez aussi tracer la maison sur la carte satellite ou faire lire le plan de l'architecte, depuis la maquette 3D du chantier.") }}</span>
 <div class="grid3">
 <label>{{ _("Fondations") }}<select name="x_foundation" class="x-plan"><option value="">{{ _("Je ne sais pas encore") }}</option>{% for k, v in X_FOUNDATIONS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
 <label>{{ _("Toiture") }}<select name="x_roof" class="x-plan"><option value="">{{ _("Je ne sais pas encore") }}</option>{% for k, v in X_ROOFS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
@@ -235,6 +257,14 @@
 <script>
 (function () {
   var T = {{ {
+    'rd_wait': _("Lecture en cours, une vingtaine de secondes…"), 'rd_plan': _("Lu sur votre plan"), 'rd_photo': _("Lu sur votre photo"),
+    'rd_check': _("Vérifiez les valeurs dans « Préciser mon projet » : vous pouvez tout corriger."), 'rd_err': _("La lecture n'a pas marché. Vous pouvez saisir les cotes à la main."),
+    'rd_rooms': _("%(n)s pièce(s)", n="__N__"), 'rd_colors': _("couleurs reprises"),
+    'src_plan': _("Forme, niveaux et pièces lus sur votre plan."), 'src_photo': _("Niveaux, toiture, forme et couleurs lus sur votre photo."),
+    'src_dims': _("Cotes saisies : __W__ × __D__ m."), 'src_auto': _("__W__ × __D__ m, calculé d'après __S__ m² sur __F__ niveau(x)."),
+    'src_auto0': _("__W__ × __D__ m, calculé pour une maison type : indiquez la surface ou les cotes."), 'src_fix': _("Corriger les cotes"),
+    'src_road': _("Route finie de __K__ km, en __N__ tronçons de __S__ km. Tracé schématique : vous dessinerez l'axe sur la carte après la création."),
+    'road_h': _("Votre route, une fois finie"), 'house_h': _("Votre projet, en volume"),
     'pick': _("Touchez la carte à l'emplacement du terrain."), 'placed': _("Terrain placé"), 'radius': _("rayon"),
     'need_name': _("Donnez un nom au chantier."), 'need_place': _("Placez le terrain sur la carte (ou collez ses coordonnées)."),
     'need_step': _("Ajoutez au moins une étape avec un montant."), 'bad_paste': _("Lien ou coordonnées non reconnus. Dans Google Maps : appui long sur le terrain, puis copiez les deux nombres qui s'affichent."),
@@ -556,7 +586,7 @@
 
   function recap3d() {
     var box = document.getElementById('recap'); if (!box || !window.Maison3D) return;
-    var r = esqModel(); if (BLD.indexOf(r.bt) < 0) return;
+    var r = esqModel(); if (BLD.indexOf(r.bt) < 0 && !r.road) return;
     var hd = box.querySelector('.npx-r-head'); if (!hd || hd.querySelector('.npx-r3d')) return;
     var holder = document.createElement('span'); holder.className = 'npx-r3d m3d m3d-mini m3d-dark'; holder.id = 'npx-r3d';
     holder.dataset.m3d = JSON.stringify(r.m); holder.innerHTML = '<canvas aria-hidden="true"></canvas>'; hd.appendChild(holder); Maison3D.mount(holder);
@@ -615,27 +645,113 @@
   document.getElementById('budget').addEventListener('input', function () {
     var v = num(this.value); document.querySelectorAll('.npx-quick [data-b]').forEach(function (q) { q.classList.toggle('on', +q.dataset.b === v); });
   });
+  /* --- Plan ou photo lus par l'IA : on remplit le formulaire, la personne vérifie --- */
+  var rdSt = document.getElementById('npx-read-st');
+  function setVal(sel, v) { var e = form.querySelector(sel); if (!e || v == null || v === '') return; e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); e.dispatchEvent(new Event('input', { bubbles: true })); }
+  function countRooms(fl, re) { var n = 0; (fl || []).forEach(function (lv) { (lv || []).forEach(function (r) { if (re.test((r.name || '').toLowerCase())) n++; }); }); return n; }
+  form.querySelectorAll('.npx-read input[type=file]').forEach(function (inp) { inp.addEventListener('change', function () {
+    var f = inp.files && inp.files[0]; if (!f) return;
+    var fd = new FormData(); fd.append('csrf', form.querySelector('[name=csrf]').value); fd.append('kind', inp.dataset.kind); fd.append('plan', f);
+    rdSt.hidden = false; rdSt.className = 'npx-read-st'; rdSt.textContent = T.rd_wait;
+    fetch('{{ url_for("new_plan_read") }}', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || T.rd_err);
+      var pl = j.plan, photo = pl.kind === 'photo', bits = [];
+      setVal('#levels', Math.max(0, Math.min((pl.levels || 1) - 1, 5))); bits.push(pl.levels > 1 ? 'R+' + (pl.levels - 1) : 'R+0');
+      if (pl.shape) setVal('#x_shape', pl.shape);
+      if (pl.length) { setVal('[name=dim_w]', pl.length); }
+      if (pl.width) { setVal('[name=dim_d]', pl.width); }
+      if (pl.length && pl.width) bits.push(pl.length + ' × ' + pl.width + ' m');
+      if (pl.floor_height) setVal('[name=floor_h]', pl.floor_height);
+      if (pl.roof) setVal('[name=x_roof]', pl.roof);
+      if (pl.floors && pl.floors.length) {
+        document.getElementById('x_plan_rooms').value = JSON.stringify(pl.floors);
+        var main = countRooms(pl.floors, /chambre|s[ée]jour|salon/), baths = countRooms(pl.floors, /salle d.eau|salle de bain|douche/);
+        if (main) setVal('[name=x_rooms]', main); if (baths) setVal('[name=x_baths]', baths);
+        var all = pl.floors.reduce(function (a, lv) { return a + (lv || []).length; }, 0); bits.push(T.rd_rooms.replace('__N__', all));
+        var area = pl.floors.reduce(function (a, lv) { return a + (lv || []).reduce(function (b, r) { return b + (r.area || 0); }, 0); }, 0);
+        var sf = form.querySelector('[name=surface_floor]'); if (area > 20 && sf && !sf.value) { sf.value = Math.round(area); sf.dispatchEvent(new Event('input')); }
+      }
+      document.getElementById('x_wc').value = pl.wall_color || ''; document.getElementById('x_rc').value = pl.roof_color || '';
+      document.getElementById('x_ac').value = pl.accent_color || ''; if (pl.style) setStyle(pl.style);
+      if (pl.wall_color) bits.push(T.rd_colors);
+      document.getElementById('x_src').value = photo ? 'photo_ia' : 'plan_ia';
+      var pr = document.getElementById('np-precise'); if (pr) pr.open = true;
+      rdSt.className = 'npx-read-st ok';
+      rdSt.innerHTML = '<b>' + escapeHtml((photo ? T.rd_photo : T.rd_plan) + ' : ' + bits.join(' · ')) + '</b><span>' + escapeHtml(T.rd_check) + (pl.note ? ' ' + escapeHtml(pl.note) : '') + '</span>';
+      esqUpdate();
+    }).catch(function (e) { rdSt.className = 'npx-read-st bad'; rdSt.textContent = (e && e.message) || T.rd_err; });
+    inp.value = '';
+  }); });
   /* --- Esquisse 3D : suit le type, les niveaux, la surface, la toiture et les options --- */
   var e3 = document.getElementById('npx-3d');
   function esqModel() {
     var bt = document.getElementById('btype').value, sf = parseFloat(String(form.querySelector('[name=surface_floor]').value).replace(',', '.')) || 0;
     var opts = [].map.call(form.querySelectorAll('.plan-opt:checked'), function (x) { return x.value; });
     var xr = form.querySelector('[name=x_roof]');
+    var g = function (n) { var e = form.querySelector('[name=' + n + ']'); return e ? parseFloat(String(e.value).replace(',', '.')) || 0 : 0; };
+    if (ROAD[bt] && window.Maison3D) return { bt: bt, road: true, m: roadEsq(bt), sf: 0 };
     return { bt: bt, m: window.Maison3D ? Maison3D.esquisse({ type: bt, levels: document.getElementById('levels').value, surface: sf, roof: xr && xr.value ? xr.value : null,
-      pool: opts.indexOf('piscine') >= 0, fence: opts.indexOf('cloture') >= 0 }) : null };
+      pool: opts.indexOf('piscine') >= 0, fence: opts.indexOf('cloture') >= 0, shape: document.getElementById('x_shape').value,
+      w: g('dim_w'), d: g('dim_d'), fh: g('floor_h'), beds: g('x_rooms'), baths: g('x_baths'),
+      wc: document.getElementById('x_wc').value || null, rc: document.getElementById('x_rc').value || null,
+      rooms: (function () { try { return JSON.parse(document.getElementById('x_plan_rooms').value || 'null'); } catch (e) { return null; } })(),
+      source: document.getElementById('x_src').value || null, style: document.getElementById('x_style').value || null, ac: document.getElementById('x_ac').value || null }) : null, sf: sf };
   }
   var BLD = ['maison', 'immeuble', 'residence', 'ecole', 'sante', 'administratif'];
+  /* Route : la route finie, en tronçons d'un kilomètre, tracé schématique en attendant l'axe */
+  var RKIND = { route_neuve: 'construction', route_rehab: 'rehabilitation', route_terre: 'reprofilage' };
+  var RLAY = { construction: ['prep', 'terr', 'forme', 'fond', 'base', 'impr', 'rev', 'fosse', 'ouv', 'sig', 'secu'],
+               rehabilitation: ['prep', 'purge', 'base', 'renf', 'impr', 'rev', 'acc', 'fosse', 'ouv', 'sig', 'secu'],
+               reprofilage: ['prep', 'profil', 'lat', 'compact', 'fosse', 'ouv'] };
+  function roadEsq(bt) {
+    var km = Math.max(0.5, Math.min(parseFloat(String((form.querySelector('[name=x_road_km]') || {}).value || '').replace(',', '.')) || 5, 500)), L = Math.round(km * 1000);
+    var step = L > 60000 ? 5000 : 1000, secs = [], kind = RKIND[bt] || 'construction', layers = {};
+    for (var a = 0; a < L; a += step) secs.push([a, Math.min(L, a + step)]);
+    RLAY[kind].forEach(function (k) { layers[k] = { v: secs.map(function () { return 100; }), s: 'done', ids: [] }; });
+    return { type: 'route', kind: kind, L: L, pk0: 0, secs: secs, layers: layers, steps: [], axis: null, esquisse: true };
+  }
+  function g2(n) { var e = form.querySelector('[name=' + n + ']'); return e ? parseFloat(String(e.value).replace(',', '.')) || 0 : 0; }
+  function fmtN(v) { return String(Math.round(v * 10) / 10).replace('.', ','); }
   function esqUpdate() {
     if (!e3 || !window.Maison3D) return;
-    var r = esqModel(); e3.hidden = BLD.indexOf(r.bt) < 0;
+    var r = esqModel(); e3.hidden = BLD.indexOf(r.bt) < 0 && !r.road;
+    var rd = document.getElementById('npx-read'); if (rd) rd.hidden = e3.hidden || !!r.road;
     if (e3.hidden) return;
-    if (!e3._m3d) { e3.dataset.m3d = JSON.stringify(r.m); Maison3D.floorButtons(e3, r.m); Maison3D.mount(e3); }
-    else { Maison3D.floorButtons(e3, r.m); e3._m3d.setInside(false, null); e3._m3d.setModel(r.m); }
+    var seg = e3.querySelector('.m3d-view');
+    if (r.road) { if (seg) { seg.innerHTML = ''; seg.hidden = true; } } else if (seg) seg.hidden = false;
+    if (!e3._m3d) { e3.dataset.m3d = JSON.stringify(r.m); if (!r.road) Maison3D.floorButtons(e3, r.m); Maison3D.mount(e3); }
+    else { if (!r.road) Maison3D.floorButtons(e3, r.m); e3._m3d.setInside(false, null); e3._m3d.setModel(r.m); }
+    var hb = document.getElementById('npx-3d-h'); if (hb) hb.textContent = r.road ? T.road_h : T.house_h;
+    var nt = e3.querySelector('.m3d-note'); if (nt) nt.hidden = !!r.road;
+    var sty = document.getElementById('npx-style'); if (sty) sty.hidden = !!r.road;
+    // la même surface en rectangle, en L et en U, pour choisir d'un geste
+    var fm = document.getElementById('npx-forms');
+    if (fm) { fm.hidden = !!r.road || g2('dim_w') >= 3;
+      if (!fm.hidden) fm.querySelectorAll('.npx-form').forEach(function (b) {
+        var k = b.dataset.shape, mm = JSON.parse(JSON.stringify(r.m)), box = b.querySelector('.npx-form-3d');
+        var area = Math.max(50, Math.min((mm.surface || 110 * mm.floors) / mm.floors, 900)) / { rect: 1, L: 0.775, U: 0.73 }[k];
+        mm.shape = k; mm.w = Math.round(Math.sqrt(area * 1.35) * 2) / 2; mm.d = Math.round(area / mm.w * 2) / 2; mm.rooms = null;
+        b.setAttribute('aria-checked', document.getElementById('x_shape').value === k ? 'true' : 'false');
+        if (!box._m3d) { box.dataset.m3d = JSON.stringify(mm); Maison3D.mount(box); } else box._m3d.setModel(mm);
+      }); }
+    // d'où viennent les mesures de l'esquisse
+    var src = document.getElementById('npx-3d-src'), m = r.m, typed = g2('dim_w') >= 3 && g2('dim_d') >= 3, t;
+    if (r.road) { src.textContent = T.src_road.replace('__K__', fmtN(m.L / 1000)).replace('__N__', m.secs.length).replace('__S__', fmtN((m.secs[0][1] - m.secs[0][0]) / 1000)); return; }
+    if (m.source === 'plan_ia') t = T.src_plan; else if (m.source === 'photo_ia') t = T.src_photo;
+    else if (typed) t = T.src_dims.replace('__W__', fmtN(m.w)).replace('__D__', fmtN(m.d));
+    else t = (r.sf ? T.src_auto.replace('__S__', fmtN(r.sf)).replace('__F__', m.floors) : T.src_auto0).replace('__W__', fmtN(m.w)).replace('__D__', fmtN(m.d));
+    src.innerHTML = escapeHtml(t) + ' <button type="button" class="npx-3d-fix">' + escapeHtml(T.src_fix) + '</button>';
+    src.querySelector('.npx-3d-fix').addEventListener('click', function () { var pr = document.getElementById('np-precise'); if (pr) pr.open = true; var w = form.querySelector('[name=dim_w]'); if (w) { w.scrollIntoView({ block: 'center' }); w.focus(); } });
     var rec = document.getElementById('npx-r3d'); if (rec && rec._m3d) rec._m3d.setModel(r.m);
   }
   ['btype', 'levels'].forEach(function (id) { document.getElementById(id).addEventListener('change', esqUpdate); });
   form.querySelector('[name=surface_floor]').addEventListener('change', esqUpdate);
-  form.querySelectorAll('.plan-opt, [name=x_roof]').forEach(function (x) { x.addEventListener('change', esqUpdate); });
+  var rk = form.querySelector('[name=x_road_km]'); if (rk) rk.addEventListener('input', esqUpdate);
+  document.querySelectorAll('#npx-forms .npx-form').forEach(function (b) { b.addEventListener('click', function () { setVal('#x_shape', b.dataset.shape); esqUpdate(); }); });
+  function setStyle(v) { document.getElementById('x_style').value = v === 'moderne' ? 'moderne' : 'classique';
+    document.querySelectorAll('#npx-style [data-style]').forEach(function (x) { x.setAttribute('aria-checked', x.dataset.style === document.getElementById('x_style').value ? 'true' : 'false'); }); }
+  document.querySelectorAll('#npx-style [data-style]').forEach(function (b) { b.addEventListener('click', function () { setStyle(b.dataset.style); esqUpdate(); }); });
+  form.querySelectorAll('.plan-opt, [name=x_roof], #x_shape, [name=dim_w], [name=dim_d], [name=floor_h], [name=x_rooms], [name=x_baths]').forEach(function (x) { x.addEventListener('change', esqUpdate); });
   window.addEventListener('DOMContentLoaded', esqUpdate);
   if (document.readyState !== 'loading') setTimeout(esqUpdate, 0);
   show(1);

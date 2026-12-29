@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% from "_m3d.html" import m3d_texts %}
+{% block title %}{{ _("Forme de la maison") }} · {{ p.name }}{% endblock %}
+{% block bodyclass %}np-flow fm-page{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block content %}
+{{ m3d_texts() }}
+<div class="npx-top">
+<a class="npx-close" href="{{ url_for('project', project_id=p.id) }}" aria-label="{{ _("Retour au chantier") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<span class="npx-kicker">{{ p.name }} · <b>{{ _("Maquette 3D") }}</b></span>
+</div>
+<div class="npx-q"><h1>{{ _("Forme de la maison") if hm.type == "maison" else _("Forme du bâtiment") }}</h1><p>{{ _("Donnez à la maquette la vraie forme du projet : saisissez les cotes, tracez la maison sur la carte, ou laissez l'IA lire le plan de l'architecte. Vous vérifiez toujours avant d'enregistrer.") }}</p></div>
+
+{% set SRC = {'auto': _("Volume estimé d'après la surface"), 'saisie': _("Cotes saisies"), 'carte': _("Tracée sur la carte satellite"), 'plan_ia': _("Lue sur le plan par l'IA, puis vérifiée"), 'photo_ia': _("Lue sur une photo de façade par l'IA, puis vérifiée"), 'ifc': _("Maquette de l'architecte (IFC)")} %}
+<section class="m3d m3d-card m3d-dark fm-3d" id="fm-3d" data-m3d='{{ hm|tojson }}' aria-labelledby="fm-3d-h">
+<div class="m3d-top"><span><small>{{ _("Aperçu") }}</small><b id="fm-3d-h">{{ _("Votre maison en 3D") if hm.type == "maison" else _("Le bâtiment en 3D") }}</b></span>
+<span class="fm-src" id="fm-src">{{ SRC.get(hm.source, SRC['auto']) }}</span></div>
+<div class="m3d-stage"><canvas role="img" aria-label="{{ _("Aperçu 3D mis à jour selon la forme saisie") }}"></canvas><span class="m3d-hint" aria-hidden="true">{{ _("Faites glisser pour tourner") }}</span></div>
+<div class="m3d-view" role="group" aria-label="{{ _("Vue") }}"></div>
+</section>
+
+{% if ifc %}
+<div class="card fm-ifc"><span class="fm-ifc-ic" aria-hidden="true">{{ icon('check') }}</span><span><b>{{ _("La maquette de l'architecte est utilisée") }}</b>
+<span class="muted">{{ _("Version %(v)s : %(n)s niveau(x)", v=ifc.version, n=ifc.floors) }}{% if ifc.fh %} · {{ _("%(h)s m d'étage", h=ifc.fh) }}{% endif %}{% if ifc.rooms %} · {{ _("%(n)s pièce(s)", n=ifc.rooms|map('length')|sum) }}{% endif %}. {{ _("Elle fixe les niveaux et les pièces ; la forme et les cotes ci-dessous complètent ce qu'elle ne dit pas.") }}</span></span></div>
+{% endif %}
+
+<form method="post" id="fm" class="fm">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<input type="hidden" name="source" id="fm-source" value="{{ p.shape_source if p.shape_source in ('saisie', 'carte', 'plan_ia', 'photo_ia') else 'saisie' }}">
+<input type="hidden" name="plan_rooms" id="fm-rooms" value="">
+<input type="hidden" name="wall_color" id="fm-wc" value="{{ p.wall_color or '' }}"><input type="hidden" name="roof_color" id="fm-rc" value="{{ p.roof_color or '' }}">
+<input type="hidden" name="orient" id="fm-orient" value="{{ p.orient or 0 }}">
+<input type="hidden" name="fp_lat" id="fm-lat" value="{{ p.fp_lat or p.lat }}">
+<input type="hidden" name="fp_lng" id="fm-lng" value="{{ p.fp_lng or p.lng }}">
+
+{# ---------------------------------------------------------------- 1. Lire le plan de l'architecte #}
+<section class="card stack npx-card fm-ai">
+<div class="fm-h"><span class="fm-n">1</span><span><b>{{ _("Lire le plan de l'architecte") }}</b><small class="muted">{{ _("Plan PDF ou photo bien droite d'un plan de niveau. L'IA lit les cotes et les pièces ; vous vérifiez.") }}</small></span></div>
+{% if ai %}
+<label class="fm-drop"><input type="file" id="fm-plan" accept="application/pdf,image/*" data-fz="1"><span class="fm-drop-ic" aria-hidden="true">{{ icon('folder') }}</span><span><b>{{ _("Choisir le plan") }}</b><small>{{ _("PDF, JPG ou PNG · 15 Mo maximum") }}</small></span></label>
+<label class="fm-drop"><input type="file" id="fm-photo" accept="image/*" data-fz="1"><span class="fm-drop-ic" aria-hidden="true">{{ icon('home') }}</span><span><b>{{ _("Une photo de façade") }}</b><small>{{ _("Niveaux, toiture, forme et couleurs") }}</small></span></label>
+<p class="fm-ai-msg" id="fm-ai-msg" role="status" hidden></p>
+<div class="fm-rooms" id="fm-rooms-view" hidden></div>
+{% else %}
+<p class="muted fm-off">{{ _("La lecture des plans par l'IA n'est pas activée sur ce serveur. Saisissez les cotes ci-dessous ou tracez la maison sur la carte.") }}</p>
+{% endif %}
+</section>
+
+{# ---------------------------------------------------------------- 2. Forme et cotes #}
+<section class="card stack npx-card">
+<div class="fm-h"><span class="fm-n">2</span><span><b>{{ _("Forme et cotes") }}</b><small class="muted">{{ _("Dimensions hors tout, murs compris.") }}</small></span></div>
+<div class="npx-tiles three fm-shapes" role="radiogroup" aria-label="{{ _("Forme") }}">
+{% for k, lab, path in (('rect', _("Rectangle"), 'M5 7h14v10H5z'), ('L', _("En L"), 'M5 5h6v8h8v6H5z'), ('U', _("En U"), 'M4 5h5v8h6V5h5v14H4z')) %}
+<button type="button" role="radio" data-shape="{{ k }}" aria-checked="{{ 'true' if (p.shape or 'rect') == k else 'false' }}"><span class="fm-sh" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="{{ path }}"/></svg></span><b>{{ lab }}</b></button>
+{% endfor %}
+</div>
+<input type="hidden" name="shape" id="fm-shape" value="{{ p.shape or 'rect' }}">
+<div class="grid2">
+<label>{{ _("Longueur") }}<span class="money"><input name="dim_w" id="fm-w" inputmode="decimal" value="{{ p.dim_w or hm.w }}"><em>m</em></span></label>
+<label>{{ _("Largeur (profondeur)") }}<span class="money"><input name="dim_d" id="fm-d" inputmode="decimal" value="{{ p.dim_d or hm.d }}"><em>m</em></span></label>
+</div>
+<div class="grid2">
+<label>{{ _("Hauteur d'un étage") }}<span class="money"><input name="floor_h" id="fm-h" inputmode="decimal" value="{{ p.floor_h or hm.fh }}"><em>m</em></span></label>
+<label>{{ _("Niveaux") }}<select name="levels" id="fm-lv">{% for n in range(0, 8) %}<option value="{{ n }}"{% if (hm.floors - 1) == n %} selected{% endif %}>{{ _("Plain-pied (R+0)") if n == 0 else 'R+' ~ n }}</option>{% endfor %}</select></label>
+</div>
+<span class="npx-lab">{{ _("Toiture") }}</span>
+<div class="npx-seg fm-roof" role="radiogroup" aria-label="{{ _("Toiture") }}">
+{% for k, lab in (('tole', _("Tôles")), ('tuile', _("Tuiles")), ('dalle', _("Terrasse"))) %}<button type="button" role="radio" data-roof="{{ k }}" aria-checked="{{ 'true' if hm.roof == k else 'false' }}">{{ lab }}</button>{% endfor %}
+</div>
+<input type="hidden" name="roof" id="fm-roof" value="{{ hm.roof }}">
+<span class="npx-lab">{{ _("Style de la maison") }}</span>
+<div class="npx-seg fm-style" role="radiogroup" aria-label="{{ _("Style de la maison") }}">
+{% for k, lab in (('classique', _("Classique")), ('moderne', _("Villa moderne"))) %}<button type="button" role="radio" data-style="{{ k }}" aria-checked="{{ 'true' if (hm.style or 'classique') == k else 'false' }}">{{ lab }}</button>{% endfor %}
+</div>
+<small class="muted fm-style-h">{{ _("Villa moderne : toit-terrasse, grandes baies vitrées, auvent du garage, cadres en saillie et bardage bois.") }}</small>
+<input type="hidden" name="m3d_style" id="fm-style" value="{{ hm.style or 'classique' }}"><input type="hidden" name="accent_color" id="fm-ac" value="{{ p.accent_color or '' }}">
+<p class="fm-area muted" id="fm-area" aria-live="polite"></p>
+</section>
+
+{# ---------------------------------------------------------------- 3. Tracer sur la carte #}
+<section class="card stack npx-card fm-mapcard">
+<div class="fm-h"><span class="fm-n">3</span><span><b>{{ _("Placer et orienter sur la carte") }}</b><small class="muted">{{ _("Touchez la carte pour placer la maison, puis tournez-la pour l'aligner sur la parcelle.") }}</small></span></div>
+<div class="npx-mapwrap"><div id="fm-map" class="plot-map np-map"></div></div>
+<label class="fm-rot">{{ _("Orientation") }} <b id="fm-rot-v">{{ (p.orient or 0)|round|int }}°</b>
+<input type="range" id="fm-rot" class="m3d-range fm-range" min="-180" max="180" step="1" value="{{ (p.orient or 0)|round|int }}"></label>
+</section>
+
+{# ---------------------------------------------------------------- 4. Maquette de l'architecte #}
+<section class="card stack npx-card">
+<div class="fm-h"><span class="fm-n">4</span><span><b>{{ _("Maquette 3D de l'architecte (IFC)") }}</b><small class="muted">{{ _("Le fichier exporté de Revit, ArchiCAD ou Allplan est la source la plus fiable : niveaux, hauteurs, pièces et surfaces.") }}</small></span></div>
+{% if can_bim %}<a class="btn ghost" href="{{ url_for('bim', project_id=p.id) }}">{{ _("Importer ou remplacer le fichier IFC") if not ifc else _("Voir la maquette numérique") }}</a>
+{% else %}<p class="muted">{{ _("Demandez à votre architecte de l'importer dans la maquette numérique du chantier.") }}</p>{% endif %}
+</section>
+
+<div class="np-nav"><a class="btn ghost" href="{{ url_for('project', project_id=p.id) }}">{{ _("Annuler") }}</a><button class="btn" type="submit">{{ _("Enregistrer la forme") }}</button></div>
+</form>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+  'use strict';
+  var T = {{ {'ok': _("Plan lu. Vérifiez les cotes et les pièces, puis enregistrez."), 'busy': _("Lecture du plan par l'IA…"),
+              'err': _("Le plan n'a pas pu être lu."), 'area': _("Emprise au sol : %(a)s m² · surface sur tous les niveaux : environ %(t)s m²", a="__A__", t="__T__"),
+              'lv': _("Niveau %(n)s", n="__N__"), 'rdc': _("Rez-de-chaussée"), 'src_s': _("Cotes saisies"), 'src_c': _("Tracée sur la carte satellite"),
+              'src_p': _("Lue sur le plan par l'IA, puis vérifiée"), 'src_f': _("Lue sur une photo de façade par l'IA, puis vérifiée")}|tojson }};
+  var base = {{ hm|tojson }}, box = document.getElementById('fm-3d'), f = document.getElementById('fm');
+  var $ = function (id) { return document.getElementById(id); };
+  function num(v) { return parseFloat(String(v).replace(',', '.')) || 0; }
+  function setSource(s) { $('fm-source').value = s; $('fm-src').textContent = { saisie: T.src_s, carte: T.src_c, plan_ia: T.src_p, photo_ia: T.src_f }[s]; }
+  function model() {
+    var m = JSON.parse(JSON.stringify(base));
+    m.shape = $('fm-shape').value; m.w = num($('fm-w').value) || m.w; m.d = num($('fm-d').value) || m.d;
+    if (m.d > m.w) { var x = m.w; m.w = m.d; m.d = x; }
+    m.fh = num($('fm-h').value) || 3; m.floors = (+$('fm-lv').value || 0) + 1; m.roof = $('fm-roof').value; m.orient = num($('fm-orient').value); m.wc = $('fm-wc').value || null; m.rc = $('fm-rc').value || null;
+    m.style = $('fm-style').value === 'moderne' ? 'moderne' : null; m.ac = $('fm-ac').value || null; if (m.style) m.roof = 'dalle';
+    var r = $('fm-rooms').value; if (r) { try { m.rooms = JSON.parse(r); } catch (e) {} }
+    return m;
+  }
+  function footprint(m) {
+    var ws = window.Maison3D ? Maison3D.wings(m) : [{ w: m.w, d: m.d }];
+    return ws.reduce(function (a, w) { return a + w.w * w.d; }, 0);
+  }
+  function refresh() {
+    var m = model(), a = footprint(m);
+    $('fm-area').textContent = T.area.replace('__A__', Math.round(a)).replace('__T__', Math.round(a * m.floors * 0.85));
+    if (window.Maison3D && box._m3d) { Maison3D.floorButtons(box, m); box._m3d.setInside(false, null); box._m3d.setModel(m); }
+    drawMap(m);
+  }
+  function seg(sel, hidden, attr) {
+    document.querySelectorAll(sel + ' [data-' + attr + ']').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll(sel + ' [data-' + attr + ']').forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+        $(hidden).value = b.dataset[attr]; refresh();
+      });
+    });
+  }
+  seg('.fm-shapes', 'fm-shape', 'shape'); seg('.fm-roof', 'fm-roof', 'roof'); seg('.fm-style', 'fm-style', 'style');
+  function setStyle(v) { $('fm-style').value = v; document.querySelectorAll('.fm-style [data-style]').forEach(function (x) { x.setAttribute('aria-checked', x.dataset.style === v ? 'true' : 'false'); }); }
+  ['fm-w', 'fm-d', 'fm-h', 'fm-lv'].forEach(function (id) { $(id).addEventListener('input', function () { if ($('fm-source').value !== 'carte') setSource('saisie'); refresh(); }); $(id).addEventListener('change', refresh); });
+
+  /* --- Carte satellite : la maison posée et orientée sur la parcelle --- */
+  var map = null, shapeLayer = null;
+  function drawMap(m) {
+    if (!map) return;
+    try { drawMap2(m); } catch (e) { /* carte indisponible : l'aperçu 3D suffit */ }
+  }
+  function drawMap2(m) {
+    var lat = num($('fm-lat').value), lng = num($('fm-lng').value), a = (m.orient || 0) * Math.PI / 180;
+    var kx = 1 / (111320 * Math.cos(lat * Math.PI / 180)), ky = 1 / 110540, ws = Maison3D.wings(m);
+    if (shapeLayer) shapeLayer.remove();
+    shapeLayer = L.layerGroup().addTo(map);
+    ws.forEach(function (w) {
+      var pts = [[w.x, w.z], [w.x + w.w, w.z], [w.x + w.w, w.z + w.d], [w.x, w.z + w.d]].map(function (p) {
+        var x = p[0] - m.w / 2, y = -(p[1] - m.d / 2);                     // façade (+z) vers le bas de la carte avant rotation
+        var xr = x * Math.cos(a) - y * Math.sin(a), yr = x * Math.sin(a) + y * Math.cos(a);
+        return [lat + yr * ky, lng + xr * kx];
+      });
+      L.polygon(pts, { color: '#E5CFA2', weight: 2, fillColor: '#C9A46A', fillOpacity: 0.35 }).addTo(shapeLayer);
+    });
+  }
+  if (window.L && L.map && L.polygon) {
+    var la = num($('fm-lat').value), lo = num($('fm-lng').value);
+    map = L.map('fm-map').setView([la, lo], 19);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar' }).addTo(map);
+    {% if p.radius %}L.circle([{{ p.lat }}, {{ p.lng }}], { radius: {{ p.radius }}, color: '#FFFFFF', weight: 1, dashArray: '4 4', fill: false }).addTo(map);{% endif %}
+    map.on('click', function (e) { $('fm-lat').value = e.latlng.lat.toFixed(7); $('fm-lng').value = e.latlng.lng.toFixed(7); setSource('carte'); drawMap(model()); });
+  } else { var mb = $('fm-map'); mb.classList.add('offline'); mb.innerHTML = '<span>{{ _("Carte indisponible (réseau).") }}</span>'; }
+  $('fm-rot').addEventListener('input', function () {
+    $('fm-orient').value = this.value; $('fm-rot-v').textContent = this.value + '°'; setSource('carte');
+    this.style.setProperty('--v', ((+this.value + 180) / 3.6) + '%'); refresh();
+  });
+  $('fm-rot').style.setProperty('--v', ((+$('fm-rot').value + 180) / 3.6) + '%');
+
+  /* --- Lecture du plan par l'IA --- */
+  [['fm-plan', 'plan'], ['fm-photo', 'photo']].forEach(function (pair) { var up = $(pair[0]); if (up) up.addEventListener('change', function () {
+    if (!up.files.length) return;
+    up.closest('.fm-drop').querySelector('b').textContent = up.files[0].name;
+    var msg = $('fm-ai-msg'), fd = new FormData(); fd.append('plan', up.files[0]); fd.append('kind', pair[1]); fd.append('csrf', f.querySelector('[name=csrf]').value);
+    msg.hidden = false; msg.className = 'fm-ai-msg busy'; msg.textContent = T.busy;
+    fetch('{{ url_for('house_plan_read', project_id=p.id) }}', { method: 'POST', body: fd, headers: { 'X-CSRF-Token': f.querySelector('[name=csrf]').value }, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.error || T.err);
+        var pl = r.plan;
+        if (pl.shape) { $('fm-shape').value = pl.shape; document.querySelectorAll('.fm-shapes [data-shape]').forEach(function (x) { x.setAttribute('aria-checked', x.dataset.shape === pl.shape ? 'true' : 'false'); }); }
+        if (pl.length) $('fm-w').value = pl.length; if (pl.width) $('fm-d').value = pl.width; if (pl.floor_height) $('fm-h').value = pl.floor_height;
+        if (pl.levels) $('fm-lv').value = Math.max(0, pl.levels - 1);
+        if (pl.roof) { $('fm-roof').value = pl.roof; document.querySelectorAll('.fm-roof [data-roof]').forEach(function (x) { x.setAttribute('aria-checked', x.dataset.roof === pl.roof ? 'true' : 'false'); }); }
+        if (pl.floors && pl.floors.length) {
+          $('fm-rooms').value = JSON.stringify(pl.floors);
+          var v = $('fm-rooms-view'); v.hidden = false;
+          v.innerHTML = pl.floors.map(function (lv, i) { return '<div><b>' + (i ? T.lv.replace('__N__', i) : T.rdc) + '</b><span>' + lv.map(function (x) { return x.name + (x.area ? ' · ' + x.area + ' m²' : ''); }).join(' — ') + '</span></div>'; }).join('');
+        }
+        if (pl.kind === 'photo') { $('fm-wc').value = pl.wall_color || ''; $('fm-rc').value = pl.roof_color || ''; $('fm-ac').value = pl.accent_color || ''; if (pl.style) setStyle(pl.style); }
+        msg.className = 'fm-ai-msg ok'; msg.textContent = T.ok + (pl.note ? ' ' + pl.note : '');
+        setSource(pl.kind === 'photo' ? 'photo_ia' : 'plan_ia'); refresh();
+      })
+      .catch(function (e) { msg.className = 'fm-ai-msg err'; msg.textContent = e.message || T.err; });
+  }); });
+  window.addEventListener('DOMContentLoaded', function () { refresh(); });
+  if (document.readyState !== 'loading') setTimeout(refresh, 0);
+})();
+</script>
+{% endblock %}

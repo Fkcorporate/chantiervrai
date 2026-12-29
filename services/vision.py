@@ -402,3 +402,119 @@ def compare_panos(img_before, img_after, zone_name):
             "changes": [str(x)[:120] for x in (r.get("changements") or [])[:5]],
             "check": [str(x)[:120] for x in (r.get("a_verifier") or [])[:3]],
             "same_place": r.get("meme_lieu")}
+
+
+def read_house_plan(raw, media_type):
+    """Lit un plan d'architecte (PDF ou photo) et en tire la forme de la maison et ses pièces, à faire vérifier.
+    (Pour la maquette 3D ; à ne pas confondre avec read_plan, qui sert à la page Lecture de plan.)
+    Retour : {shape, length, width, levels, floor_height, roof, floors: [[{name, area}…], …], note}."""
+    if media_type == "application/pdf":
+        block = {"type": "document", "source": {"type": "base64", "media_type": "application/pdf",
+                                                "data": base64.b64encode(raw).decode()}}
+    else:
+        block = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                             "data": _jpeg_b64(Image.open(io.BytesIO(raw)), 1800)}}
+    r = _call([block, {"type": "text", "text": (
+        "Voici le plan d'une maison ou d'un petit immeuble (plan de niveau, façade ou plan de masse). "
+        "Lis les cotes et les noms des pièces. Réponds uniquement par un objet JSON :\n"
+        '{"forme": "rectangle" | "L" | "U", "longueur_m": nombre (plus grande dimension hors tout), '
+        '"largeur_m": nombre (profondeur hors tout), "niveaux": nombre de niveaux au-dessus du sol (1 pour un plain-pied), '
+        '"hauteur_sous_plafond_m": nombre ou null, "toit": "tole" | "tuile" | "dalle" | null, '
+        '"pieces": [[{"nom": str, "surface_m2": nombre ou null}, ...] pour le rez-de-chaussée, [...] pour le 1er étage, ...], '
+        '"remarque": une phrase en français simple sur ce qui est incertain}.\n'
+        "Si une cote n'est pas lisible, estime-la d'après les autres et dis-le dans la remarque. N'invente pas de pièces.")}],
+        max_tokens=1400)
+    shape = {"rectangle": "rect", "l": "L", "u": "U"}.get(str(r.get("forme") or "").strip().lower(), "rect")
+
+    def num(v, lo, hi):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            return None
+        return round(v, 2) if lo <= v <= hi else None
+    floors = []
+    for lv in (r.get("pieces") or [])[:8]:
+        if isinstance(lv, list):
+            floors.append([{"name": str(x.get("nom") or "?")[:40], "area": num(x.get("surface_m2"), 1, 400)}
+                           for x in lv[:20] if isinstance(x, dict)])
+    return {"shape": shape, "length": num(r.get("longueur_m"), 4, 120), "width": num(r.get("largeur_m"), 4, 120),
+            "levels": max(1, min(int(num(r.get("niveaux"), 1, 8) or 1), 8)), "floor_height": num(r.get("hauteur_sous_plafond_m"), 2.2, 6),
+            "roof": r.get("toit") if r.get("toit") in ("tole", "tuile", "dalle") else None, "floors": floors,
+            "note": str(r.get("remarque") or "")[:300]}
+
+
+def _hex(c):
+    c = str(c or "").strip()
+    return c.upper() if re.fullmatch(r"#[0-9a-fA-F]{6}", c) else None
+
+
+def read_facade(raw):
+    """Photo de la façade d'une maison (existante ou modèle aimé) : niveaux, toit, forme, couleurs, à faire vérifier.
+    Même retour que read_house_plan, avec wall_color et roof_color ; les cotes restent vides sauf si elles se lisent."""
+    block = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                         "data": _jpeg_b64(Image.open(io.BytesIO(raw)), 1600)}}
+    r = _call([block, {"type": "text", "text": (
+        "Voici la photo de la façade d'une maison ou d'un petit immeuble, prise depuis la rue ou le jardin. "
+        "Décris seulement ce qui se voit, pour dessiner une maquette simple. Réponds uniquement par un objet JSON :\n"
+        '{"niveaux": nombre de niveaux au-dessus du sol (1 pour un plain-pied), '
+        '"toit": "tole" | "tuile" | "dalle" (toit-terrasse) | null, '
+        '"forme": "rectangle" | "L" | "U" (vue d\'en haut, d\'après ce qu\'on devine ; rectangle si on ne sait pas), '
+        '"largeur_facade_m": nombre ou null (seulement si une échelle évidente permet de l\'estimer : porte, voiture), '
+        '"couleur_murs": couleur dominante des murs en hexadécimal "#RRGGBB", '
+        '"couleur_toit": couleur du toit en hexadécimal "#RRGGBB" ou null, '
+        '"fenetres_par_niveau": nombre, '
+        '"style": "moderne" (toit-terrasse, volumes cubiques, grandes baies vitrées, auvent ou bardage) | "classique", '
+        '"couleur_accent": couleur des habillages sombres ou du bardage en hexadécimal "#RRGGBB" ou null, '
+        '"remarque": une phrase en français simple sur ce qui est incertain}.\n'
+        "N'invente pas de mesures : mets null quand on ne peut pas savoir.")}], max_tokens=600)
+    shape = {"rectangle": "rect", "l": "L", "u": "U"}.get(str(r.get("forme") or "").strip().lower(), "rect")
+    try:
+        lv = max(1, min(int(float(r.get("niveaux") or 1)), 8))
+    except (TypeError, ValueError):
+        lv = 1
+    try:
+        fw = float(r.get("largeur_facade_m"))
+        fw = round(fw, 1) if 4 <= fw <= 80 else None
+    except (TypeError, ValueError):
+        fw = None
+    return {"shape": shape, "length": fw, "width": None, "levels": lv, "floor_height": None,
+            "roof": "dalle" if str(r.get("style") or "").strip().lower() == "moderne" else (r.get("toit") if r.get("toit") in ("tole", "tuile", "dalle") else None),
+            "floors": [], "wall_color": _hex(r.get("couleur_murs")), "roof_color": _hex(r.get("couleur_toit")),
+            "style": "moderne" if str(r.get("style") or "").strip().lower() == "moderne" else "classique",
+            "accent_color": _hex(r.get("couleur_accent")),
+            "note": str(r.get("remarque") or "")[:300]}
+
+
+def read_progress(img, goal_img, step_names, parts):
+    """Avancement lu sur une photo du chantier : l'étape qui semble atteinte et les parties visibles faites ou en cours.
+    parts : liste de (clé, libellé) des parties de la maquette, dans l'ordre du chantier. Une estimation à faire vérifier."""
+    content = []
+    if goal_img is not None:
+        content += [{"type": "text", "text": "Image du projet terminé (rendu de l'architecte, pour savoir à quoi la maison doit ressembler) :"},
+                    {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _jpeg_b64(goal_img)}}]
+    content += [{"type": "text", "text": "Photo du chantier aujourd'hui :"},
+                {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _jpeg_b64(img, 1400)}}]
+    keys = [k for k, _ in parts]
+    content.append({"type": "text", "text": (
+        "Tu aides un propriétaire qui vit loin de son chantier à comprendre où en est sa maison.\n"
+        f"Étapes prévues, dans l'ordre : {', '.join(step_names)}.\n"
+        "Parties de la maquette, dans l'ordre (clé : libellé) : " + " ; ".join(f"{k} : {lab}" for k, lab in parts) + ".\n"
+        "Regarde la photo du chantier et réponds uniquement par un objet JSON :\n"
+        '{"etape": nom exact de l\'étape la plus avancée qu\'on voit, choisi dans la liste,\n'
+        ' "faites": [clés des parties qu\'on voit terminées], "en_cours": [clés des parties qu\'on voit commencées mais pas finies],\n'
+        ' "description": une ou deux phrases en français simple, sans jargon : ce qui est fait et ce qui reste avant l\'étape suivante,\n'
+        ' "confiance": nombre entre 0 et 1}.\n'
+        "Ne mets dans « faites » que ce qui se voit vraiment. Une partie cachée par l'angle de la photo n'est ni faite ni en cours. "
+        "Ne dis jamais que l'ouvrage est conforme ou solide : tu estimes un avancement, tu ne contrôles pas la qualité.")})
+    r = _call(content, max_tokens=700)
+    def keep(v):
+        return [k for k in (v if isinstance(v, list) else []) if isinstance(k, str) and k in keys]
+    done = keep(r.get("faites"))
+    cur = [k for k in keep(r.get("en_cours")) if k not in done]
+    try:
+        conf = max(0.0, min(float(r.get("confiance") or 0), 1.0))
+    except (TypeError, ValueError):
+        conf = 0.0
+    step = str(r.get("etape") or "")[:80]
+    return {"step": step if step in step_names else "", "done": done, "cur": cur, "confidence": conf,
+            "description": str(r.get("description") or "")[:500]}

@@ -2,7 +2,7 @@
 {% set cur = s.current %}{% set decl = s.steps|selectattr('status', 'equalto', 'declare')|list %}
 <div class="dk-only dk dk-proj">
 <div class="dk-phead">
-<span class="dk-th"{% if cover %} style="background-image:url('{{ url_for('proof_thumb', proof_id=cover.id) }}')"{% endif %}>{% if not cover %}{{ p.name[:1] }}{% endif %}</span>
+{% set gl_dk = goal_of(p) %}<span class="dk-th"{% if cover %} style="background-image:url('{{ url_for('proof_thumb', proof_id=cover.id) }}')"{% elif gl_dk %} style="background-image:url('{{ gl_dk.url }}')"{% endif %}>{% if not cover and not gl_dk %}{{ p.name[:1] }}{% endif %}</span>
 <div style="flex:1;min-width:0"><h1>{{ p.name }}</h1>
 <p class="dk-sub"><span>{{ p.address }}</span>{% if p.chef_id and people.get(p.chef_id) %}<span>· {{ _("Chef :") }} {{ people[p.chef_id].name }}</span>{% endif %}<span>· {{ _("Contrat de %(a)s FCFA", a=fcfa(s.total)) }}</span>{% if pred and pred.predicted_end %}<span>· {{ _("Fin prévue") }} {{ d(pred.predicted_end) }}</span>{% endif %}</p></div>
 {% if trust and trust.score is not none %}<span class="dk-chip {{ 'ok' if trust.score >= 70 else ('am' if trust.score >= 50 else 'rd') }}">{{ _("Confiance %(n)s/100", n=trust.score) }}</span>{% endif %}
@@ -10,7 +10,8 @@
 </div>
 <div class="dk-grid">
 <div class="dk-col">
-{% from "_m3d.html" import m3d %}{% set hm_dk = house_model(p) %}{% if hm_dk %}{{ m3d(hm_dk, hid='m3d-h-dk') }}{% endif %}
+{% from "_m3d.html" import m3d %}{% set hm_dk = house_model(p) %}{% if hm_dk %}{{ m3d(hm_dk, hid='m3d-h-dk', edit_url=url_for('house_shape', project_id=p.id) if can_shape() else None) }}{% endif %}
+{% if hm_dk and hm_dk.type != 'route' %}<div class="dk-goal">{% include "_goal_card.html" %}</div>{% endif %}
 <section class="dk-card"><div class="dk-flow">
 {% for st in s.steps %}{% set state = 'ok' if st.status in ('paye', 'versement') else ('cur' if st.status in ('en_cours', 'declare') else '') %}
 <a class="{{ state }}" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}"><span class="n"><span>{{ '✓' if state == 'ok' else loop.index }}</span>{% if not loop.last %}<i></i>{% endif %}</span><b>{{ st.name }}</b><small>{{ {'paye': _("Payée"), 'versement': _("Validée"), 'declare': _("À valider"), 'en_cours': _("En cours")}.get(st.status, _("À venir")) }} · {{ compact(st.amount) }}</small></a>

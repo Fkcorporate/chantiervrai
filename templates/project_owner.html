@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block bodyclass %}{% if tab == 'accueil' %}feed-home{% if cover %} top-photo fp-photo{% endif %}{% endif %}{% endblock %}
+{% block bodyclass %}{% if tab == 'accueil' %}feed-home{% if cover or goal_of(p) %} top-photo fp-photo{% endif %}{% endif %}{% endblock %}
 {% from "_macros.html" import proof_card, tabs, csrf, risk_pill, tool, icon with context %}
 {% from "_fnicons.html" import fni %}
 {% block title %}{{ p.name }} {{ _("· Fondarox") }}{% endblock %}
@@ -23,6 +23,12 @@
 <a class="fp-hero-chip" href="{{ url_for('project', project_id=p.id, onglet='preuves') }}">{{ icon('check') }}<span>{{ _("Photo vérifiée") }} · {{ ago(cover.created_at) }}</span></a>
 <div class="fp-hero-body"><span class="fp-hero-step">{{ step_line }}</span><h1 id="fp-h1">{{ p.name }}</h1>{% if p.address %}<span class="fp-hero-addr">{{ p.address }}</span>{% endif %}</div>
 </section>
+{% elif goal_of(p) %}{% set gl0 = goal_of(p) %}
+<section class="fp-hero fp-hero-goal" aria-labelledby="fp-h1">
+<img src="{{ gl0.url }}" alt="" decoding="async" fetchpriority="high">
+<a class="fp-hero-chip" href="{{ gl0.page }}"><span>{{ _("Image du projet") }}</span></a>
+<div class="fp-hero-body"><span class="fp-hero-step">{{ step_line }}</span><h1 id="fp-h1">{{ p.name }}</h1>{% if p.address %}<span class="fp-hero-addr">{{ p.address }}</span>{% endif %}</div>
+</section>
 {% else %}
 <div class="fp-head">
 <div><span class="eyebrow">{{ step_line }}</span>
@@ -32,14 +38,20 @@
 
 {# Les trois réponses, dès le premier écran du téléphone : ça avance ? mon argent ? que dois-je décider ? #}
 {% set n_todo = alerts|length if alerts else 0 %}{% set paid_pct = (100 * s.paid / s.total)|round|int if s.total else 0 %}
-<nav class="fp-answers{% if cover %} on-photo{% endif %}" aria-label="{{ _("En bref") }}">
+<nav class="fp-answers{% if cover or goal_of(p) %} on-photo{% endif %}" aria-label="{{ _("En bref") }}">
 <a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><b>{{ s.verified_pct }}<i>%</i></b><small>{{ _("Avancement validé") }}</small><span class="fpa-bar" aria-hidden="true"><span style="width:{{ s.verified_pct }}%"></span></span></a>
 <a href="{{ url_for('payments_ledger', project_id=p.id) }}" title="{{ fcfa(s.paid) }} / {{ fcfa(s.total) }} FCFA"><b>{{ compact(s.paid) }}</b><small>{{ _("versés sur %(t)s", t=compact(s.total)) }}</small></a>
 {% set n_dec = pending_decisions(p.id) %}<a class="{{ 'todo' if n_dec else 'calm' }}" href="{{ url_for('project', project_id=p.id, onglet='valider') }}"><b>{% if n_dec %}{{ n_dec }}{% else %}{{ icon('check') }}{% endif %}</b><small>{{ _("à valider") if n_dec else _("Rien à valider") }}</small></a>
 </nav>
+{% set bgq = budget_of(p) %}{% if bgq and bgq.initial %}<a class="fp-bud bg-{{ bgq.level }}" href="{{ url_for('budget_page', project_id=p.id) }}">
+<span class="fp-bud-ic" aria-hidden="true">{{ icon('wallet') }}</span>
+<span class="fp-bud-t"><b>{% if bgq.level == 'over' %}{{ _("Budget dépassé") }}{% elif bgq.level == 'warn' %}{{ _("Réserve presque utilisée") }}{% else %}{{ _("Budget") }} {{ compact(bgq.current) }}{% endif %}</b>
+<small>{% if bgq.delta > 0 %}{{ _("+%(d)s depuis le départ", d=compact(bgq.delta)) }} · {% elif bgq.level == 'ok' %}{{ _("Dans le budget de départ") }} · {% endif %}{{ _("réserve : reste %(l)s", l=compact([bgq.left, 0]|max)) }}</small></span>
+{% if bgq.used_pct > 0 %}<span class="pg-bar bg-mini fp-bud-bar"><i class="bg-{{ bgq.level }}" style="width:{{ [bgq.used_pct, 100]|min }}%"></i></span>{% endif %}</a>{% endif %}
 
 {% if not full_feed %}{% set pc = pilot_card(p) %}{% if pc %}{% include "_pilot_card.html" %}{% endif %}{% endif %}
-{% if not full_feed %}{% from "_m3d.html" import m3d, m3d_texts %}{% set hm = house_model(p) %}{% if hm %}{{ m3d(hm) }}{% endif %}{% endif %}
+{% if not full_feed %}{% from "_m3d.html" import m3d, m3d_texts %}{% set hm = house_model(p) %}{% if hm %}{{ m3d(hm, hid='m3d', edit_url=url_for('house_shape', project_id=p.id) if can_shape() else None) }}{% endif %}{% endif %}
+{% if not full_feed and hm and hm.type != 'route' %}{% include "_goal_card.html" %}{% endif %}
 {% if not full_feed %}
 {% if not p.chef_id %}<section class="dv fp-invite" aria-labelledby="inv-h">
 <span class="dv-k warm">{{ _("Pour commencer") }}</span>
@@ -125,6 +137,11 @@
 <div><b class="lbl">{{ _("Avancement vérifié") }}</b><b>{{ s.verified_pct }} %</b></div><div class="bar"><div style="width:{{ s.verified_pct }}%"></div></div>
 <div><span>{{ _("Déjà versé") }}</span><b>{{ (100 * s.paid / s.total)|round|int if s.total else 0 }} %</b></div><div class="bar o"><div style="width:{{ (100 * s.paid / s.total)|round|int if s.total else 0 }}%"></div></div>
 </div>
+{% set bgt = budget_of(p) %}{% if bgt and bgt.initial %}<a class="fp-budget bg-{{ bgt.level }}" href="{{ url_for('budget_page', project_id=p.id) }}">
+<span class="fp-budget-h"><span>{{ _("Budget") }}</span><b>{{ compact(bgt.current) }}</b></span>
+<small>{% if bgt.delta > 0 %}{{ _("+%(d)s depuis le départ", d=compact(bgt.delta)) }} · {% endif %}{{ _("réserve : reste %(l)s", l=compact([bgt.left, 0]|max)) }}</small>
+<span class="pg-bar bg-mini"><i class="bg-{{ bgt.level }}" style="width:{{ [bgt.used_pct, 100]|min }}%"></i></span>
+{% if bgt.level != 'ok' %}<em>{{ _("Budget dépassé") if bgt.level == 'over' else _("Réserve presque utilisée") }}</em>{% endif %}</a>{% endif %}
 {% if feed.next %}<a class="fp-gold" href="{{ url_for('step_page', project_id=p.id, step_id=feed.next.id) }}"><span>{{ _("Prochain paiement") }}</span><b>{{ fcfa(feed.next.amount) }} FCFA</b><small>{{ feed.next.name }} · {{ STATUS[feed.next.status] }}</small></a>{% endif %}
 <span class="eyebrow">{{ _("Ces 30 derniers jours") }}</span>
 <dl class="fp-kv">
@@ -373,11 +390,14 @@
 {% if tab == 'preuves' %}
 <h1>{{ _("Preuves") }}</h1>
 {% if not ai_on and my_staff_role %}<div class="muted">{{ _("Analyse IA des photos désactivée sur ce serveur (clé ANTHROPIC_API_KEY absente). Les contrôles GPS, date, doublon et ressemblance restent actifs.") }}</div>{% endif %}
-{# Réglage discret : une ligne, pas une carte en tête de la galerie #}
-<form method="post" action="{{ url_for('project_settings', project_id=p.id) }}" class="pv-set">{{ csrf() }}
+{# Réglage discret : une ligne, pas une carte en tête de la galerie ; en Standard, replié en bas de page #}
+{% set pv_std = ui_frame() == 'standard' %}
+{% set pv_setting %}<form method="post" action="{{ url_for('project_settings', project_id=p.id) }}" class="pv-set">{{ csrf() }}
 <label class="pv-toggle"><input type="checkbox" role="switch" name="require_app_capture" value="1"{% if p.require_app_capture %} checked{% endif %} onchange="this.form.submit()"><span class="pv-sw" aria-hidden="true"></span><span>{{ _("Photos prises dans l'application uniquement") }}<small>{{ _("Les photos importées de la galerie sont refusées") }}</small></span></label>
 <noscript><button class="btn ghost small">{{ _("Enregistrer") }}</button></noscript>
 </form>
+{% endset %}
+{% if not pv_std %}{{ pv_setting }}{% endif %}
 {% set okp = proofs|selectattr('ok')|list %}
 {% if okp %}
 <div class="pv-switch" role="tablist"><button type="button" class="on" data-pv="grid" aria-label="{{ _("Grille") }}">▦ {{ _("Grille") }}</button><button type="button" data-pv="list" aria-label="{{ _("Liste") }}">☰ {{ _("Détail et refus") }}</button></div>
@@ -387,6 +407,7 @@
 {% endif %}
 {% set jps = journal_photos(p, 8) %}{% if jps %}<section class="card"><div class="row"><b>{{ _("Photos du jour") }}</b><a href="{{ url_for('journal_page', project_id=p.id) }}">{{ _("Journal de chantier") }} →</a></div><small class="muted">{{ _("Sans étape : elles informent, elles ne valident rien.") }}</small>{% include "_jp_grid.html" %}</section>{% endif %}
 <div class="proof-grid" id="pv-list"{% if okp %} hidden{% endif %}>{% for pr in proofs %}{{ proof_card(pr, p) }}{% else %}<div class="card muted">{{ _("Aucune preuve reçue.") }}</div>{% endfor %}</div>
+{% if pv_std %}<details class="card pv-set-fold"><summary><span class="sf-t"><b>{{ _("Réglage des preuves") }}</b><small class="muted">{{ _("Photos importées de la galerie : acceptées ou refusées") }}</small></span></summary>{{ pv_setting }}</details>{% endif %}
 <script>
 document.querySelectorAll('[data-pv]').forEach(function (b) {
   b.addEventListener('click', function () {
@@ -703,7 +724,8 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 </div>
 {% set role = 'owner' %}{% include "_orders.html" %}
 {% for a in mat_alerts %}<div class="card alert"><b>{{ a }}</b></div>{% endfor %}
-{% if mat_table %}
+{% if mat_table %}{% set dstd = ui_frame() == 'standard' %}
+{% if dstd %}{% set mbad = mat_table|selectattr('flags')|list %}<details class="card mat-fold"{% if mbad %} open{% endif %}><summary><span class="sf-t"><b>{{ _("Matériaux prévus et facturés") }}</b><small class="muted">{% if mbad %}{{ _("%(n)s ligne(s) à regarder", n=mbad|length) }}{% else %}{{ _("%(n)s ligne(s), rien d'anormal", n=mat_table|length) }}{% endif %}</small></span></summary>{% endif %}
 <div class="card table-wrap">
 <table>
 <thead><tr><th>{{ _("Étape") }}</th><th>{{ _("Matériau") }}</th><th>{{ _("Prévu") }}</th><th>{{ _("Facturé") }}</th><th>{{ _("Dépensé") }}</th></tr></thead>
@@ -716,6 +738,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {% endfor %}
 </tbody></table>
 </div>
+{% if dstd %}</details>{% endif %}
 {% endif %}
 <details class="card">
 <summary><b>{{ _("Quantités prévues par étape") }}</b> <span class="muted">({{ mat_plans|length }})</span></summary>
@@ -810,10 +833,10 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {% endif %}
 {% else %}{% endfor %}
 {% if not documents %}<span class="muted">{{ _("Aucun document. Les PV de réception sont créés automatiquement à chaque étape validée.") }}</span>{% endif %}
-<form method="post" action="{{ url_for('upload_document', project_id=p.id) }}" enctype="multipart/form-data" class="stack">
+<form method="post" action="{{ url_for('upload_document', project_id=p.id) }}" enctype="multipart/form-data" class="stack doc-add">
 {{ csrf() }}
 <div class="grid2">
-<label>{{ _("Type") }}<select name="category">{% for c in DOC_CATEGORIES %}<option value="{{ c }}">{{ _(c) }}</option>{% endfor %}</select></label>
+<label>{{ _("Type") }}<select name="category">{% for c in DOC_CATEGORIES if c != 'DAO' or p.kind == 'public' %}<option value="{{ c }}"{% if c == 'Contrat' and p.kind != 'public' %} selected{% endif %}>{{ _(c) }}</option>{% endfor %}</select></label>
 <label>{{ _("Titre") }}<input name="title" placeholder="{{ _("Contrat de construction") }}"></label>
 </div>
 <label>{{ _("Fichier") }}<input type="file" name="file" required></label>
@@ -840,12 +863,12 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 </form>
 {% endfor %}
 {% if me.id == p.owner_id %}
-<form method="post" action="{{ url_for('manage_members', project_id=p.id) }}" class="stack">{{ csrf() }}
+<form method="post" action="{{ url_for('manage_members', project_id=p.id) }}" class="stack member-add">{{ csrf() }}
 <div class="grid2">
 <label>{{ _("Rôle") }}<select name="role">{% for k, v in MEMBER_ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
 <label>{{ _("E-mail de son compte") }}<input type="email" name="email" required></label>
 </div>
-<span class="muted">{{ _("Co-propriétaire et responsable financier : compte « Propriétaire ». Architecte, ingénieur, conducteur de travaux, entrepreneur, comptable : compte « Professionnel du BTP ». Contrôleur habilité et ingénieur : qualifications vérifiées, ils valident les contrôles techniques. Avec un responsable financier, chaque paiement demande deux validations : la vôtre, puis la sienne.") }}</span>
+{% if ui_frame() == 'standard' %}<details class="mb-help"><summary>{{ _("Quel compte pour qui ?") }}</summary><span class="muted">{{ _("Co-propriétaire et responsable financier : compte « Propriétaire ». Architecte, ingénieur, conducteur de travaux, entrepreneur, comptable : compte « Professionnel du BTP ». Contrôleur habilité et ingénieur : qualifications vérifiées, ils valident les contrôles techniques. Avec un responsable financier, chaque paiement demande deux validations : la vôtre, puis la sienne.") }}</span></details>{% else %}<span class="muted">{{ _("Co-propriétaire et responsable financier : compte « Propriétaire ». Architecte, ingénieur, conducteur de travaux, entrepreneur, comptable : compte « Professionnel du BTP ». Contrôleur habilité et ingénieur : qualifications vérifiées, ils valident les contrôles techniques. Avec un responsable financier, chaque paiement demande deux validations : la vôtre, puis la sienne.") }}</span>{% endif %}
 <button class="btn ghost">{{ _("Ajouter") }}</button>
 </form>
 {% endif %}

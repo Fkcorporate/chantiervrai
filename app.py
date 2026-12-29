@@ -2033,6 +2033,7 @@ def project_functions(p, role=None, advanced=None, features=None):
             it(_("Preuves photo et vidéo"), _("Tout ce qui a été vérifié sur le terrain"), tab("preuves"), "cam"),
             it(_("Étapes et paiements"), _("Avancement, validations, bons à payer"), tab("etapes"), "steps"),
             it(_("Vues satellite et plan"), _("Comparer le terrain dans le temps"), tab("vues"), "sat"),
+            advanced and it(_("Aujourd'hui / Demain"), _("La photo du chantier face à l'image du projet"), u("today_tomorrow"), "cam"),
             it(_("Drone et caméra"), _("Passages de drone programmés, caméra du chantier"), u("aerial_page"), "drone"),
             it(_("Scan 3D au sol"), _("Faire le tour du chantier : modèle 3D"), u("scan_page"), "drone"),
             it(_("Notes du chantier"), _("Messages vocaux et écrits du chef"), u("site_notes_page"), "note"),
@@ -2050,6 +2051,7 @@ def project_functions(p, role=None, advanced=None, features=None):
             advanced and it(_("Quantités installées"), _("Mètres, m² et m³ réellement posés"), u("quantities"), "qty"),
         ])
         grp("argent", _("Argent"), [
+            it(_("Budget des travaux"), _("Départ, actuel, réserve pour imprévus"), u("budget_page"), "wallet"),
             it(_("Demandes d'achat du chef"), _("Accepter, payer, voir la livraison"), u("purchases_page"), "money"),
             it(_("Travaux supplémentaires"), _("Avenants : montant et délai à accepter"), u("change_orders_page"), "plan"),
             it(_("Situation des travaux et décompte"), _("Ce qui est fait, payé, restant"), u("decompte"), "money"),
@@ -5231,9 +5233,15 @@ def payments_ledger(project_id):
     dues = project_payments(db, p)
     if g.project_role == "chef":
         dues = [d for d in dues if d["payee_id"] == current_user()["id"]]
-    tot = {k: sum(d[k] for d in dues) for k in ("amount", "confirmed", "declared")}
-    tot["remaining"] = sum(max(d["amount"] - d["confirmed"], 0) for d in dues if not d["done"])
+    for d in dues:
+        # payé et confirmé à la validation, sans paiement déclaré à part : c'est payé, pas « 0 reçu »
+        d["direct"] = bool(d["done"] and not d["confirmed"] and not d["declared"])
+        d["paid"] = d["amount"] if d["direct"] else d["confirmed"]
+    tot = {k: sum(d[k] for d in dues) for k in ("amount", "confirmed", "declared", "paid")}
+    tot["remaining"] = sum(max(d["amount"] - d["paid"], 0) for d in dues if not d["done"])
+    tot["to_confirm"] = sum(d["declared"] for d in dues if not d["done"])
     tot["contested"] = sum(1 for d in dues for r in d["records"] if r["status"] == "conteste")
+    tot["pct"] = round(100 * tot["paid"] / tot["amount"]) if tot["amount"] else 0
     if request.args.get("format") == "csv":
         out = io.StringIO()
         w = csv.writer(out, delimiter=";")
@@ -5241,8 +5249,9 @@ def payments_ledger(project_id):
                     _("Montant payé (FCFA)"), _("Moyen"), _("Référence"), _("Statut"), _("Reçu (empreinte SHA-256)")])
         for d in dues:
             if not d["records"]:
-                w.writerow([d["ref"], I18N.render(d["label"]), user_name(db, d["payee_id"]), d["amount"], "", "", "", "",
-                            _("À payer"), ""])
+                w.writerow([d["ref"], I18N.render(d["label"]), user_name(db, d["payee_id"]), d["amount"], "",
+                            d["amount"] if d["direct"] else "", "", "",
+                            _("Payé, confirmé à la validation") if d["direct"] else _("À payer"), ""])
             for r in d["records"]:
                 w.writerow([d["ref"], I18N.render(d["label"]), user_name(db, d["payee_id"]), d["amount"], r["paid_on"],
                             r["amount"], _(PAY_METHODS[r["method"]]), r["reference"] or "", _(PAY_REC_STATUS[r["status"]]),
@@ -12907,6 +12916,7 @@ def demo_cli(force):
         invoice_paid(db, db.execute("SELECT * FROM billing_invoices WHERE id = ?", (inv_id,)).fetchone(), "mobile_money",
                      "SIM-ABO-DEMO")
         db.execute("UPDATE projects SET chef_id = ?, created_at = ? WHERE id = ?", (chef, ago(75), pid))
+        db.execute("UPDATE projects SET m3d_style = 'moderne', wall_color = '#F2F1EC' WHERE id = ?", (pid,))   # villa moderne : toit-terrasse, baies, auvent
         st = db.execute("SELECT * FROM steps WHERE project_id = ? ORDER BY position", (pid,)).fetchall()
         plan = [("paye", 72, 44, 43), ("paye", 43, 24, 23), ("declare", 23, 1, None)]
         for (status, start, declared, paid), s_ in zip(plan, st):
@@ -13134,7 +13144,7 @@ def demo_cli(force):
         pid2 = create_project(db, own, "Groupe scolaire de 6 classes", "Bingerville, quartier Santé", 5.3540, -3.8850, 300,
                               steps2, (now - timedelta(days=60)).date().isoformat())
         st2 = db.execute("SELECT * FROM steps WHERE project_id = ? ORDER BY position", (pid2,)).fetchall()
-        db.execute("UPDATE projects SET chef_id = ?, description = ? WHERE id = ?",
+        db.execute("UPDATE projects SET chef_id = ?, description = ?, building_type = 'ecole' WHERE id = ?",
                    (chef, "Six salles de classe, un bloc administratif et des latrines.", pid2))
         db.execute("UPDATE steps SET status = 'paye', started_at = ?, declared_at = ?, paid_at = ? WHERE id = ?",
                    (ago(60), ago(41), ago(40), st2[0]["id"]))
@@ -13329,6 +13339,7 @@ def demo_cli(force):
         st = user("Cantonniers Réunis (démo)", "soustraitant.routier@demo.fondarox.ci", "pro", "07 00 00 00 35")
         db.execute("UPDATE users SET profession = 'entrepreneur' WHERE id = ?", (st,))
         ENTRETIEN_MARCHE.demo(db, ago, (fr, pa, pb, cr, st))   # avenants, arrêt, sous-traitant, réception avec réserves, régie
+        IMAGEP.demo(db, ago)         # image du projet de la villa, avancement lu sur sa dernière photo
         db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
         db.close()
@@ -14323,27 +14334,18 @@ ENTRETIEN_DIRECTION.init(sys.modules[__name__], ENTRETIEN, ENTRETIEN_MARCHE)
 # Plusieurs étapes en cours en même temps ; photo rattachée à une étape, une sous-étape, ou photo du jour
 import parallele as PARALLELE  # noqa: E402
 PARALLELE.init(sys.modules[__name__], PILOTAGE, SOUSTACHES)
+# Maison 3D : la maquette qui se construit étape par étape, d'après le plan, la forme saisie, la maquette IFC ou le plan lu par l'IA
+import maison3d as M3D  # noqa: E402
+M3D.init(sys.modules[__name__])
+import budget as BUDGET
+BUDGET.init(sys.modules[__name__])
+# Image du projet : l'objectif à côté de la maquette, Aujourd'hui / Demain, avancement lu sur photo
+import image_projet as IMAGEP  # noqa: E402
+IMAGEP.init(sys.modules[__name__])
 
 init_db()
+
 
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),
             debug=os.environ.get("FLASK_DEBUG") == "1")
-
-# Maison 3D : la maquette qui se construit étape par étape, d'après le plan et les validations sur photos
-import maison3d as M3D  # noqa: E402
-
-
-def house_model(p, steps=None):
-    """Modèle de la maquette 3D d'un chantier (None pour une route ou un grand projet sans maison à dessiner)."""
-    try:
-        if steps is None:
-            steps = get_db().execute("SELECT id, name, status, paid_at, declared_at FROM steps WHERE project_id = ? ORDER BY position",
-                                     (p["id"],)).fetchall()
-        return M3D.model(p, steps)
-    except Exception:          # une maquette ne doit jamais empêcher d'ouvrir le chantier
-        app.logger.exception("maquette 3D")
-        return None
-
-
-app.jinja_env.globals["house_model"] = house_model
