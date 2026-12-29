@@ -145,6 +145,33 @@ def parse(data):
         label = ELEMENTS.get(t)
         if label:
             totals[label] = totals.get(label, 0) + 1
+    # Pièces (IfcSpace) rattachées à chaque niveau, avec leur surface quand le fichier la donne : la maquette 3D s'en sert
+    areas = {}
+    for k, (t, _a) in ents.items():
+        if t == "IFCRELDEFINESBYPROPERTIES":
+            a = attrs(k)
+            objs, pdef = (a[4] if len(a) > 4 else []), (a[5] if len(a) > 5 else None)
+            if not pdef or pdef not in ents or ents[pdef][0] != "IFCELEMENTQUANTITY":
+                continue
+            for q in (attrs(pdef)[5] if len(attrs(pdef)) > 5 and isinstance(attrs(pdef)[5], list) else []):
+                if q in ents and ents[q][0] == "IFCQUANTITYAREA":
+                    qq = attrs(q)
+                    if qq and qq[0] in ("NetFloorArea", "GrossFloorArea") and isinstance(qq[3] if len(qq) > 3 else None, float):
+                        for o in objs or []:
+                            areas.setdefault(o, qq[3])
+    for st in storeys.values():
+        st["spaces"] = []
+    for k, (t, _a) in ents.items():
+        if t == "IFCRELAGGREGATES":
+            a = attrs(k)
+            st = storeys.get(a[4] if len(a) > 4 else None)
+            if st is None:
+                continue
+            for o in (a[5] if len(a) > 5 and isinstance(a[5], list) else []):
+                if ents.get(o, (None,))[0] == "IFCSPACE":
+                    sa = attrs(o)
+                    name = (sa[7] if len(sa) > 7 and isinstance(sa[7], str) and sa[7] else None) or (sa[2] if len(sa) > 2 else None) or "?"
+                    st["spaces"].append({"name": str(name)[:40], "area": round(areas.get(o, 0.0), 1) or None})
     ordered = sorted(storeys.values(), key=lambda s: (s["elevation"] is None, s["elevation"] or 0, s["name"]))
     for s in ordered:
         s["volume"] = round(s["volume"], 2)
