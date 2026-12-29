@@ -3,6 +3,8 @@
 {% block title %}{{ st.name }} · {{ p.name }}{% endblock %}
 {% block content %}
 {% set decide_first = role == 'owner' and st.status == 'declare' %}
+{# Propriétaire en affichage Standard : l'essentiel, les réglages d'expert restent en affichage Expert #}
+{% set simple = role == 'owner' and ui_frame() == 'standard' %}{% set early = st.status in ('attente', 'en_cours') %}
 {% set q = step_quality(p, st) %}
 {% set missing = checks|selectattr('required')|rejectattr('status', 'equalto', 'conforme')|list %}
 {% set verif_block %}
@@ -36,17 +38,19 @@
 <button class="btn ghost" type="submit">{{ _("Refuser et renvoyer au chantier") }}</button>
 </form></details>
 {% endif %}
-<h2 id="verif">{{ _("Vérification avant paiement") }}</h2>
-<div class="card verif-list">
+{% set vok = verification|selectattr(1, 'equalto', 'ok')|list %}
+{% if simple and early %}<details class="card verif-fold" id="verif"><summary><span class="vf-t"><b>{{ _("Ce qui sera vérifié avant de payer") }}</b><small>{{ _("%(a)s point(s) sur %(n)s déjà au vert, le reste se vérifie quand le chef déclare l'étape terminée.", a=vok|length, n=verification|length) }}</small></span></summary>
+<div class="verif-list">{% else %}<h2 id="verif">{{ _("Vérification avant paiement") }}</h2>
+<div class="card verif-list">{% endif %}
 {% set STATE_LABEL = {'ok': _('Vérifié'), 'warn': _('À regarder'), 'bad': _('Bloquant')} %}
 {% for title, state, lines, summary in verification %}
-<details class="verif v-{{ state }}"{% if state == 'bad' %} open{% endif %}>
+<details class="verif v-{{ state }}"{% if state == 'bad' and not (simple and early) %} open{% endif %}>
 <summary><span class="v-dot" aria-hidden="true">{% if state == 'ok' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>{% endif %}</span>
 <span class="v-txt"><b>{{ title }}</b><span>{{ summary }}</span></span><span class="sr-only">{{ STATE_LABEL[state] }}</span></summary>
 <div class="v-more">{% for l in lines %}<span>{{ l }}</span>{% endfor %}</div>
 </details>
 {% endfor %}
-</div>
+</div>{% if simple and early %}</details>{% endif %}
 
 {% if consumption %}
 <div class="card"><b>{{ _("Matériaux utilisés sur cette étape") }}</b>{% for c in consumption %}<div class="row"><span>{{ _(c.material) }}</span><span>{{ c.q|qte }} {{ unit_pl(c.unit or '', c.q) }}</span></div>{% endfor %}</div>
@@ -63,6 +67,19 @@
 {% if p.require_inspection and is_critical(st.name) and st.status in ('en_cours', 'declare') %}<div class="card alert"><b>{{ _("Inspection indépendante exigée") }}</b><span class="muted">{{ _("Étape critique : elle ne peut être validée qu'après un rapport d'inspection conforme.") }}</span>{% if role == 'owner' %}<a class="btn small" href="{{ url_for('project', project_id=p.id, onglet='dossier', _anchor='inspections') }}">{{ _("Commander l'inspection") }}</a>{% endif %}</div>{% endif %}
 {% if st.auto_validated %}<div class="card"><span class="tag amber">{{ _("Validée automatiquement faute de réponse du propriétaire") }}</span></div>{% endif %}
 {% set sb = step_block(p, st) %}{% if sb %}{% include "_step_progress.html" %}{% endif %}
+{% set sp3 = step_parts(p, st) %}{% if sp3 %}
+<section class="card st-m3d" id="m3d-part">
+<div class="st-m3d-h"><span class="st-m3d-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span>
+<span><b>{{ _("Sur la maquette 3D") }}</b><small class="muted">{% if sp3.none %}{{ _("Cette étape ne dessine rien sur la maquette.") }}{% elif sp3['labels'] %}{{ sp3['labels']|join(' · ') }}{% else %}{{ _("Aucune partie reconnue d'après le nom de l'étape : choisissez ce qu'elle construit.") }}{% endif %}</small></span></div>
+{% if sp3['labels']|length > 1 and st.status in ('attente', 'en_cours') %}<p class="muted small">{{ _("Pendant l'étape, ces parties apparaissent l'une après l'autre en doré, au rythme des sous-étapes cochées ; elles deviennent pleines quand l'étape est validée.") }}</p>{% endif %}
+{% if can_shape() and st.status not in ('versement', 'paye') %}
+<details class="st-m3d-edit"{% if not sp3['labels'] and not sp3.none %} open{% endif %}><summary>{{ _("Changer ce que construit l'étape") }}</summary>
+<form method="post" action="{{ url_for('step_part_save', project_id=p.id, step_id=st.id) }}" class="stack">{{ csrf() }}
+<div class="st-m3d-opts">{% for k, lab in sp3.options %}<label class="chk"><input type="checkbox" name="part" value="{{ k }}"{% if k in sp3['keys'] %} checked{% endif %}> {{ lab }}</label>{% endfor %}</div>
+<div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class="btn small" type="submit">{{ _("Enregistrer") }}</button>{% if sp3.custom %}<button class="btn ghost small" type="submit" name="mode" value="auto">{{ _("Revenir au choix automatique") }}</button>{% endif %}</div>
+<span class="muted small">{{ _("Rien de coché : l'étape ne dessine rien sur la maquette.") }}</span>
+</form></details>{% endif %}
+</section>{% endif %}
 {% if st.status in ('versement', 'paye') %}<div class="card st-lock"><span class="st-lock-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span><b>{{ _("Étape validée : définitive") }}</b><span class="muted">{{ _("Personne ne peut plus la modifier, sauf le propriétaire tant que rien n'est payé.") if role == 'owner' else _("Seul le propriétaire peut encore la rouvrir.") }}</span></span>
 {% if role == 'owner' and step_reopenable(st) %}<form method="post" action="{{ url_for('step_reopen', project_id=p.id, step_id=st.id) }}">{{ csrf() }}<button class="btn ghost small" type="submit">{{ _("Rouvrir") }}</button></form>{% endif %}</div>{% endif %}
 
@@ -71,11 +88,12 @@
 {% include "_beton_step.html" %}
 {% include "_qualite_step.html" %}
 {% set checks_off = not checks and (st.status in ('paye', 'versement') or role not in ('chef', 'owner', 'inspecteur', 'admin')) %}
-{% if not checks_off %}<h2 id="controles">{{ _("Contrôles techniques") }}</h2>
+{% if not checks_off %}<h2 id="controles">{{ _("Ce qui sera contrôlé") if simple and early else _("Contrôles techniques") }}</h2>
 {% if not checks %}<p class="muted step-nocheck">{{ _("Aucun contrôle prévu pour cette étape.") }}</p>{% endif %}
 {% endif %}
 {% set missing = checks|selectattr('required')|rejectattr('status', 'equalto', 'conforme')|list %}
-{% if missing and st.status not in ('paye', 'versement') %}<div class="card alert"><b>{{ _("Paiement bloqué tant que les contrôles obligatoires ne sont pas conformes") }}</b><span class="muted">{{ missing|length }} {{ pl(missing|length, "contrôle(s) à faire par un contrôleur habilité.") }}{% if not controllers %} {{ _("Aucun contrôleur sur ce chantier : réservez un inspecteur ou ajoutez votre bureau de contrôle dans le dossier.") }}{% endif %}</span>
+{% if missing and simple and st.status == 'attente' %}<p class="muted ctl-info">{{ pl(missing|length, "%(k)s contrôle(s) obligatoire(s) avant de payer cette étape, fait(s) par un contrôleur habilité.", k=missing|length) }}{% if not controllers %} <a href="{{ url_for('project', project_id=p.id, onglet='dossier') }}#inspections">{{ _("Réserver un inspecteur") }}</a>{% endif %}</p>
+{% elif missing and st.status not in ('paye', 'versement') %}<div class="card alert"><b>{{ _("Paiement bloqué tant que les contrôles obligatoires ne sont pas conformes") }}</b><span class="muted">{{ missing|length }} {{ pl(missing|length, "contrôle(s) à faire par un contrôleur habilité.") }}{% if not controllers %} {{ _("Aucun contrôleur sur ce chantier : réservez un inspecteur ou ajoutez votre bureau de contrôle dans le dossier.") }}{% endif %}</span>
 {% if st.status == 'declare' and is_main_owner and p.kind != 'public' and not finance %}
 <details><summary>{{ _("Valider quand même, sans ces contrôles") }}</summary>
 <form method="post" action="{{ url_for('validate_step', project_id=p.id, step_id=st.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="override" value="1">
@@ -101,7 +119,7 @@
 <button class="btn">{{ _("Enregistrer le contrôle") }}</button>
 </form></details>
 {% endif %}
-{% if role == 'owner' and c.status != 'conforme' and st.status not in ('paye', 'versement') %}
+{% if role == 'owner' and not simple and c.status != 'conforme' and st.status not in ('paye', 'versement') %}
 <form method="post" action="{{ url_for('step_checks_action', project_id=p.id, step_id=st.id) }}" class="row" style="justify-content:flex-start;gap:8px">{{ csrf() }}<input type="hidden" name="check_id" value="{{ c.id }}">
 {% if c.required and is_main_owner %}<button class="btn ghost small" name="action" value="optional" onclick="return confirm('{{ _("Rendre ce contrôle facultatif ? Ce choix sera noté et baissera l'indice de confiance.") }}')">{{ _("Rendre facultatif") }}</button>
 {% elif not c.required %}<button class="btn ghost small" name="action" value="required">{{ _("Rendre obligatoire") }}</button>{% if c.status == 'a_faire' %}<button class="btn ghost small" name="action" value="delete">{{ _("Retirer") }}</button>{% endif %}{% endif %}
@@ -110,10 +128,10 @@
 </div>
 {% endfor %}
 {% if not checks_off %}<div class="row noprint" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
-{% if role in ('chef', 'owner') and st.status not in ('paye', 'versement') %}<form method="post" action="{{ url_for('step_checks_action', project_id=p.id, step_id=st.id) }}">{{ csrf() }}<button class="btn ghost small" name="action" value="demander">{{ _("Demander le contrôle") }}</button></form>{% endif %}
+{% if role in ('chef', 'owner') and st.status not in ('paye', 'versement') and not (simple and st.status == 'attente') %}<form method="post" action="{{ url_for('step_checks_action', project_id=p.id, step_id=st.id) }}">{{ csrf() }}<button class="btn ghost small" name="action" value="demander">{{ _("Demander le contrôle") }}</button></form>{% endif %}
 </div>
 {% endif %}
-{% if role in ('owner', 'inspecteur', 'admin') and st.status not in ('paye', 'versement') %}
+{% if role in ('owner', 'inspecteur', 'admin') and not simple and st.status not in ('paye', 'versement') %}
 <details class="card"><summary><b>{{ _("Ajouter un contrôle") }}</b></summary>
 <form method="post" action="{{ url_for('step_checks_action', project_id=p.id, step_id=st.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="action" value="add">
 <label>{{ _("Contrôle") }}<input name="name" required placeholder="{{ _("Contrôle de l'étanchéité de la terrasse") }}"></label>
@@ -125,4 +143,5 @@
 {% endif %}
 
 {% if not decide_first %}{{ verif_block }}{% endif %}
+{% if role == 'owner' %}{% from "_beton_macros.html" import frame_switch with context %}<div class="card st-frame noprint"><span class="muted small">{{ _("Affichage Standard : l'essentiel. Affichage Expert : tout le détail, et le réglage des contrôles (obligatoires, facultatifs, à ajouter).") }}</span>{{ frame_switch(request.full_path) }}</div>{% endif %}
 {% endblock %}
