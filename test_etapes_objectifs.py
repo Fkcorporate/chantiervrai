@@ -260,7 +260,7 @@ check(any("Fixer les objectifs du jour" in x["title"] for x in t) or not one("SE
 code, h = page(kof, f"/chantiers/{villa['id']}?onglet=plus")
 check("Objectifs du jour" in h, "chef : dans « Plus » → Pilotage du chantier")
 code, h = page(ami, f"/chantiers/{villa['id']}")
-check("Objectifs du chef" in h, "propriétaire : le taux de tenue sur la carte d'avancement")
+check("Objectifs du chef" in h or "de ses objectifs de la semaine" in h, "propriétaire : le taux de tenue sur la carte d'avancement")
 
 
 print("Ancien chantier : passer au plan détaillé")

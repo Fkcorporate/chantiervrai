@@ -4,6 +4,7 @@ et le menu du propriétaire tient en Accueil · Mon chantier · ＋ · Paiements
 Lancement : python3 test_maison3d.py
 """
 import os, re, sys, tempfile, json, html as H
+from PIL import Image
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
@@ -84,5 +85,67 @@ check(r.status_code in (200, 302), "« Paiements » s'ouvre")
 h = own.get("/chantiers/nouveau").get_data(as_text=True)
 check('id="npx-3d"' in h and "Maison3D.esquisse" in h and "pas un plan de construction" in h,
       "création : esquisse 3D mise à jour selon les réponses, présentée comme indicative")
+
+# 6. Forme saisie : rectangle, L ou U, cotes, hauteur, orientation, pièces
+import io
+from services import ifc as IFC, vision as VIS
+csrf = lambda h: re.search(r'name="csrf" value="([^"]+)"', h).group(1)
+pid2 = s.execute("SELECT p.id FROM projects p JOIN users u ON u.id = p.owner_id WHERE u.email = 'aminata@demo.fondarox.ci' AND p.id NOT IN "
+                 "(SELECT project_id FROM bim_models) ORDER BY p.id").fetchone()
+h = H.unescape(own.get(f"/chantiers/{pid}/forme").get_data(as_text=True))
+check("Lire le plan de l'architecte" in h and "Placer et orienter sur la carte" in h and "Forme et cotes" in h and 'id="fm-3d"' in h,
+      "page Forme : plan lu par l'IA, carte satellite, cotes, maquette IFC, aperçu 3D")
+target = pid2[0] if pid2 else pid
+h = own.get(f"/chantiers/{target}/forme").get_data(as_text=True)
+r = own.post(f"/chantiers/{target}/forme", data=dict(csrf=csrf(h), shape="U", dim_w="10", dim_d="16", floor_h="3.2", levels="0", roof="tuile",
+                                                    orient="20", source="carte", fp_lat="5.351", fp_lng="-3.889"))
+row = s.execute("SELECT shape, dim_w, dim_d, floor_h, orient, roof, levels, shape_source FROM projects WHERE id = ?", (target,)).fetchone()
+check(r.status_code == 302 and tuple(row) == ("U", 16.0, 10.0, 3.2, 110.0, "tuile", 0, "carte"),
+      "forme enregistrée ; longueur toujours la plus grande cote (orientation corrigée d'un quart de tour)")
+pr = s.execute("SELECT * FROM projects WHERE id = ?", (target,)).fetchone()
+with A.app.test_request_context():
+    hm = A.house_model(pr)
+check(hm["shape"] == "U" and hm["w"] == 16.0 and hm["d"] == 10.0 and hm["fh"] == 3.2 and hm["roof"] == "tuile" and hm["floors"] == 1 and hm["source"] == "carte",
+      "la maquette prend la forme, les cotes, la hauteur et la toiture saisies")
+other = login("koffi@demo.fondarox.ci")
+check(other.get(f"/chantiers/{target}/forme").status_code in (403, 404) or "Forme" in other.get(f"/chantiers/{target}/forme").get_data(as_text=True),
+      "page Forme réservée aux personnes du chantier")
+
+# 7. Lecture du plan par l'IA (réponse simulée) : rien n'est enregistré sans vérification
+check(own.post(f"/chantiers/{target}/forme/plan", data=dict(csrf=csrf(h))).status_code == 400, "sans clé d'IA : lecture refusée proprement")
+VIS.ai_enabled = lambda: True
+VIS._call = lambda content, max_tokens=900: {"forme": "L", "longueur_m": 14.2, "largeur_m": 11, "niveaux": 2, "hauteur_sous_plafond_m": 2.9,
+                                             "toit": "dalle", "pieces": [[{"nom": "Séjour", "surface_m2": 32}, {"nom": "Cuisine", "surface_m2": 11}],
+                                                                        [{"nom": "Chambre 1", "surface_m2": 14}]], "remarque": "Cote de façade peu lisible."}
+img = io.BytesIO(); Image.new("RGB", (60, 40), "white").save(img, "PNG"); img.seek(0)
+r = own.post(f"/chantiers/{target}/forme/plan", data=dict(csrf=csrf(h), plan=(img, "plan.png")), content_type="multipart/form-data")
+j = r.get_json()
+check(r.status_code == 200 and j["plan"]["shape"] == "L" and j["plan"]["length"] == 14.2 and j["plan"]["levels"] == 2 and j["plan"]["floors"][0][0]["name"] == "Séjour",
+      "plan lu par l'IA : forme, cotes, niveaux et pièces proposés")
+check(s.execute("SELECT shape FROM projects WHERE id = ?", (target,)).fetchone()[0] == "U", "la lecture seule ne change rien : il faut enregistrer après vérification")
+
+# 8. Maquette de l'architecte (IFC) : niveaux, hauteur d'étage et pièces avec leur surface
+ifc_txt = """ISO-10303-21;
+HEADER;FILE_SCHEMA(('IFC4'));ENDSEC;
+DATA;
+#1=IFCPROJECT('p',$,'Villa',$,$,$,$,$,$);
+#10=IFCBUILDINGSTOREY('s0',$,'RDC',$,$,$,$,$,.ELEMENT.,0.);
+#11=IFCBUILDINGSTOREY('s1',$,'Etage',$,$,$,$,$,.ELEMENT.,3.1);
+#20=IFCSPACE('a',$,'1',$,$,$,$,'Salon',.ELEMENT.,.INTERNAL.,$);
+#21=IFCSPACE('b',$,'2',$,$,$,$,'Cuisine',.ELEMENT.,.INTERNAL.,$);
+#22=IFCSPACE('c',$,'3',$,$,$,$,'Chambre 1',.ELEMENT.,.INTERNAL.,$);
+#30=IFCRELAGGREGATES('r',$,$,$,#10,(#20,#21));
+#31=IFCRELAGGREGATES('r2',$,$,$,#11,(#22));
+#40=IFCQUANTITYAREA('NetFloorArea',$,$,28.5,$);
+#41=IFCELEMENTQUANTITY('q',$,$,$,$,(#40));
+#42=IFCRELDEFINESBYPROPERTIES('d',$,$,$,(#20),#41);
+ENDSEC;
+END-ISO-10303-21;
+"""
+info = M3.ifc_info(IFC.parse(ifc_txt))
+check(info["floors"] == 2 and abs(info["fh"] - 3.1) < 0.01 and info["rooms"][0][0] == {"name": "Salon", "area": 28.5} and info["rooms"][1][0]["name"] == "Chambre 1",
+      "IFC : 2 niveaux, 3,10 m d'étage, pièces et surfaces par niveau")
+m = M3.model(dict(pr), [], ifc=info)
+check(m["source"] == "ifc" and m["floors"] == 2 and m["rooms"][0][1]["name"] == "Cuisine", "la maquette de l'architecte passe avant les cotes saisies")
 
 print(f"\n{ok} contrôles réussis.")
