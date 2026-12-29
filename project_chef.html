@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block bodyclass %}{% if tab not in ('preuves', 'factures') %}top-dark{% endif %}{% endblock %}
+{% from "_macros.html" import proof_card, tabs, csrf, capture_form, tool, icon with context %}
+{% block title %}{{ p.name }} {{ _("· Fondarox") }}{% endblock %}
+{% block content %}
+{% if tab == 'preuves' %}
+<h1>{{ _("Preuves envoyées") }}</h1>
+{% set jps = journal_photos(p, 12) %}{% if jps %}<section class="card"><div class="row"><b>{{ _("Photos du jour") }}</b><a href="{{ url_for('journal_page', project_id=p.id) }}">{{ _("Journal") }} →</a></div>{% include "_jp_grid.html" %}</section>{% endif %}
+<div class="proof-grid">{% for pr in proofs %}{{ proof_card(pr, p) }}{% else %}<div class="card muted">{{ _("Aucune preuve envoyée.") }}</div>{% endfor %}</div>
+
+{% elif tab == 'factures' %}
+<h1>{{ _("Matériaux") }}</h1>
+<div class="tools">
+{{ tool(url_for('project_stock', project_id=p.id), _("Stock : livraisons et consommations"), 'stock', _("Ce qui arrive, ce qui sert, ce qui reste"), primary=True) }}
+{{ tool(url_for('calculator', project_id=p.id), _("Calculateur de matériaux"), 'calc', _("Béton, fer, parpaings, enduit")) }}
+</div>
+{% set role = 'chef' %}{% include "_orders.html" %}
+<h2>{{ _("Factures d'achats faits ailleurs") }}</h2>
+<p class="muted">{{ _("Photographiez chaque facture d'achat. Le propriétaire compare ce qui est acheté avec ce qui est prévu et construit.") }}</p>
+<form method="post" action="{{ url_for('upload_invoice', project_id=p.id) }}" enctype="multipart/form-data" class="card">
+{{ csrf() }}
+<label>{{ _("Facture (photo ou PDF)") }}<input type="file" name="file" accept="image/*,application/pdf" capture="environment" required></label>
+<label>{{ _("Étape concernée") }}<select name="step_id">{% for st in s.steps %}<option value="{{ st.id }}"{% if s.current and st.id == s.current.id %} selected{% endif %}>{{ st.name }}</option>{% endfor %}</select></label>
+<div class="grid2">
+<label>{{ _("Fournisseur") }}<input name="supplier"></label>
+<label>{{ _("N° de facture") }}<input name="number"></label>
+</div>
+<button class="btn" type="submit">{{ _("Envoyer la facture") }}</button>
+</form>
+{% for inv in invoices %}
+<a class="card row" href="{{ url_for('invoice', project_id=p.id, invoice_id=inv.id) }}" style="text-decoration:none;color:inherit"><span>{{ inv.supplier or _('Fournisseur ?') }}{% if inv.number %} {{ _("n°") }}{{ inv.number }}{% endif %} · {{ inv.n_lines }} {{ pl(inv.n_lines, "ligne(s)") }}</span><span class="muted">{{ d(inv.created_at) }}</span></a>
+{% endfor %}
+
+{% else %}
+{% if pending_pay %}<a class="card alert" href="{{ url_for('payments_received') }}" style="text-decoration:none;color:inherit"><b>{{ pending_pay|length }} {{ pl(pending_pay|length, "paiement(s) à confirmer") }}</b><span class="muted">{{ _("Le propriétaire déclare vous avoir payé. Vérifiez votre compte, puis confirmez la réception.") }}</span></a>{% endif %}
+{% if not me.phone and (s.sequestre or s.suivi) %}<div class="card alert"><b>{{ _("Ajoutez votre numéro Mobile Money") }}</b><span class="muted">{{ _("Sans lui, le paiement automatique ne peut pas vous être versé.") if s.sequestre else _("Il apparaît sur le bon à payer pour que le propriétaire vous paie au bon numéro.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>{% endif %}
+{% if desk_chef %}{% include "_desk_chef.html" %}{% endif %}
+{% set c = s.current %}{% if c %}{% set pc_ = parallel_ctx(p) %}{% if c.status == 'declare' and pc_.first %}{% set c = pc_.first %}{% endif %}{% endif %}
+{% if not c %}
+<h1>{{ p.name }}</h1>
+<div class="card green"><b>{{ _("Toutes les étapes sont terminées et validées.") }}</b></div>
+{% else %}
+{% set okc = ok_by_step.get(c.id, 0) %}
+<section class="chef-hero">
+<div class="ch-head"><span class="ch-owner">{{ _("Chantier de") }} {{ people[p.owner_id].name }} · {{ p.address }}</span><h1>{{ p.name }}</h1></div>
+<span class="ch-kicker">{{ _("Étape %(i)s sur %(n)s", i=(s.steps|map(attribute='id')|list).index(c.id) + 1, n=s.steps|length) }}</span>
+
+<span class="ch-sub">{% if c.status == 'declare' %}{{ _("Étape déclarée terminée : en attente de la validation du propriétaire") }}{% elif c.status == 'versement' %}{{ _("Étape validée : paiement en cours") }}{% else %}{{ _("Étape en cours") }}{% endif %}</span>
+<h2 class="ch-title">{{ c.name }}</h2>
+<span class="ch-sub">{{ _("Paiement à la validation :") }} {{ fcfa(c.amount) }} FCFA{% if s.sequestre %} · {{ _('fonds déjà bloqués') if s.escrow.balance >= c.amount else _('fonds pas encore déposés') }}{% elif s.suivi %} · {{ _("payé par le propriétaire, vous confirmez la réception") }}{% endif %}</span>
+{% if schedule.get(c.id) %}<span class="ch-sub">{{ _("Fin prévue le") }} {{ d(schedule[c.id]) }}</span>{% endif %}
+
+<span class="ch-count"><b>{{ okc }}</b> {{ pl(okc, "preuve(s) vérifiée(s)") }} {{ _("pour cette étape") }}</span>
+{% if c %}
+<button type="button" class="shoot-big" onclick="var b=document.getElementById('shoot'); if (b) { b.scrollIntoView({block:'center'}); b.click(); }">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+<span>{{ _("Photo") }}</span>
+</button>
+<span class="ch-gps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ _("La position et l'heure sont vérifiées automatiquement.") }}</span>
+{% endif %}
+</section>
+{% if c and c.status == 'en_cours' %}{% set av = advance_ctx(p, c) %}
+{% if av.can_request %}<a class="card adv-cta" href="{{ url_for('step_page', project_id=p.id, step_id=c.id) }}#avance"><span class="adv-cta-ic" aria-hidden="true">{{ icon('wallet') }}</span><span><b>{{ _("Demander l'avance de démarrage") }}</b><small>{{ _("Jusqu'à %(a)s FCFA pour « %(s)s », à justifier ensuite", a=compact(av.max), s=c.name)|nb }}</small></span><em aria-hidden="true">→</em></a>
+{% elif av.can_justify %}<a class="card adv-cta warn" href="{{ url_for('step_page', project_id=p.id, step_id=c.id) }}#avance"><span class="adv-cta-ic" aria-hidden="true">{{ icon('wallet') }}</span><span><b>{{ _("Justifier l'avance") }}</b><small>{{ _("Reste %(a)s FCFA à justifier : factures, livraisons, ouvriers payés", a=compact(av.left))|nb }}</small></span><em aria-hidden="true">→</em></a>
+{% elif av.a and av.a.status == 'demandee' %}<a class="card adv-cta wait" href="{{ url_for('step_page', project_id=p.id, step_id=c.id) }}#avance"><span class="adv-cta-ic" aria-hidden="true">{{ icon('wallet') }}</span><span><b>{{ _("Avance demandée") }}</b><small>{{ _("%(a)s FCFA · en attente du propriétaire", a=compact(av.a.amount))|nb }}</small></span><em aria-hidden="true">→</em></a>{% endif %}
+{% endif %}
+{% set gsum = goals_summary(p) %}{% set gt = gsum.today %}
+<a class="card og-card{{ ' todo' if not gt.n or not gt.closed }}" href="{{ url_for('daily_goals', project_id=p.id) }}">
+<span class="og-card-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span>
+<span><b>{{ _("Objectifs du jour") }}</b><small class="muted">{% if not gt.n %}{{ _("Fixez ce que l'équipe doit finir aujourd'hui") }}{% elif not gt.closed %}{{ pl(gt.n, "%(k)s objectif(s) prévu(s) · à clore ce soir", k=gt.n) }}{% else %}{{ _("Journée close : %(r)s %% tenus", r=gt.rate|round|int) }}{% endif %}{% if gsum.avg7 is not none %} · {{ _("%(r)s %% sur 7 jours", r=gsum.avg7|round|int) }}{% endif %}</small></span>
+<span class="og-card-go">{% if not gt.n %}{{ _("Fixer") }}{% elif not gt.closed %}{{ _("Clore") }}{% else %}{{ _("Voir") }}{% endif %} →</span></a>
+{% set pc = pilot_card(p) %}{% if pc %}{% include "_pilot_card.html" %}{% endif %}
+{% if chef_quick %}
+<nav class="chef-quick" aria-label="{{ _("Actions du jour") }}">
+{% set cu = chat_unread(p.id) %}<a href="{{ url_for('chat_page', project_id=p.id) }}"><span class="ic">{{ icon('chat') }}</span><b>{{ _("Conversation") }}</b><small>{{ _("Parler au propriétaire") }}</small>{% if cu %}<span class="badge">{{ _("%(n)s non lu(s)", n=cu) }}</span>{% endif %}</a>
+<a href="{{ url_for('journal_page', project_id=p.id) }}"><span class="ic">{{ icon('steps') }}</span><b>{{ _("Journal du jour") }}</b><small>{{ _("Ouvriers, météo, travaux") }}</small>{% if not chef_quick.journal_today %}<span class="badge">{{ _("À remplir") }}</span>{% endif %}</a>
+<a href="{{ url_for('purchases_page', project_id=p.id) }}#nouvelle"><span class="ic">{{ icon('wallet') }}</span><b>{{ _("Argent pour un achat") }}</b><small>{{ _("Ciment, fer, sable…") }}</small>{% if chef_quick.buy_todo %}<span class="badge">{{ _("%(n)s livraison(s) à photographier", n=chef_quick.buy_todo) }}</span>{% elif chef_quick.buy_wait %}<span class="badge">{{ _("%(n)s en attente", n=chef_quick.buy_wait) }}</span>{% endif %}</a>
+<a href="{{ url_for('change_orders_page', project_id=p.id) }}"><span class="ic">{{ icon('bill') }}</span><b>{{ _("Travaux en plus") }}</b><small>{{ _("Proposer prix et délai") }}</small>{% if chef_quick.co_wait %}<span class="badge">{{ _("%(n)s en attente", n=chef_quick.co_wait) }}</span>{% endif %}</a>
+</nav>
+{% endif %}
+
+{% set _t0 = (pc_.first.id|string) if pc_.first else 'journal' %}
+{% call capture_form(url_for('upload_proof', project_id=p.id), _('Envoyer une photo'),
+   _("Activez la localisation et la caméra. Une photo ancienne, prise hors du terrain ou déjà envoyée sera refusée."),
+   capture_token, p.require_app_capture, zones=zones, step=pc_.first.name if pc_.first else _("Photo du jour")) %}
+<label class="tg-lab">{{ _("Ce que montre la photo") }}<select name="target" id="f-target">
+{% if pc_.targets %}<optgroup label="{{ _("Étape ou sous-étape (compte pour la valider)") }}">{% for v, label, depth in pc_.targets %}<option value="{{ v }}" data-label="{{ label }}"{% if v == _t0 %} selected{% endif %}>{{ '   ↳ ' if depth }}{{ label }}</option>{% endfor %}</optgroup>{% endif %}
+<optgroup label="{{ _("Sans étape") }}"><option value="journal" data-label="{{ _("Photo du jour") }}"{% if _t0 == 'journal' %} selected{% endif %}>{{ _("Photo du jour : livraison, problème, vue d'ensemble…") }}</option></optgroup>
+</select></label>
+<div class="jtag-row{% if _t0 != 'journal' %} hidden{% endif %}" id="f-jtags" role="radiogroup" aria-label="{{ _("Type de photo du jour") }}">
+{% for t in JTAGS %}<label class="jtag"><input type="radio" name="jtag" value="{{ t }}"{% if loop.first %} checked{% endif %}><span>{{ jtag_label(t) }}</span></label>{% endfor %}
+<small class="muted">{{ _("Va au journal de chantier ; ne compte pas pour valider une étape.") }}</small>
+</div>
+<script>
+(function () {
+  var s = document.getElementById('f-target'), j = document.getElementById('f-jtags');
+  if (!s) return;
+  function upd() {
+    var o = s.options[s.selectedIndex], jr = s.value === 'journal';
+    j.classList.toggle('hidden', !jr);
+    var b = document.querySelector('#camera .cam-step b'); if (b && o) b.textContent = o.dataset.label || o.textContent;
+    var send = document.getElementById('send'); if (send && !send.classList.contains('is-busy')) send.textContent = jr ? {{ _("Envoyer au journal")|tojson }} : {{ _("Envoyer la preuve")|tojson }};
+  }
+  s.addEventListener('change', upd);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upd); else setTimeout(upd, 0);
+})();
+</script>
+{% endcall %}
+{% set cur_id = c.id %}{% include "_parallel.html" %}
+
+<div class="card">
+<div class="row"><b>{{ _("Preuves de cette étape") }}</b><span class="pill">{{ okc }} {{ pl(okc, "vérifiée(s)") }}</span></div>
+{% if c.status == 'declare' %}
+<span class="muted">{{ _("Étape déclarée terminée. En attente de validation par le propriétaire.") }}</span>
+{% else %}
+<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=c.id) }}">
+{{ csrf() }}
+<button class="btn ghost" type="submit"{% if not okc %} disabled{% endif %}>{{ _("Déclarer l'étape terminée") }}</button>
+</form>
+{% if not okc %}<span class="muted">{{ _("Envoyez au moins une preuve vérifiée d'abord.") }}</span>{% endif %}
+{% endif %}
+</div>
+{% set cs = checks_by_step.get(c.id) %}
+{% if cs %}<a class="card{% if cs.missing %} alert{% endif %}" href="{{ url_for('step_page', project_id=p.id, step_id=c.id) }}" style="text-decoration:none;color:inherit">
+<div class="row"><b>{{ _("Contrôles techniques de l'étape") }}</b><span class="pill">{{ cs.ok }}/{{ cs.total }}</span></div>
+<span class="muted">{% if cs.missing %}{{ cs.missing }} {{ pl(cs.missing, "contrôle(s) obligatoire(s) à faire avant le paiement. Demandez le passage du contrôleur, par exemple avant de couler le béton.") }}{% else %}{{ _("Les contrôles obligatoires sont faits.") }}{% endif %}</span>
+</a>{% endif %}
+{% if qual_open %}<div class="card"><b>{{ _("Contrôles qualité en cours") }}</b>{% for q in qual_open %}<a class="row" href="{{ url_for('quality_page', rid=q.id) }}"><span>{{ q.name }}{% if q.label %} · {{ q.label }}{% endif %}</span><span class="tag {{ 'amber' if q.status == 'photos' else 'grey' }}">{% if q.status == 'photos' %}{{ _("Photos à prendre") }}{% elif q.status == 'pret' and q.score is not none %}{{ q.score }}/100{% else %}{{ _("Voir") }}{% endif %}</span></a>{% endfor %}</div>{% endif %}
+{% endif %}
+{% set open_disputes = disputes|selectattr("status", "equalto", "ouvert")|list %}
+{% if open_disputes %}<h2>{{ _("Litiges") }}</h2>{% include "_disputes.html" %}{% endif %}
+<details class="card more-actions"><summary><b>{{ _("Autres actions") }}</b><span class="muted">{{ _("WhatsApp, contrôle qualité, drone, litige, règles du chantier") }}</span></summary>
+{% if c %}<div class="stack"><b>{{ _("Envoyer par WhatsApp") }}</b><span class="muted">{{ _("Pas envie d'ouvrir l'application ? Envoyez vos photos, votre position et vos notes vocales au WhatsApp de Fondarox, depuis le numéro de votre compte.") }}</span>{% if wa_number %}<a class="btn small" href="{{ wa_link }}" target="_blank" rel="noopener">{{ _("Ouvrir WhatsApp") }} · {{ wa_number }}</a>{% else %}<a class="btn ghost small" href="{{ url_for('whatsapp_simulator') }}">{{ _("Essayer avec le simulateur") }}</a>{% endif %}</div>
+<details class="sub"><summary><b>{{ _("Règles de ce chantier") }}</b> <span class="muted">· {{ _("validation, inspection") }}</span></summary>
+<span class="muted">{% if p.auto_validate and auto_validate_on %}{{ _("Validation automatique : une étape déclarée terminée est validée si le propriétaire ne répond pas sous %(n)s jours (contrôles faits).", n=AUTO_VALIDATE_DAYS) }}{% else %}{{ _("Pas de validation automatique : sans réponse du propriétaire, vous pouvez ouvrir un litige.") }}{% endif %}</span>
+<span class="muted">{% if p.require_inspection %}{{ _("Inspection indépendante obligatoire avant la validation des étapes critiques (fondations, structure, dalle, toiture).") }}{% else %}{{ _("Inspection indépendante au choix du propriétaire.") }}{% endif %}</span></details>
+{% endif %}
+{% if not open_disputes %}<div class="stack">{% include "_disputes.html" %}</div>{% endif %}
+<form method="post" action="{{ url_for('upload_media3d', project_id=p.id) }}" enctype="multipart/form-data" class="stack">
+{{ csrf() }}
+<b>{{ _("Photos de drone") }}</b>
+<span class="muted">{{ _("Si vous faites voler un drone, envoyez ses photos : leur position est vérifiée.") }}</span>
+<input type="hidden" name="kind" value="drone">
+<input type="file" name="files" accept="image/*" multiple required aria-label="{{ _("Photos de drone") }}">
+<button class="btn ghost" type="submit">{{ _("Envoyer") }}</button>
+</form>
+</details>
+{% endif %}
+{% endblock %}
+{% block tabs %}{% set _chat = url_for('chat_page', project_id=p.id) %}{{ tabs(p, [('accueil',_('Chantier'),'home'),('preuves',_('Preuves'),'cam'),(_chat,_('Messages'),'chat'),('factures',_('Matériaux'),'bill')], tab, {_chat: chat_unread(p.id)}) }}{% endblock %}
+{% block scripts %}
+<script src="{{ asset('chef.js') }}"></script>
+{% endblock %}

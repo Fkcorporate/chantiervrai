@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ p.name }} · Fondarox{% endblock %}
+{% block content %}
+<h1>{{ p.name }}</h1>
+<div class="row"><span class="muted">{{ p.address }}</span><span class="pill">{{ MEMBER_ROLES[member_role]|capitalize }}</span></div>
+
+<div class="dash"><div class="dash-main">
+<div class="card">
+<div class="row"><b>{{ _("Avancement vérifié") }}</b><b>{{ s.verified_pct }} %</b></div>
+<div class="bar"><div style="width:{{ s.verified_pct }}%"></div></div>
+{% if pred %}<span class="muted">{{ _("Fin estimée le") }} {{ d(pred.predicted_end) }}{% if pred.delay > 0 %} · {{ _("retard prévu de") }} {{ pred.delay }} {{ _("jours") }}{% endif %}</span>{% endif %}
+</div>
+
+<section class="card" aria-labelledby="tl-h">
+<h2 id="tl-h" style="margin:0;font-size:17px">{{ _("Étapes") }}</h2>
+<ol class="timeline">
+{% for st in s.steps %}{% set cs = checks_by_step.get(st.id) %}{% set done = st.status in ('paye', 'versement') %}
+<li><span class="tl-dot {{ 'tl-done' if done else ('tl-decl' if st.status == 'declare' else ('tl-now' if st.status == 'en_cours' else 'tl-todo')) }}" aria-hidden="true">{% if done %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>{% else %}{{ loop.index }}{% endif %}</span>
+<a class="tl-name" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}"><span{% if st.status in ('declare', 'en_cours') %} style="font-weight:600"{% endif %}>{{ st.name }}</span><small style="color:var(--muted);font-weight:500">{{ STATUS[st.status] }}</small></a>
+{% if cs and cs.missing and not done %}<span class="tag amber">{{ cs.missing }} {{ pl(cs.missing, "contrôle(s) à faire") }}</span>{% endif %}</li>
+{% endfor %}
+</ol>
+</section>
+
+<button type="button" class="fn-cta" data-sheet="fn-drawer" aria-haspopup="dialog"><span class="fn-cta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="fn-cta-txt"><b>{{ _("Toutes les fonctions du chantier") }}</b><span>{{ _("Fiche, notes, qualité, plan et réalité, maquette…") }}</span></span><span class="fn-cta-chev" aria-hidden="true">›</span></button>
+
+<h2>{{ _("Documents") }}</h2>
+<div class="card">
+{% for doc in documents %}<a class="row" href="{{ url_for('document', doc_id=doc.id) }}" target="_blank"><span>{{ doc.title }}</span><span class="tag grey">{{ _(doc.category) }}</span></a>
+{% else %}<span class="muted">{{ _("Aucun document.") }}</span>{% endfor %}
+</div>
+{% if 'documents' in rights %}
+<form method="post" action="{{ url_for('upload_document', project_id=p.id) }}" enctype="multipart/form-data" class="card">{{ csrf() }}
+<b>{{ _("Ajouter un plan ou un document") }}</b>
+<div class="grid2"><label>{{ _("Catégorie") }}<select name="category">{% for c in DOC_CATEGORIES %}<option value="{{ c }}"{% if c == 'Plan' %} selected{% endif %}>{{ _(c) }}</option>{% endfor %}</select></label>
+<label>{{ _("Titre") }}<input name="title" maxlength="150"></label></div>
+<input type="file" name="file" required>
+<button class="btn ghost">{{ _("Ajouter") }}</button>
+</form>
+{% endif %}
+</div><div class="dash-side">
+{% if trust and trust.score is not none %}
+<a class="card" href="{{ url_for('trust_page', project_id=p.id) }}" style="text-decoration:none;color:inherit">
+<span class="muted">{{ _("Indice de confiance") }}</span>
+<span class="score {{ trust.level }}" style="font-size:40px">{{ trust.score }}<span style="font-size:18px;font-weight:600">/100</span></span>
+<b>{{ trust.level_label }}</b></a>
+{% endif %}
+<h2>{{ _("Activité récente") }}</h2>
+<div class="card log">
+{% for a in activity %}<div><span title="{{ dt(a.created_at) }}">{{ dts(a.created_at) }}</span><span>{% if a.author %}<b>{{ a.author }}</b> · {% endif %}{{ a.text|tr }}</span></div>{% else %}<span class="muted">{{ _("Rien pour l'instant.") }}</span>{% endfor %}
+</div>
+</div></div>
+{% endblock %}

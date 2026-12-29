@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Attachement n° %(n)s", n=att.number) }} · {{ lot.name }}{% endblock %}
+{% block content %}
+{% set st = att.status %}
+{% set edit = st == 'brouillon' and can_submit %}
+<section class="pg-hero pg-hero-lot" style="--tc:{{ trade[2] }}">
+<div class="pg-hero-top"><a class="pg-back" href="{{ url_for('pilot_lot', project_id=p.id, lot_id=lot.id) }}">← {{ lot.name }}</a>
+<span class="tag {{ ATT_TONE[st] }}">{{ ATT_STATUS[st] }}</span></div>
+<h1>{{ _("Attachement n° %(n)s", n=att.number) }}</h1>
+<p class="pg-sub">{{ _("Travaux faits au %(d)s", d=att.period_end[8:10] ~ '/' ~ att.period_end[5:7] ~ '/' ~ att.period_end[:4]) }} · {{ lot.company or names.created_by }}</p>
+<ol class="pg-flow" aria-label="{{ _('Circuit de validation') }}">
+<li class="{{ 'done' if st != 'brouillon' else 'on' }}"><b>{{ _("Établi") }}</b><small>{{ names.created_by }}</small></li>
+{% if has_ctrl or att.certified_at %}<li class="{{ 'done' if st in ('certifie', 'valide', 'paye') else ('on' if st == 'soumis' else '') }}"><b>{{ _("Certifié") }}</b><small>{{ names.certified_by or _("bureau de contrôle") }}</small></li>{% endif %}
+<li class="{{ 'done' if st in ('valide', 'paye') else ('on' if st == 'certifie' or (st == 'soumis' and not has_ctrl) else '') }}"><b>{{ _("Validé") }}</b><small>{{ names.validated_by or _("propriétaire") }}</small></li>
+<li class="{{ 'done' if st == 'paye' else ('on' if st == 'valide' else '') }}"><b>{{ _("Payé") }}</b><small>{{ lot.company or _("chef de chantier") }}</small></li>
+</ol>
+</section>
+
+{% if att.review_note %}<p class="card pg-note{% if st == 'brouillon' %} warn{% endif %}"><b>{{ _("À corriger") if st == 'brouillon' else _("Avis du bureau de contrôle") }}</b>{{ att.review_note }}</p>{% endif %}
+
+<section class="card pg-dec">
+<h2>{{ _("Décompte") }}</h2>
+<dl class="pg-dl">
+<div><dt>{{ _("Travaux faits depuis le début (cumul)") }}</dt><dd>{{ fcfa(c.gross) }} <small>FCFA</small></dd></div>
+<div><dt>{{ _("Déjà compté aux attachements précédents") }}</dt><dd>− {{ fcfa(c.previous) }} <small>FCFA</small></dd></div>
+<div class="tot"><dt>{{ _("Travaux de la période") }}</dt><dd>{{ fcfa(c.period) }} <small>FCFA</small></dd></div>
+{% if c.retention_pct %}<div><dt>{{ _("Retenue de garantie (%(p)s %%), rendue à la fin", p=fmt_qty(c.retention_pct)) }}</dt><dd>− {{ fcfa(c.retention) }} <small>FCFA</small></dd></div>{% endif %}
+<div class="net"><dt>{{ _("Net à payer") }}</dt><dd>{{ fcfa(c.net) }} <small>FCFA</small></dd></div>
+</dl>
+{% if st in ('valide', 'paye') %}<a class="btn" href="{{ url_for('pay_order', kind='decompte', ref_id=att.id) }}">{{ _("Bon à payer") }}</a>{% endif %}
+</section>
+
+<form method="post" id="att-form">{{ csrf() }}
+<section class="card">
+<div class="pg-h"><h2>{{ _("Quantités faites") }}</h2>{% if edit %}<span class="muted small">{{ _("Quantité cumulée depuis le début, pas seulement ce mois-ci") }}</span>{% endif %}</div>
+<div class="pg-table-wrap"><table class="pg-table pg-att">
+<thead><tr><th>{{ _("Poste") }}</th><th>{{ _("Marché") }}</th><th>{{ _("Précédent") }}</th><th>{{ _("Cumul à ce jour") }}</th><th>{{ _("Période") }}</th><th>{{ _("Montant période") }}</th></tr></thead>
+<tbody>{% for r in c.rows %}
+<tr class="{{ 'prov' if r.it.kind == 'provision' }}{{ ' over' if r.over }}">
+<td><b>{% if r.it.code %}<span class="pg-code">{{ r.it.code }}</span>{% endif %}{{ r.it.label }}</b><small class="muted">{{ fcfa(r.it.price) }} / {{ r.it.unit }}{% if r.it.kind == 'provision' %} · {{ _("somme à valoir") }}{% endif %}</small></td>
+<td>{{ fmt_qty(r.it.qty) }} {{ r.it.unit }}</td>
+<td>{{ fmt_qty(r.prev) }}</td>
+<td>{% if edit %}<input class="pg-q" name="q{{ r.it.id }}" value="{{ qin(r.qty) }}" inputmode="decimal" aria-label="{{ _('Cumul') }} {{ r.it.label }}">{% else %}<b>{{ fmt_qty(r.qty) }}</b>{% endif %}<div class="pg-mini"><i style="width:{{ [100, r.pct]|min }}%"></i></div></td>
+<td class="{{ 'pos' if r.period > 0 else '' }}">{{ '+' if r.period > 0 }}{{ fmt_qty(r.period) }}</td>
+<td>{{ fcfa(r.period_amount) }}</td>
+</tr>{% if r.over %}<tr class="over-msg"><td colspan="6">{{ _("Au-delà de la quantité du marché : à justifier par un avenant.") }}</td></tr>{% endif %}
+{% endfor %}</tbody></table></div>
+{% if edit %}
+<div class="pg-form">
+<label class="w2">{{ _("Travaux faits au") }}<input type="date" name="period_end" value="{{ att.period_end }}"></label>
+<label class="w4">{{ _("Commentaire") }}<input name="note" value="{{ att.note or '' }}" maxlength="1500" placeholder="{{ _('Ex. Bâtiment B, niveaux 1 et 2') }}"></label>
+</div>
+<div class="row pg-actions">
+<button class="btn ghost" name="action" value="save" type="submit">{{ _("Enregistrer") }}</button>
+<button class="btn" name="action" value="submit" type="submit">{{ _("Soumettre au bureau de contrôle") if has_ctrl else _("Soumettre au propriétaire") }}</button>
+</div>
+{% elif att.note %}<p class="muted">{{ att.note }}</p>{% endif %}
+</section>
+</form>
+
+{% if st == 'soumis' and acc == 'controle' %}
+<section class="card pg-decide">
+<h2>{{ _("Certifier les quantités") }}</h2>
+<p class="muted">{{ _("Vérifiez sur place ou sur les photos que les quantités sont bien faites. Une fois certifié, le propriétaire peut valider et payer.") }}</p>
+<form method="post" class="stack">{{ csrf() }}
+<label>{{ _("Votre avis (ou ce qu'il faut corriger)") }}<textarea name="review_note" rows="2" maxlength="800"></textarea></label>
+<div class="row pg-actions"><button class="btn" name="action" value="certify" type="submit">{{ _("Certifier") }}</button><button class="btn ghost" name="action" value="return" type="submit">{{ _("Renvoyer pour correction") }}</button></div>
+</form></section>
+{% endif %}
+
+{% if acc == 'owner' and (st == 'certifie' or (st == 'soumis' and not has_ctrl)) %}
+<section class="card pg-decide">
+<h2>{{ _("Valider le décompte") }}</h2>
+<p class="muted">{% if st == 'certifie' %}{{ _("Quantités certifiées par le bureau de contrôle.") }} {% endif %}{{ _("Une fois validé, l'attachement est définitif : personne ne peut plus le modifier, sauf vous, tant que rien n'est payé.") }}</p>
+<form method="post" class="stack">{{ csrf() }}
+<button class="btn" name="action" value="validate" type="submit">{{ _("Valider : %(m)s FCFA nets à payer", m=fcfa(c.net)) }}</button>
+<details class="fold"><summary>{{ _("Renvoyer pour correction") }}</summary>
+<label>{{ _("Ce qu'il faut corriger") }}<textarea name="review_note" rows="2" maxlength="800"></textarea></label>
+<button class="btn ghost" name="action" value="return" type="submit">{{ _("Renvoyer") }}</button></details>
+</form></section>
+{% endif %}
+
+{% if st == 'valide' and acc == 'owner' and not paid_open %}
+<form method="post" class="pg-reopen">{{ csrf() }}<input type="hidden" name="action" value="reopen"><button class="linkbtn" type="submit">{{ _("Rouvrir cet attachement (rien n'est encore payé)") }}</button></form>
+{% elif st in ('valide', 'paye') %}<p class="muted small pg-lock">{{ _("Validé par le propriétaire : définitif.") }}</p>{% endif %}
+
+{% if st == 'brouillon' and can_submit %}
+<form method="post" class="pg-reopen">{{ csrf() }}<input type="hidden" name="action" value="delete"><button class="linkbtn" type="submit">{{ _("Supprimer ce brouillon") }}</button></form>
+{% endif %}
+{% endblock %}

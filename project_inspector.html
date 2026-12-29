@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import proof_card, csrf, capture_form, tool with context %}
+{% block title %}{{ _("Inspection ·") }} {{ p.name }}{% endblock %}
+{% block content %}
+<h1>{{ p.name }}</h1>
+<div class="muted">{{ p.address }} {{ _("· Propriétaire :") }} {{ people[p.owner_id].name }}{% if people[p.owner_id].phone %} ({{ people[p.owner_id].phone }}){% endif %}</div>
+<a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ p.lat }},{{ p.lng }}">{{ _("Itinéraire vers le terrain") }}</a>
+
+<section class="card" aria-labelledby="tl-h">
+<div class="row"><h2 id="tl-h" style="margin:0;font-size:17px">{{ _("Avancement validé") }}</h2><b>{{ s.verified_pct }} %</b></div>
+<div class="bar"><div style="width:{{ s.verified_pct }}%"></div></div>
+<ol class="timeline">
+{% for st in s.steps %}{% set cs = checks_by_step.get(st.id) %}{% set done = st.status in ('paye', 'versement') %}
+<li><span class="tl-dot {{ 'tl-done' if done else ('tl-decl' if st.status == 'declare' else ('tl-now' if st.status == 'en_cours' else 'tl-todo')) }}" aria-hidden="true">{% if done %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>{% else %}{{ loop.index }}{% endif %}</span>
+<a class="tl-name" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}"><span{% if st.status in ('declare', 'en_cours') %} style="font-weight:600"{% endif %}>{{ st.name }}</span><small style="color:var(--muted);font-weight:500">{{ STATUS[st.status] }}</small></a>
+{% if cs and cs.missing and not done %}<span class="tag amber">{{ cs.missing }} {{ pl(cs.missing, "contrôle(s) à faire") }}</span>{% endif %}</li>
+{% endfor %}
+</ol>
+</section>
+<div class="tools">
+{{ tool(url_for('quality_list', project_id=p.id), _("Contrôle qualité"), 'quality', _("Points à vérifier sur les photos"), primary=True) }}
+{{ tool(url_for('project_sheet', project_id=p.id), _("Fiche du projet"), 'sheet', _("Plans, adresse, contacts")) }}
+{{ tool(url_for('plan_real', project_id=p.id), _("Plan et réalité"), 'plan', _("Ce qui est bâti face au plan")) }}
+</div>
+<button type="button" class="fn-cta" data-sheet="fn-drawer" aria-haspopup="dialog"><span class="fn-cta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="fn-cta-txt"><b>{{ _("Toutes les fonctions du chantier") }}</b><span>{{ _("Quantités, stock, maquette, visites 360°, capteurs…") }}</span></span><span class="fn-cta-chev" aria-hidden="true">›</span></button>
+<span class="muted">{{ _("Ouvrez une étape pour saisir vos contrôles : ferraillage, coffrage, validation avant bétonnage, essais du béton. Les contrôles obligatoires bloquent le paiement tant qu'ils ne sont pas conformes.") }}</span>
+
+{% for i in mine %}
+<div class="card{% if i.status == 'acceptee' %} green{% endif %}">
+<span class="muted">{{ _("Inspection") }} {{ INSP_STATUS[i.status]|lower }}{% if i.wanted_date %} {{ _("· le") }} {{ d(i.wanted_date) }}{% endif %}</span>
+<span class="big">{{ i.step_name or _('Visite générale') }}</span>
+{% if i.message %}<span>{{ i.message }}</span>{% endif %}
+{% if i.verdict %}<span>{{ _("Avis rendu :") }} {{ VERDICTS[i.verdict] }}</span>{% endif %}
+</div>
+{% if i.status == 'acceptee' %}
+{{ capture_form(url_for('inspection_proof', iid=i.id), _('Photos prises sur le terrain'),
+   _("Les mêmes contrôles s'appliquent : position GPS, date de prise de vue, doublons."), capture_token, True) }}
+<form method="post" action="{{ url_for('inspection_report', iid=i.id) }}" class="card">
+{{ csrf() }}
+<b>{{ _("Rapport d'inspection") }}</b>
+<label>{{ _("Avis") }}<select name="verdict" required><option value="">{{ _("Choisir…") }}</option>{% for k, v in VERDICTS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Constats et recommandations") }}<textarea name="report" rows="7" required placeholder="{{ _("Ferraillage conforme au plan, enrobage insuffisant côté nord…") }}"></textarea></label>
+<button class="btn" type="submit">{{ _("Envoyer le rapport au propriétaire") }}</button>
+</form>
+{% endif %}
+{% endfor %}
+
+<h2>{{ _("Preuves du chantier") }}</h2>
+{% for pr in proofs[:4] %}{{ proof_card(pr, p) }}{% else %}<div class="card muted">{{ _("Aucune preuve.") }}</div>{% endfor %}
+{% if proofs|length > 4 %}<details class="more"><summary class="btn ghost">{{ _("Voir les %(n)s preuves précédentes", n=(proofs[4:20])|length) }}</summary>
+<div class="stack">{% for pr in proofs[4:20] %}{{ proof_card(pr, p) }}{% endfor %}</div></details>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('chef.js') }}"></script>
+{% endblock %}

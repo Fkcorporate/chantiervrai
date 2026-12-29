@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Réunion n° %(n)s", n=m.number) }} · {{ p.name }}{% endblock %}
+{% block content %}
+<section class="pg-hero pg-hero-soft">
+<div class="pg-hero-top"><a class="pg-back" href="{{ url_for('meetings_page', project_id=p.id) }}">← {{ _("Réunions de chantier") }}</a>
+<span class="tag {{ 'green' if m.status == 'tenue' else 'amber' }}">{{ _("Compte rendu diffusé") if m.status == 'tenue' else _("Prévue") }}</span></div>
+<h1>{{ _("Réunion de chantier n° %(n)s", n=m.number) }}</h1>
+<p class="pg-sub">{{ m.held_on[8:10] }}/{{ m.held_on[5:7] }}/{{ m.held_on[:4] }} · {{ m.place }} · {{ p.name }}</p>
+</section>
+
+{% if ag %}
+<section class="card pg-agenda">
+<h2>{{ _("Ordre du jour préparé") }}</h2>
+<ol>
+<li><b>{{ _("Avancement") }}</b> {{ _("réel %(r)s %% contre %(p)s %% prévus", r=(ag.ov.real or 0)|round|int, p=(ag.ov.planned or 0)|round|int) }}
+<ul class="pg-ag-lots">{% for f in ag.ov.figs %}<li style="--tc:{{ f.color }}"><i></i>{{ f.short }} <b>{{ f.real|round|int }} %</b>{% if f.planned is not none %} <span class="muted">/ {{ f.planned|round|int }} %</span>{% endif %}{% if f.tone == 'late' %} <em class="pg-flag late">{{ _("retard") }}</em>{% endif %}</li>{% endfor %}</ul></li>
+{% if ag.late %}<li><b>{{ _("Retards à rattraper") }}</b> {{ ag.late|map(attribute='short')|map('string')|join(', ') }}</li>{% endif %}
+{% if ag.atts %}<li><b>{{ _("Décomptes en cours") }}</b> {% for a in ag.atts %}<a href="{{ url_for('attachment_page', project_id=p.id, att_id=a.id) }}">{{ a.lot_name }} n° {{ a.number }}</a>{{ ', ' if not loop.last }}{% endfor %}</li>{% endif %}
+{% if ag.cos %}<li><b>{{ _("Avenants proposés") }}</b> {% for c in ag.cos %}{{ c.title }} ({{ compact(c.amount) }} FCFA){{ ', ' if not loop.last }}{% endfor %}</li>{% endif %}
+{% if ag.acts %}<li><b>{{ _("Actions de la réunion précédente") }}</b> {{ _("%(n)s encore ouverte(s)", n=ag.acts|length) }}</li>{% endif %}
+<li><b>{{ _("Sécurité, qualité, approvisionnements") }}</b></li>
+<li><b>{{ _("Planning des deux prochaines semaines") }}</b></li>
+</ol>
+</section>
+{% elif snap %}
+<section class="card pg-agenda">
+<h2>{{ _("Avancement le jour de la réunion") }}</h2>
+<p><b>{{ (snap.real or 0)|round|int }} %</b> {{ _("réalisé") }} · {{ (snap.planned or 0)|round|int }} % {{ _("prévu") }}</p>
+{% if snap.lots %}<ul class="pg-ag-lots">{% for l in snap.lots %}<li><i></i>{{ l.short }} <b>{{ (l.real or 0)|round|int }} %</b>{% if l.planned is not none %} <span class="muted">/ {{ l.planned|round|int }} %</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+
+{% if m.status == 'prevue' and can_edit %}
+<form method="post" class="card stack">{{ csrf() }}<input type="hidden" name="action" value="save">
+<h2>{{ _("Présents") }}</h2>
+<div class="pg-people">{% for n in people %}<label class="pg-chip"><input type="checkbox" name="present" value="{{ n }}"{% if n in present %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
+<label>{{ _("Autres présents (séparés par des virgules)") }}<input name="others" value="{{ present|reject('in', people)|join(', ') }}"></label>
+<div class="pg-form"><label class="w2">{{ _("Date") }}<input type="date" name="held_on" value="{{ m.held_on }}"></label><label class="w4">{{ _("Lieu") }}<input name="place" value="{{ m.place or '' }}"></label></div>
+<label>{{ _("Ce qui a été dit et décidé") }}<textarea name="notes" rows="6" maxlength="6000" placeholder="{{ _('Points abordés, décisions prises, réserves…') }}">{{ m.notes or '' }}</textarea></label>
+<button class="btn ghost" type="submit">{{ _("Enregistrer") }}</button>
+</form>
+{% else %}
+<section class="card">
+<h2>{{ _("Présents") }}</h2>
+<p>{{ present|join(', ') if present else _("Non renseigné") }}</p>
+<h2>{{ _("Ce qui a été dit et décidé") }}</h2>
+<p class="pg-notes">{{ m.notes or _("Non renseigné") }}</p>
+</section>
+{% endif %}
+
+<section class="card" id="actions">
+<div class="pg-h"><h2>{{ _("Actions") }}</h2></div>
+{% if acts %}<ul class="pg-acts">{% for a in acts %}
+<li class="{{ 'done' if a.done_at }}{{ ' late' if not a.done_at and a.due and a.due < today.isoformat() }}">
+<form method="post">{{ csrf() }}<input type="hidden" name="action" value="act_toggle"><input type="hidden" name="act_id" value="{{ a.id }}"><button class="pg-check{{ ' on' if a.done_at }}" type="submit" aria-label="{{ _('Fait') if not a.done_at else _('Pas fait') }}"{% if not can_edit %} disabled{% endif %}></button></form>
+<div><b>{{ a.label }}</b><small class="muted">{{ a.who or _("non attribuée") }}{% if a.due %} · {{ _("pour le %(d)s", d=a.due[8:10] ~ '/' ~ a.due[5:7]) }}{% endif %}{% if a.done_at %} · {{ _("faite") }}{% endif %}</small></div>
+</li>{% endfor %}</ul>{% else %}<p class="muted">{{ _("Aucune action pour l'instant.") }}</p>{% endif %}
+{% if can_edit %}
+<form method="post" class="pg-form">{{ csrf() }}<input type="hidden" name="action" value="act_add">
+<label class="w4">{{ _("Action") }}<input name="label" required maxlength="200" placeholder="{{ _('Ex. Livrer le fer de 12 avant jeudi') }}"></label>
+<label class="w2">{{ _("Qui") }}<input name="who" maxlength="80" list="pg-who"></label>
+<label class="w2">{{ _("Pour le") }}<input type="date" name="due"></label>
+<label class="w2">{{ _("Corps d'état") }}<select name="lot_id"><option value="">–</option>{% for l in lots %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></label>
+<datalist id="pg-who">{% for n in people %}<option value="{{ n }}">{% endfor %}</datalist>
+<button class="btn ghost" type="submit">{{ _("Ajouter") }}</button>
+</form>
+{% endif %}
+</section>
+
+{% if m.status == 'prevue' and can_edit %}
+<form method="post" class="pg-close">{{ csrf() }}<input type="hidden" name="action" value="close">
+<button class="btn" type="submit">{{ _("Clore la réunion et diffuser le compte rendu") }}</button>
+<p class="muted small">{{ _("Tous les intervenants reçoivent le compte rendu ; l'avancement du jour y est figé.") }}</p>
+</form>
+{% endif %}
+{% endblock %}
