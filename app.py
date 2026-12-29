@@ -143,6 +143,7 @@ INSP_STATUS = {"demandee": "Demandée", "acceptee": "Acceptée", "refusee": "Ref
 VERDICTS = {"conforme": "Conforme", "reserves": "Conforme avec réserves", "non_conforme": "Non conforme"}
 # Textes du script de capture (static/chef.js), traduits et transmis a la page
 JS_STRINGS = [
+    "Même prise, la dernière fois", "Repère",
     "Choisir un fichier", "Choisir des fichiers", "Aucun fichier choisi", "%(n)s fichiers choisis", "Changer",
     "Afficher le mot de passe", "Masquer le mot de passe",
     "Hors ligne : vos photos prises dans l'application sont gardées et partiront au retour du réseau.",
@@ -11808,7 +11809,7 @@ def step_page(project_id, step_id):
                            finance=finance_members(db, p), controllers=controllers_of(db, p),
                            is_main_owner=current_user()["id"] == p["owner_id"],
                            payee=db.execute("SELECT name, phone FROM users WHERE id = ?", (p["chef_id"],)).fetchone() if p["chef_id"] else None,
-                           step_proofs=db.execute("SELECT id FROM proofs WHERE step_id = ? AND ok = 1 AND kind = 'photo' ORDER BY id DESC LIMIT 3",
+                           step_proofs=db.execute("SELECT id, created_at, distance, note, shot, photo_taken FROM proofs WHERE step_id = ? AND ok = 1 AND kind = 'photo' ORDER BY id DESC LIMIT 12",
                                                   (step_id,)).fetchall(),
                            CHECK_STATUS=tr(CHECK_STATUS), s=project_stats(project_id),
                            consumption=db.execute("SELECT material, unit, SUM(qty) AS q FROM stock_moves WHERE step_id = ? "
@@ -13339,6 +13340,7 @@ def demo_cli(force):
         st = user("Cantonniers Réunis (démo)", "soustraitant.routier@demo.fondarox.ci", "pro", "07 00 00 00 35")
         db.execute("UPDATE users SET profession = 'entrepreneur' WHERE id = ?", (st,))
         ENTRETIEN_MARCHE.demo(db, ago, (fr, pa, pb, cr, st))   # avenants, arrêt, sous-traitant, réception avec réserves, régie
+        SHOTS.demo(db)
         IMAGEP.demo(db, ago)         # image du projet de la villa, avancement lu sur sa dernière photo
         db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
@@ -14345,6 +14347,9 @@ ATELIER.init(sys.modules[__name__])
 # Image du projet : l'objectif à côté de la maquette, Aujourd'hui / Demain, avancement lu sur photo
 import image_projet as IMAGEP  # noqa: E402
 IMAGEP.init(sys.modules[__name__])
+# Photos guidées : prises attendues pour chaque étape, repère de cadrage dans la caméra
+import photos_guide as SHOTS  # noqa: E402
+SHOTS.init(sys.modules[__name__])
 
 init_db()
 

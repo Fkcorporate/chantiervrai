@@ -19,7 +19,14 @@
 {% set adv = step_advance(st) %}
 {% if q.retention or q.penalty or adv %}<div class="dec-net">{% if q.retention %}<span>{{ _("Gardé jusqu'à la fin") if ui_frame() == 'standard' else _("Retenue de garantie") }} <b>− {{ fcfa(q.retention) }}</b></span>{% endif %}{% if q.penalty %}<span>{{ _("Pénalités de retard") }} <b>− {{ fcfa(q.penalty) }}</b></span>{% endif %}{% if adv %}<span>{{ _("Avance déjà versée") }} <b>− {{ fcfa(adv) }}</b></span>{% endif %}<span>{{ _("Versé maintenant") }} <b>{{ fcfa([q.net - adv, 0]|max) }} FCFA</b></span></div>{% endif %}
 {% if q.gate %}{% for gmsg in q.gate %}<p class="verdict-why vl-refus">{{ gmsg }}</p>{% endfor %}{% endif %}
-{% if step_proofs %}<div class="dec-shots">{% for pr in step_proofs %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('proof_thumb', proof_id=pr.id) }}" alt="{{ _("Preuve vérifiée de l'étape") }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+{% set shs = shots_for(st) %}{% set gl_ = goal_of(p) %}
+{% if step_proofs %}{% set SL = {} %}{% if shs %}{% for it in shs['items'] %}{% if SL.update({it.k: it.label}) %}{% endif %}{% endfor %}{% endif %}
+<div class="dec-shots dec-shots-{{ [step_proofs|length, 4]|min }}">{% for pr in step_proofs[:4] %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" data-lb="step" data-cap="{{ SL.get(pr.shot, _('Preuve vérifiée')) }}" data-meta="{{ d(pr.created_at) }}{% if pr.distance is not none %} · {{ _('à %(n)s m du point GPS', n=pr.distance) }}{% endif %}"{% if gl_ %} data-goal="{{ gl_.url }}"{% endif %}><img src="{{ url_for('proof_thumb', proof_id=pr.id) }}" alt="{{ _("Preuve vérifiée de l'étape") }}" loading="lazy">{% if loop.last and step_proofs|length > 4 %}<span class="dec-more">+{{ step_proofs|length - 4 }}</span>{% endif %}</a>{% endfor %}
+{% for pr in step_proofs[4:] %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" data-lb="step" data-cap="{{ SL.get(pr.shot, _('Preuve vérifiée')) }}" data-meta="{{ d(pr.created_at) }}{% if pr.distance is not none %} · {{ _('à %(n)s m du point GPS', n=pr.distance) }}{% endif %}"{% if gl_ %} data-goal="{{ gl_.url }}"{% endif %} hidden></a>{% endfor %}</div>
+<span class="dec-tap">{{ _("Touchez une photo pour la voir en grand") }}</span>{% endif %}
+{% if shs %}<div class="dec-exp"><span class="dec-exp-h">{{ _("Photos attendues") }} <b>{{ shs.done }}/{{ shs.n }}</b></span>
+{% for it in shs['items'] %}<span class="dec-exp-i{{ ' ok' if it.done }}">{% if it.done %}✓{% else %}○{% endif %} {{ it.label }}</span>{% endfor %}
+{% if shs.done < shs.n %}<small>{{ _("Une prise manque : vous pouvez demander au chef de la faire avant de valider.") if shs.n - shs.done == 1 else _("Des prises manquent : vous pouvez demander au chef de les faire avant de valider.") }}</small>{% endif %}</div>{% endif %}
 {% if finance %}
 <b>{{ _("Circuit de paiement à deux niveaux") }}</b>
 {% if me.id in finance %}<span class="muted">{{ _("Vous êtes responsable financier : vous payez après l'approbation du maître d'ouvrage.") }}</span>
@@ -144,4 +151,6 @@
 
 {% if not decide_first %}{{ verif_block }}{% endif %}
 {% if role == 'owner' %}{% from "_beton_macros.html" import frame_switch with context %}<div class="card st-frame noprint"><span class="muted small">{{ _("Affichage Standard : l'essentiel. Affichage Expert : tout le détail, et le réglage des contrôles (obligatoires, facultatifs, à ajouter).") }}</span>{{ frame_switch(request.full_path) }}</div>{% endif %}
+<script type="application/json" id="lb-t">{{ {"close": _("Fermer"), "cmp": _("Comparer à l'image du projet"), "prev": _("Précédente"), "next": _("Suivante"), "today": _("Aujourd'hui"), "goal": _("Demain")}|tojson }}</script>
+<script src="{{ asset('lightbox.js') }}" defer></script>
 {% endblock %}

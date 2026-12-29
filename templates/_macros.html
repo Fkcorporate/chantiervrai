@@ -88,14 +88,16 @@
 {% endif %}
 {% endmacro %}
 
-{% macro capture_form(action, title, hint, token, required=False, zones=None, step=None) %}
-<form method="post" enctype="multipart/form-data" action="{{ action }}" class="card" id="proof-form" data-required="{{ 1 if required else 0 }}">
+{% macro capture_form(action, title, hint, token, required=False, zones=None, step=None, shots=None, ghosts=None, quick=False) %}
+<form method="post" enctype="multipart/form-data" action="{{ action }}" class="card cap{% if quick %} cap-quick{% endif %}" id="proof-form" data-required="{{ 1 if required else 0 }}">
 {{ csrf() }}
 <input type="hidden" name="lat" id="f-lat"><input type="hidden" name="lng" id="f-lng"><input type="hidden" name="acc" id="f-acc">
 <input type="hidden" name="tz_offset" id="f-tz"><input type="hidden" name="last_modified" id="f-lm"><input type="hidden" name="client_now" id="f-now">
 <input type="hidden" name="capture" id="f-capture" value="fichier"><input type="hidden" name="captured_at" id="f-captured">
 <input type="hidden" name="capture_token" value="{{ token }}"><input type="hidden" name="offline" id="f-offline" value="0">
-<b>{{ title }}</b>
+<input type="hidden" name="shot" id="f-shot" value="{{ shots.next if shots else '' }}">
+<div class="cap-idle">
+<b class="cap-title">{{ title }}</b>
 <div class="perm-guide hidden" id="perm-guide" aria-live="polite">
 <b>{{ _("Avant votre première photo") }}</b>
 <span class="muted">{{ _("Le téléphone va vous demander deux autorisations : acceptez-les. Elles prouvent que la photo est prise sur le terrain, aujourd'hui.") }}</span>
@@ -103,7 +105,7 @@
 <div class="perm-row" id="perm-cam"><span>{{ _("2. La caméra") }}</span><span class="tag grey">{{ _("À autoriser") }}</span></div>
 <span class="perm-help hidden" id="perm-help"></span>
 </div>
-<span class="muted" id="gps-status">{{ _("Recherche de votre position…") }}</span>
+<span class="muted cap-gps" id="gps-status">{{ _("Recherche de votre position…") }}</span>
 <span class="muted hidden" id="queue-status"></span>
 <input type="file" name="photo" id="photo" accept="image/*" capture="environment" class="hidden">
 <div class="shoot-row">
@@ -111,28 +113,43 @@
 <button type="button" class="btn ghost" id="film">{{ _("Filmer (90 s max)") }}</button>
 </div>
 {% if not required %}<button type="button" class="linkish" id="import">{{ _("Pas de caméra ? Importer depuis l'appareil photo") }}</button>{% endif %}
-<div id="camera" class="camera hidden" role="dialog" aria-label="{{ _("Caméra") }}">
+</div>
+<div id="camera" class="camera hidden" role="dialog" aria-label="{{ _("Caméra") }}"{% if ghosts %} data-ghosts='{{ ghosts|tojson }}'{% endif %}>
 <video id="cam-video" autoplay playsinline muted></video>
+<img class="cam-ghost" id="cam-ghost" alt="" hidden>
 <span class="cam-frame" aria-hidden="true"></span>
+<div class="cam-top">
 <span class="cam-gps" aria-live="polite"></span>
 {% if step %}<span class="cam-step">{{ _("Étape en cours") }} · <b>{{ step }}</b></span>{% endif %}
-{# Façon Snapchat : on glisse sur le viseur (ou on touche) pour dire ce que montre la photo ; la zone choisie est reprise dans le formulaire #}
-<div class="cam-modes" id="cam-modes" role="radiogroup" aria-label="{{ _("Ce que montre la photo") }}" data-kind="{{ 'zone' if zones else 'tag' }}">
-{% if zones %}<button type="button" role="radio" data-v="" aria-checked="true">{{ _("Tout le chantier") }}</button>{% for z, depth in zones %}<button type="button" role="radio" data-v="{{ z.id }}" aria-checked="false">{{ z.name }}</button>{% endfor %}
+</div>
+<button type="button" class="cam-ghost-btn" id="cam-ghost-btn" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="13" height="11" rx="2"/><rect x="8" y="9" width="13" height="11" rx="2" stroke-dasharray="2.5 2"/></svg><span id="cam-ghost-l">{{ _("Repère") }}</span></button>
+<span class="cam-hint" id="cam-hint"></span>
+{# Façon Snapchat : on glisse sur le viseur (ou on touche) pour dire ce que montre la photo #}
+<div class="cam-modes" id="cam-modes" role="radiogroup" aria-label="{{ _("Ce que montre la photo") }}" data-kind="{{ 'shot' if shots else ('zone' if zones else 'tag') }}">
+{% if shots %}{% for it in shots['items'] %}<button type="button" role="radio" data-v="{{ it.k }}" data-hint="{{ it.hint }}"{% if it.ghost %} data-ghost="{{ it.ghost }}"{% endif %} aria-checked="{{ 'true' if it.k == shots.next else 'false' }}">{% if it.done %}<i aria-hidden="true">✓</i>{% endif %}{{ it.label }}</button>{% endfor %}
+{% elif zones %}<button type="button" role="radio" data-v="" aria-checked="true">{{ _("Tout le chantier") }}</button>{% for z, depth in zones %}<button type="button" role="radio" data-v="{{ z.id }}" aria-checked="false">{{ z.name }}</button>{% endfor %}
 {% else %}{% for t in [_("Vue d'ensemble"), _("Détail"), _("Ferraillage"), _("Maçonnerie"), _("Matériaux"), _("Problème")] %}<button type="button" role="radio" data-v="{{ t if not loop.first else '' }}" aria-checked="{{ 'true' if loop.first else 'false' }}">{{ t }}</button>{% endfor %}{% endif %}
 </div>
 <span class="cam-swipe" aria-hidden="true">{{ _("‹ glissez pour changer ›") }}</span>
 <div class="cam-flash" id="cam-flash" aria-hidden="true"></div>
 <span class="cam-rec hidden" id="cam-rec" aria-live="off"></span>
-<div class="grid2"><button type="button" class="btn" id="cam-snap">{{ _("Capturer") }}</button><button type="button" class="btn ghost" id="cam-close">{{ _("Annuler") }}</button></div>
+<div class="cam-bar"><button type="button" class="cam-x" id="cam-close" aria-label="{{ _("Annuler") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<button type="button" class="cam-shutter" id="cam-snap" aria-label="{{ _("Capturer") }}"><span>{{ _("Capturer") }}</span></button><span class="cam-x-sp" aria-hidden="true"></span></div>
 </div>
-<img id="preview" alt="{{ _("Aperçu de la photo") }}">
-<video id="preview-video" controls playsinline class="hidden"></video>
+<div class="cap-review" id="cap-review">
+<div class="cap-shot"><img id="preview" alt="{{ _("Aperçu de la photo") }}"><video id="preview-video" controls playsinline class="hidden"></video>
+<span class="cap-for" id="cap-for"></span></div>
+<div class="cap-bar">
+<button type="button" class="btn ghost cap-retake" id="retake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>{{ _("Reprendre") }}</button>
+<button class="btn cap-send" type="submit" id="send" disabled>{{ _("Envoyer la preuve") }}</button>
+</div>
+<details class="cap-more"><summary>{{ _("Préciser (facultatif)") }}</summary>
 {% if caller is defined %}{{ caller() }}{% endif %}
 {% if zones %}<label>{{ _("Zone") }}<select name="zone_id"><option value="">{{ _("Tout le chantier") }}</option>{% for z, depth in zones %}<option value="{{ z.id }}">{{ '— ' * depth }}{{ z.name }}</option>{% endfor %}</select></label>{% endif %}
 <label>{{ _("Description") }}<textarea name="note" placeholder="{{ _("Ex. façade nord, murs à 2,5 m") }}"></textarea></label>
-<button class="btn" type="submit" id="send" disabled>{{ _("Envoyer la preuve") }}</button>
-<span class="muted">{{ hint }} {{ _("Sans réseau, la photo est gardée sur le téléphone et envoyée automatiquement au retour du réseau (72 h maximum).") }}</span>
+</details>
+</div>
+<span class="muted cap-note">{{ hint }} {{ _("Sans réseau, la photo est gardée sur le téléphone et envoyée automatiquement au retour du réseau (72 h maximum).") }}</span>
 </form>
 {% endmacro %}
 

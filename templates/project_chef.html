@@ -50,12 +50,14 @@
 <span class="ch-sub">{{ _("Paiement à la validation :") }} {{ fcfa(c.amount) }} FCFA{% if s.sequestre %} · {{ _('fonds déjà bloqués') if s.escrow.balance >= c.amount else _('fonds pas encore déposés') }}{% elif s.suivi %} · {{ _("payé par le propriétaire, vous confirmez la réception") }}{% endif %}</span>
 {% if schedule.get(c.id) %}<span class="ch-sub">{{ _("Fin prévue le") }} {{ d(schedule[c.id]) }}</span>{% endif %}
 
-<span class="ch-count"><b>{{ okc }}</b> {{ pl(okc, "preuve(s) vérifiée(s)") }} {{ _("pour cette étape") }}</span>
+{% set shots = shots_for(c) if c.status == 'en_cours' else None %}
+{% if shots %}<span class="ch-count"><b>{{ shots.done }}/{{ shots.n }}</b> {{ _("photos attendues") }}{% if okc > shots.done %} · {{ pl(okc, "%(k)s preuve(s) vérifiée(s)", k=okc) }}{% endif %}</span>
+{% else %}<span class="ch-count"><b>{{ okc }}</b> {{ pl(okc, "preuve(s) vérifiée(s)") }} {{ _("pour cette étape") }}</span>{% endif %}
 {% if c %}
-<button type="button" class="shoot-big" onclick="var b=document.getElementById('shoot'); if (b) { b.scrollIntoView({block:'center'}); b.click(); }">
+<button type="button" class="shoot-big" data-shoot="{{ shots.next if shots else '' }}">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
 <span>{{ _("Photo") }}</span>
-</button>
+</button>{% if shots and shots.next %}{% set nx = (shots['items']|selectattr('k', 'equalto', shots.next)|list)[0] %}<span class="ch-next">{{ _("Prochaine :") }} <b>{{ nx.label }}</b></span>{% endif %}
 <span class="ch-gps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ _("La position et l'heure sont vérifiées automatiquement.") }}</span>
 {% endif %}
 </section>
@@ -79,10 +81,26 @@
 </nav>
 {% endif %}
 
+{% set shots = shots_for(pc_.first) if pc_.first else None %}
+{% if shots %}
+<section class="card shots" id="shots" aria-labelledby="shots-h">
+<div class="shots-top"><span class="shots-ring" style="--p:{{ (shots.done / shots.n * 100)|round|int }}" aria-hidden="true"><b>{{ shots.done }}/{{ shots.n }}</b></span>
+<span><small>{{ _("Photos attendues") }}</small><b id="shots-h">{{ pc_.first.name|tr }}</b>
+<em>{% if shots.done >= shots.n %}{{ _("Tout est photographié : vous pouvez déclarer l'étape terminée.") }}{% else %}{{ _("Le propriétaire voit ce qui est photographié et ce qui manque.") }}{% endif %}</em></span></div>
+<ol class="shots-list">{% for it in shots['items'] %}
+<li class="{{ 'done' if it.done else ('next' if it.k == shots.next else '') }}">
+<button type="button" data-shoot="{{ it.k }}">
+<span class="shots-th">{% if it.thumb %}<img src="{{ it.thumb }}" alt="" loading="lazy">{% else %}<span>{{ loop.index }}</span>{% endif %}</span>
+<span class="shots-tx"><b>{{ it.label }}</b><small>{{ it.hint }}</small></span>
+<span class="shots-go" aria-hidden="true">{% if it.done %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>{% endif %}</span>
+</button></li>{% endfor %}</ol>
+</section>
+{% endif %}
 {% set _t0 = (pc_.first.id|string) if pc_.first else 'journal' %}
 {% call capture_form(url_for('upload_proof', project_id=p.id), _('Envoyer une photo'),
    _("Activez la localisation et la caméra. Une photo ancienne, prise hors du terrain ou déjà envoyée sera refusée."),
-   capture_token, p.require_app_capture, zones=zones, step=pc_.first.name if pc_.first else _("Photo du jour")) %}
+   capture_token, p.require_app_capture, zones=zones, step=pc_.first.name if pc_.first else _("Photo du jour"),
+   shots=shots, ghosts=ghosts_for(p), quick=(shots is not none)) %}
 <label class="tg-lab">{{ _("Ce que montre la photo") }}<select name="target" id="f-target">
 {% if pc_.targets %}<optgroup label="{{ _("Étape ou sous-étape (compte pour la valider)") }}">{% for v, label, depth in pc_.targets %}<option value="{{ v }}" data-label="{{ label }}"{% if v == _t0 %} selected{% endif %}>{{ '   ↳ ' if depth }}{{ label }}</option>{% endfor %}</optgroup>{% endif %}
 <optgroup label="{{ _("Sans étape") }}"><option value="journal" data-label="{{ _("Photo du jour") }}"{% if _t0 == 'journal' %} selected{% endif %}>{{ _("Photo du jour : livraison, problème, vue d'ensemble…") }}</option></optgroup>

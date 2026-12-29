@@ -945,3 +945,17 @@ body.theme-nuit .at-body .btn.ghost.danger{background:#101B16;color:#F3A188;bord
 body.theme-nuit .at-exp-top small{color:#93A69D}
 body.theme-nuit .at-exp-ic{background:#101B16;color:#E3C48E}
 body.theme-nuit .at-exp-back{color:#74DBA8}
+body.theme-nuit .cap-more{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .cap-more summary{color:#74DBA8}
+body.theme-nuit .shots-ring b{background:#101B16;color:#ECE8DD}
+body.theme-nuit .shots-top small{color:#E3C48E}
+body.theme-nuit .shots-top em{color:#74DBA8}
+body.theme-nuit .shots-list button{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .shots-list li.done button{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .shots-th{background:#101B16;color:#E3C48E}
+body.theme-nuit .shots-tx small{color:#74DBA8}
+body.theme-nuit .lb-cmp-on .lb-line{background:#101B16;color:#ECE8DD}
+body.theme-nuit .lb-line i{background:#101B16;color:#ECE8DD}
+body.theme-nuit .lb-chip.r{background:#101B16;color:#74DBA8}
+body.theme-nuit .lb-cmp{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .lb-cmp[aria-pressed=true]{background:#251F14;color:#74DBA8}

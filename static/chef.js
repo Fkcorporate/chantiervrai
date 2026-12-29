@@ -138,6 +138,24 @@
     vid.classList.toggle('hidden', !isVideo);
     if (isVideo) vid.src = url; else img.src = url;
     send.disabled = false;
+    // Revue en un geste : la photo en grand, « Reprendre » et « Envoyer » juste dessous
+    form.classList.add('has-shot');
+    paintFor();
+    var rv = field('cap-review');
+    if (rv) setTimeout(function () { rv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+  }
+  function paintFor() {
+    var f = field('cap-for'); if (!f) return;
+    var parts = [], tg = form.querySelector('select[name=target]');
+    if (tg && tg.options[tg.selectedIndex]) parts.push(tg.options[tg.selectedIndex].dataset.label || tg.options[tg.selectedIndex].textContent.trim());
+    var on = modes && modes.querySelector('button[aria-checked=true]');
+    if (on && on.dataset.v && modes.dataset.kind !== 'tag') parts.push(on.textContent.replace('✓', '').trim());
+    f.textContent = parts.join(' · ');
+    f.hidden = !parts.length;
+  }
+  function resetShot() {
+    captured = null; input.value = ''; send.disabled = true; form.classList.remove('has-shot');
+    img.removeAttribute('src'); img.style.display = 'none'; vid.classList.add('hidden');
   }
 
   function stopCamera() {
@@ -174,6 +192,8 @@
                                      : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } };
     var start = function (s) {
       stream = s; camVideo.srcObject = s; cam.classList.remove('hidden'); setPerm('cam', 'granted'); locate();
+      var on = modes && modes.querySelector('button[aria-checked=true]'); if (on) pickMode(on, false);
+      paintGhost();
       cam.classList.toggle('is-video', camMode === 'video');
       if (snapBtn) snapBtn.textContent = camMode === 'video' ? T('Filmer') : SNAP_LABEL;
     };
@@ -234,6 +254,10 @@
     btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     if (modes.dataset.kind === 'zone') {
       var sel = form.querySelector('select[name=zone_id]'); if (sel) sel.value = btn.dataset.v;
+    } else if (modes.dataset.kind === 'shot') {
+      field('f-shot').value = btn.dataset.v; tagNote = '';
+      var hn = field('cam-hint'); if (hn) hn.textContent = btn.dataset.hint || '';
+      paintGhost();
     } else { tagNote = btn.dataset.v; }
     if (navigator.vibrate) navigator.vibrate(8);
     if (announce) {
@@ -260,7 +284,46 @@
       var nx = Math.max(0, Math.min(all.length - 1, cur + (e.key === 'ArrowRight' ? 1 : -1))); pickMode(all[nx], true);
     });
   }
-  field('shoot').addEventListener('click', function () { openCamera('photo'); });
+  /* Repère : la photo précédente de la même prise, ou l'image du projet, en transparence dans le viseur */
+  var ghostImg = field('cam-ghost'), ghostBtn = field('cam-ghost-btn'), ghostL = field('cam-ghost-l');
+  var GH = []; try { GH = JSON.parse(cam.dataset.ghosts || '[]'); } catch (e) {}
+  var ghostIdx = 0;
+  try { ghostIdx = localStorage.getItem('cv_ghost_off') === '1' ? -1 : 0; } catch (e) {}
+  function ghostList() {
+    var on = modes && modes.querySelector('button[aria-checked=true]'), out = [];
+    if (on && on.dataset.ghost) out.push({ label: T('Même prise, la dernière fois'), url: on.dataset.ghost });
+    GH.forEach(function (g) { if (!out.length || g.url !== out[0].url) out.push(g); });
+    return out;
+  }
+  function paintGhost() {
+    if (!ghostImg) return;
+    var L = ghostList();
+    if (ghostBtn) ghostBtn.hidden = !L.length || camMode === 'video';
+    var g = ghostIdx >= 0 && L.length ? L[Math.min(ghostIdx, L.length - 1)] : null;
+    ghostImg.hidden = !g || camMode === 'video';
+    if (g && ghostImg.getAttribute('src') !== g.url) ghostImg.src = g.url;
+    if (ghostBtn) ghostBtn.setAttribute('aria-pressed', g ? 'true' : 'false');
+    if (ghostL) ghostL.textContent = g ? g.label : T('Repère');
+  }
+  if (ghostBtn) ghostBtn.addEventListener('click', function () {
+    var L = ghostList();
+    ghostIdx = ghostIdx < 0 ? 0 : (ghostIdx + 1 >= L.length ? -1 : ghostIdx + 1);
+    try { localStorage.setItem('cv_ghost_off', ghostIdx < 0 ? '1' : '0'); } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(8);
+    paintGhost();
+  });
+  /* Ouvrir la caméra directement sur une prise (liste « Photos attendues », gros bouton Photo) */
+  window.CV_openCamera = function (shot) {
+    if (shot && modes) { var b = modes.querySelector('button[data-v="' + shot + '"]'); if (b) pickMode(b, false); }
+    resetShot(); openCamera('photo');
+  };
+  document.querySelectorAll('[data-shoot]').forEach(function (b) {
+    b.addEventListener('click', function (e) { e.preventDefault(); window.CV_openCamera(b.dataset.shoot || null); });
+  });
+  var retake = field('retake');
+  if (retake) retake.addEventListener('click', function () { var m = camMode; resetShot(); openCamera(m); });
+  var tgSel = form.querySelector('select[name=target]'); if (tgSel) tgSel.addEventListener('change', paintFor);
+  field('shoot').addEventListener('click', function () { resetShot(); openCamera('photo'); });
   field('cam-close').addEventListener('click', stopCamera);
   field('cam-snap').addEventListener('click', function () {
     if (camMode === 'video') {
@@ -273,6 +336,7 @@
     c.getContext('2d').drawImage(camVideo, 0, 0, w, h);
     var at = Date.now();
     var fl = field('cam-flash'); if (fl) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
+    if (snapBtn) { snapBtn.classList.remove('snap'); void snapBtn.offsetWidth; snapBtn.classList.add('snap'); }
     if (navigator.vibrate) navigator.vibrate(12);
     var note = form.querySelector('textarea[name=note]');
     if (tagNote && note && !note.value.trim()) note.value = tagNote + ' : ';
@@ -286,7 +350,7 @@
     }, 'image/jpeg', 0.88);
   });
   var film = field('film');
-  if (film) film.addEventListener('click', function () { openCamera('video'); });
+  if (film) film.addEventListener('click', function () { resetShot(); openCamera('video'); });
   var imp = field('import');
   if (imp) imp.addEventListener('click', function () { openFilePicker('image/*'); });
 
@@ -314,7 +378,7 @@
       tx('readwrite', function (s) { s.add({ action: form.action, fields: fields, file: captured, name: capturedName, at: Date.now() }); })
         .then(function () {
           status.textContent = T('Pas de réseau : preuve gardée sur le téléphone, envoi automatique au retour du réseau.');
-          captured = null; img.style.display = 'none'; send.disabled = true; showQueue();
+          captured = null; img.style.display = 'none'; send.disabled = true; form.classList.remove('has-shot'); showQueue();
         })
         .catch(function () { status.textContent = T('Impossible de garder la photo hors ligne sur ce téléphone.'); });
       return;
