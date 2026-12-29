@@ -12,7 +12,7 @@
     block: [206, 198, 182], render: [236, 230, 216], paint: [244, 236, 222], band: [201, 164, 106],
     tole: [120, 132, 134], tuile: [168, 74, 46], terrace: [208, 202, 190], glass: [120, 162, 178], frame: [40, 44, 42],
     void: [34, 30, 26], paving: [214, 206, 190], water: [72, 170, 196], coping: [232, 226, 214], fence: [222, 214, 198],
-    room: [250, 246, 238], white: [243, 242, 238], anthra: [70, 74, 82], wood: [178, 128, 88]
+    room: [250, 246, 238], garage: [96, 100, 108], white: [243, 242, 238], anthra: [70, 74, 82], wood: [178, 128, 88]
   };
   var GOLD = [201, 164, 106];
 
@@ -22,6 +22,11 @@
 
   /* ------------------------------------------------------------ Emprise : la maison en ailes rectangulaires */
   function wings(m) {
+    if (m.custom && m.custom.blocks && m.custom.blocks.length) {      // maquette sur mesure (atelier) : les volumes dessinés
+      var bl = m.custom.blocks, big = 0;
+      bl.forEach(function (b, i) { if ((b.f0 || 0) === 0 && b.w * b.d > bl[big].w * bl[big].d) big = i; });
+      return bl.map(function (b, i) { return { x: b.x, z: b.z, w: b.w, d: b.d, f0: b.f0 || 0, nf: b.nf || 1, roof: b.roof, kind: b.kind, id: b.id, main: i === big ? 1 : 0, custom: 1 }; });
+    }
     var W = m.w, D = m.d, sh = m.shape || 'rect';
     if (sh === 'L') { var dm = Math.max(4, D * 0.55); return [{ x: 0, z: D - dm, w: W, d: dm, main: 1 }, { x: 0, z: 0, w: Math.max(3.5, W * 0.42), d: D - dm }]; }
     if (sh === 'U') { var du = Math.max(4, D * 0.5), ww = Math.max(3.2, W * 0.3); return [{ x: 0, z: D - du, w: W, d: du, main: 1 }, { x: 0, z: 0, w: ww, d: D - du }, { x: W - ww, z: 0, w: ww, d: D - du }]; }
@@ -52,7 +57,8 @@
     return L;
   }
   function rooms(m, f) {
-    var list = roomList(m, f), ws = wings(m), out = [];
+    var list = roomList(m, f), ws = wings(m).filter(function (g) { return !g.custom || (g.kind !== 'garage' && g.f0 <= f && f < g.f0 + g.nf); }), out = [];
+    if (!ws.length) return [];
     var tot = list.reduce(function (a, r) { return a + r[1]; }, 0), area = ws.reduce(function (a, w) { return a + w.w * w.d; }, 0), k = 0;
     ws.forEach(function (wg, wi) {
       // pièces de cette aile, au prorata de sa surface
@@ -135,10 +141,24 @@
 
     var fo = S('fond'), sb = S('soub'), d0 = S('dalle0');
     var fin = S('peinture') === 'done' ? hexc(m.wc, m.style === 'moderne' ? MAT.white : MAT.paint) : (S('enduit') === 'done' ? MAT.render : MAT.block);   // couleur des murs lue sur la photo
-    var men = S('menext'), MOD = m.style === 'moderne';
+    var men = S('menext'), MOD = m.style === 'moderne' && !m.custom, OPS = m.custom ? (m.custom.openings || []) : null;
     var ZN = MOD ? { cp: 0.55, cu0: 0.63, cu1: 0.93 } : null;     // villa moderne : garage sous auvent à gauche, mur rideau à droite
-    function opens(sd, f) {         // ouvertures d'un côté : {c0, c1, sill, head, door, grid, entry}
+    function opens(sd, f, g) {      // ouvertures d'un côté : {c0, c1, sill, head, door, grid, entry}
       var o = [], head = Math.min(2.25, fh - slab - 0.45), full = fh - slab;
+      if (OPS) {                    // maquette sur mesure : les ouvertures posées à la main, à leur place
+        OPS.forEach(function (q) {
+          if (q.b !== g.id || q.side !== sd.k || (q.f || 0) !== f) return;
+          var wq = Math.max(0.4, Math.min(q.w || 1.2, sd.len - 0.2)), c0 = Math.max(0.05, Math.min((q.u || 0) - wq / 2, sd.len - wq - 0.05));
+          var K = q.k || 'fen';
+          o.push(K === 'porte' ? { c0: c0, c1: c0 + wq, sill: 0, head: Math.min(2.2, full - 0.3), door: 1 }
+            : K === 'garage' ? { c0: c0, c1: c0 + wq, sill: 0, head: Math.min(2.4, full - 0.25), door: 1, garage: 1 }
+            : K === 'baie' ? { c0: c0, c1: c0 + wq, sill: 0.05, head: Math.min(2.5, full - 0.15), grid: wq >= 2 ? 1 : 0 }
+            : { c0: c0, c1: c0 + wq, sill: 0.9, head: head });
+        });
+        o.sort(function (a, b) { return a.c0 - b.c0; });
+        for (var i = 1; i < o.length; i++) if (o[i].c0 < o[i - 1].c1 + 0.1) { o.splice(i, 1); i--; }   // ouvertures qui se chevauchent
+        return o;
+      }
       if (sd.blind || sd.len < 2.6) return o;
       if (MOD && sd.front && sd.len >= 8) {
         var L0 = sd.len, cp = L0 * ZN.cp, bw = Math.min(2.3, cp * 0.3);
@@ -159,7 +179,7 @@
     WG.forEach(function (g, gi) {
       var X = g.x, Z = g.z, w = g.w, d = g.d;
       PK = 'fond';
-      if (fo && sb !== 'done') {
+      if (fo && sb !== 'done' && !(g.f0 > 0)) {
         var nx = Math.max(1, Math.round(w / 4)), nz = Math.max(1, Math.round(d / 4));
         for (var i = 0; i <= nx; i++) for (var j = 0; j <= nz; j++) {
           var cx = X + w * i / nx, cz = Z + d * j / nz;
@@ -168,9 +188,11 @@
         box(X, 0, Z, X + w, 0.3, Z + 0.3, MAT.footing, fo); box(X, 0, Z + d - 0.3, X + w, 0.3, Z + d, MAT.footing, fo);
         box(X, 0, Z, X + 0.3, 0.3, Z + d, MAT.footing, fo); box(X + w - 0.3, 0, Z, X + w, 0.3, Z + d, MAT.footing, fo);
       }
-      PK = 'soub'; if (sb) box(X, 0, Z, X + w, base, Z + d, MAT.block, sb);
-      PK = 'dalle0'; if (d0) box(X - 0.05, base, Z - 0.05, X + w + 0.05, base + 0.08, Z + d + 0.05, MAT.concrete, d0);
-      for (var f = 0; f < F; f++) {
+      var f0 = g.f0 || 0, f1 = g.nf != null ? Math.min(F, f0 + g.nf) : F, onGround = f0 === 0;
+      PK = 'soub'; if (sb && onGround) box(X, 0, Z, X + w, base, Z + d, MAT.block, sb);
+      PK = 'dalle0'; if (d0 && onGround) box(X - 0.05, base, Z - 0.05, X + w + 0.05, base + 0.08, Z + d + 0.05, MAT.concrete, d0);
+      if (!onGround && inside && cut < f0) return;
+      for (var f = f0; f < f1; f++) {
         if (inside && f > cut) break;
         var y0 = base + 0.08 + f * fh, y1 = y0 + fh - slab, ws = S('murs' + f), low = inside && f === cut, wallTop = low ? y0 + 1.1 : y1;
         PK = 'murs' + f;
@@ -179,14 +201,14 @@
         if (ws) {
           // les quatre côtés de l'aile ; côté qui touche une autre aile : mur plein, sans fenêtre
           var sides = [
-            { a: [X, Z + d], b: [X + w, Z + d], out: [0, 1], len: w, front: g.main },
-            { a: [X + w, Z], b: [X, Z], out: [0, -1], len: w, blind: g.main && shaped, skip: !g.main },
-            { a: [X + w, Z + d], b: [X + w, Z], out: [1, 0], len: d },
-            { a: [X, Z], b: [X, Z + d], out: [-1, 0], len: d }];
-          if (!g.main && g.x > 0.01 && g.x + g.w < W - 0.01) sides[2].blind = sides[3].blind = true;
+            { k: 's', a: [X, Z + d], b: [X + w, Z + d], out: [0, 1], len: w, front: g.main },
+            { k: 'n', a: [X + w, Z], b: [X, Z], out: [0, -1], len: w, blind: g.main && shaped && !g.custom, skip: !g.main && !g.custom },
+            { k: 'e', a: [X + w, Z + d], b: [X + w, Z], out: [1, 0], len: d },
+            { k: 'w', a: [X, Z], b: [X, Z + d], out: [-1, 0], len: d }];
+          if (!g.custom && !g.main && g.x > 0.01 && g.x + g.w < W - 0.01) sides[2].blind = sides[3].blind = true;
           sides.forEach(function (sd) {
             if (sd.skip) return;
-            var dx = (sd.b[0] - sd.a[0]) / sd.len, dz = (sd.b[1] - sd.a[1]) / sd.len, ops = opens(sd, f);
+            var dx = (sd.b[0] - sd.a[0]) / sd.len, dz = (sd.b[1] - sd.a[1]) / sd.len, ops = opens(sd, f, g);
             var inx = -sd.out[0] * t, inz = -sd.out[1] * t;
             function seg(u0, u1, ya, yb) {      // morceau de mur épais entre u0 et u1 le long du côté
               if (u1 - u0 < 0.005 || yb - ya < 0.005) return;
@@ -208,7 +230,7 @@
             function at(uu, k) { return [sd.a[0] + dx * uu + ex * k, sd.a[1] + dz * uu + ez * k]; }
             ops.forEach(function (op) {
               var A = at(op.c0, 1), B = at(op.c1, 1);
-              if (op.door) { pane(A[0] + dx * 0.1, A[1] + dz * 0.1, B[0] - dx * 0.1, B[1] - dz * 0.1, y0, y0 + op.head, men === 'done' ? MAT.frame : MAT.void, st2); return; }
+              if (op.door) { pane(A[0] + dx * 0.1, A[1] + dz * 0.1, B[0] - dx * 0.1, B[1] - dz * 0.1, y0, y0 + op.head, men === 'done' ? (op.garage ? MAT.garage : MAT.frame) : MAT.void, st2); return; }
               pane(A[0], A[1], B[0], B[1], y0 + op.sill, y0 + op.head, men === 'done' ? MAT.glass : MAT.void, st2, { glass: men === 'done' });
               if (!op.grid || men !== 'done') return;
               var n = Math.max(2, Math.round((op.c1 - op.c0) / 1.15));      // montants du mur rideau
@@ -220,15 +242,16 @@
           });
           if (!MOD && S('peinture') === 'done' && !low && g.main) box(X - 0.02, y1 - 0.18, Z + d - 0.01, X + w + 0.02, y1, Z + d + 0.02, MAT.band, 'done');
         }
-        if (f < F - 1 && !(inside && f >= cut)) {
+        if (f < f1 - 1 && !(inside && f >= cut)) {
           var ds = S('dalle' + (f + 1)); PK = 'dalle' + (f + 1);
           if (ds) box(X - 0.12, y1, Z - 0.12, X + w + 0.12, y1 + slab, Z + d + 0.12, MAT.concrete, ds);
         }
       }
       // Toiture de l'aile
-      var top = base + 0.08 + F * fh - slab + 0.04, rs = S('toit'); PK = 'toit';
-      if (rs && !inside) {
-        if (m.roof === 'dalle') {
+      var top = base + 0.08 + f1 * fh - slab + 0.04, under = f1 < F, rk = under ? 'dalle' + f1 : 'toit', rs = S(rk); PK = rk;   // un volume sous un autre : sa toiture est la dalle de l'étage, en terrasse
+      var roofT = under ? 'dalle' : (g.roof || m.roof);
+      if (rs && !(inside && (!g.custom || cut < f1))) {
+        if (roofT === 'dalle') {
           var TR = MOD && S('peinture') === 'done' ? MAT.white : MAT.terrace;
           box(X - 0.12, top, Z - 0.12, X + w + 0.12, top + slab, Z + d + 0.12, TR, rs);
           var pt = top + slab, ph = MOD ? 0.42 : 0.7;
@@ -237,7 +260,7 @@
           box(X - 0.12, pt, Z + 0.05, X + 0.05, pt + ph, Z + d - 0.05, TR, rs);
           box(X + w - 0.05, pt, Z + 0.05, X + w + 0.12, pt + ph, Z + d - 0.05, TR, rs);
         } else {
-          var c = hexc(m.rc, m.roof === 'tuile' ? MAT.tuile : MAT.tole), o = 0.6, alongX = w >= d || g.main;
+          var c = hexc(m.rc, roofT === 'tuile' ? MAT.tuile : MAT.tole), o = 0.6, alongX = w >= d || g.main;
           var x0 = X + ox - o, x1 = X + ox + w + o, z0 = Z + oz - o, z1 = Z + oz + d + o, h = Math.min(2.4, (alongX ? d : w) * 0.22), yt = top + h;
           if (alongX) {
             var zm = Z + oz + d / 2;
@@ -841,7 +864,39 @@
     seg.innerHTML = '<button type="button" aria-pressed="' + (keep === '' ? 'true' : 'false') + '" data-floor="">' + T.ext + '</button>';
     for (var f = 0; f < m.floors; f++) seg.innerHTML += '<button type="button" aria-pressed="' + (keep === String(f) ? 'true' : 'false') + '" data-floor="' + f + '">' + (f === 0 ? T.rdc : T.lvl.replace('__N__', f)) + '</button>';
   }
-  window.Maison3D = { mount: mount, View: View, Scene: Scene, RoadScene: RoadScene, rooms: rooms, wings: wings, T: T, esquisse: esquisse, floorButtons: floorButtons };
+  /* ------------------------------------------------------------ Maquette sur mesure (atelier) */
+  function withCustom(m, data) {
+    // Le modèle de la maison avec les volumes dessinés : on recale l'ensemble à l'origine, on mesure l'emprise et le nombre de niveaux.
+    var o = {}; for (var k in m) o[k] = m[k];
+    var bl = (data && data.blocks) || [];
+    if (!bl.length) { o.custom = null; return o; }
+    var x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, F = 1;
+    bl.forEach(function (b) { x0 = Math.min(x0, b.x); z0 = Math.min(z0, b.z); x1 = Math.max(x1, b.x + b.w); z1 = Math.max(z1, b.z + b.d); F = Math.max(F, (b.f0 || 0) + (b.nf || 1)); });
+    o.custom = { blocks: bl.map(function (b) { var c = {}; for (var k in b) c[k] = b[k]; c.x = b.x - x0; c.z = b.z - z0; return c; }), openings: data.openings || [] };
+    o.w = Math.max(1, x1 - x0); o.d = Math.max(1, z1 - z0); o.floors = F; o.shape = 'custom';
+    var tall = bl.filter(function (b) { return (b.f0 || 0) + (b.nf || 1) === F; })[0];
+    o.roof = (tall && tall.roof) || o.roof || 'dalle';
+    return o;
+  }
+  function autoCustom(m) {
+    // Point de départ de l'atelier : les volumes et les fenêtres de la maquette automatique, que l'on corrige ensuite.
+    var fh = m.fh || 3, head = Math.min(2.25, fh - 0.22 - 0.45), blocks = [], ops = [];
+    wings(m).forEach(function (g, i) {
+      var id = 'b' + (i + 1);
+      blocks.push({ id: id, x: +g.x.toFixed(2), z: +g.z.toFixed(2), w: +g.w.toFixed(2), d: +g.d.toFixed(2), f0: 0, nf: m.floors, roof: m.roof || 'tole', kind: 'maison' });
+      [['s', g.w, g.main], ['n', g.w, false], ['e', g.d, false], ['w', g.d, false]].forEach(function (sd) {
+        if (!g.main && sd[0] === 'n') return;
+        if (sd[1] < 2.6) return;
+        var nwin = Math.max(1, Math.round(sd[1] / 3.2)), sg = sd[1] / nwin, wd = Math.min(1.6, sg * 0.5);
+        for (var f = 0; f < m.floors; f++) for (var k = 0; k < nwin; k++) {
+          var door = sd[2] && f === 0 && k === Math.floor(nwin / 2);
+          ops.push({ b: id, side: sd[0], f: f, u: +((k + 0.5) * sg).toFixed(2), w: door ? 1 : +wd.toFixed(2), k: door ? 'porte' : 'fen' });
+        }
+      });
+    });
+    return { v: 1, blocks: blocks, openings: ops };
+  }
+  window.Maison3D = { withCustom: withCustom, autoCustom: autoCustom, mount: mount, View: View, Scene: Scene, RoadScene: RoadScene, rooms: rooms, wings: wings, T: T, esquisse: esquisse, floorButtons: floorButtons };
   function boot() {
     var tt = document.querySelector('script.m3d-t'); if (tt) { try { var o = JSON.parse(tt.textContent); for (var k in o) T[k] = o[k]; } catch (e) {} }
     document.querySelectorAll('[data-m3d]').forEach(mount);
