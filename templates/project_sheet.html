@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
 {% block title %}{{ _("Fiche du projet") }} · {{ p.name }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">{% endblock %}
 {% block content %}
 <a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
 <h1>{{ _("Fiche du projet") }}</h1>
@@ -100,7 +100,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script>
 (function () {
   if (!window.L) return;

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
 {% block title %}{{ _("Route") }} · {{ p.name }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">{% endblock %}
 {% block content %}
 {% set tw = fams|sum(attribute='amount') or 1 %}
 {% set ns = namespace(v=0, val=0) %}{% for fm in fams %}{% set ns.v = ns.v + fm.real * fm.amount %}{% set ns.val = ns.val + fm.validated * fm.amount %}{% endfor %}
@@ -83,7 +83,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script>
 (function () {
   var el = document.getElementById('rd-map');

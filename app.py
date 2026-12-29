@@ -143,7 +143,7 @@ INSP_STATUS = {"demandee": "Demandée", "acceptee": "Acceptée", "refusee": "Ref
 VERDICTS = {"conforme": "Conforme", "reserves": "Conforme avec réserves", "non_conforme": "Non conforme"}
 # Textes du script de capture (static/chef.js), traduits et transmis a la page
 JS_STRINGS = [
-    "Même prise, la dernière fois", "Repère",
+    "Même prise, la dernière fois", "Touchez pour arrêter", "Sans réseau : version gardée sur le téléphone", "Repère",
     "Choisir un fichier", "Choisir des fichiers", "Aucun fichier choisi", "%(n)s fichiers choisis", "Changer",
     "Afficher le mot de passe", "Masquer le mot de passe",
     "Hors ligne : vos photos prises dans l'application sont gardées et partiront au retour du réseau.",
@@ -14350,6 +14350,8 @@ IMAGEP.init(sys.modules[__name__])
 # Photos guidées : prises attendues pour chaque étape, repère de cadrage dans la caméra
 import photos_guide as SHOTS  # noqa: E402
 SHOTS.init(sys.modules[__name__])
+import fluide as FLUIDE  # noqa: E402
+FLUIDE.init(sys.modules[__name__])
 
 init_db()
 

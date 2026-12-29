@@ -5,7 +5,7 @@
 {% block title %}{{ p.name }} {{ _("· Fondarox") }}{% endblock %}
 {% block head %}
 {% if tab == 'vues' %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">
 <script type="module" src="https://unpkg.com/@google/model-viewer@3/dist/model-viewer.min.js"></script>
 {% endif %}
 {% endblock %}
@@ -885,7 +885,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
   if (r && top) { var f = function () { top.style.width = r.value + '%'; }; r.addEventListener('input', f); f(); }
 })();
 </script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script src="{{ asset('satview.js') }}" defer></script>
 {% set pts = [] %}{% for m in media3d if m.kind == 'drone' and m.lat is not none %}{% set _ = pts.append({'lat': m.lat, 'lng': m.lng, 'name': m.original_name, 'url': url_for('media3d_file', media_id=m.id)}) %}{% endfor %}
 {% if pts %}

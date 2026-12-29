@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
 {% block title %}{{ pl.name }} · {{ _("Terrain") }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">{% endblock %}
 {% block content %}
 {% set riskcls = {0: 'green', 1: 'blue', 2: 'amber', 3: 'bad', 4: 'bad'} %}
 <a class="backlink" href="{{ url_for('plots_page') }}">← {{ _("Mes terrains") }}</a>
@@ -129,7 +129,7 @@
 <p class="muted">{{ _("Guide indicatif : Fondarox ne certifie aucun titre et ne remplace ni le notaire, ni le géomètre, ni la conservation foncière.") }}</p>
 {% endblock %}
 {% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script>
 (function () {
   var pts = {{ (ev.poly or [])|tojson }}.map(function (p) { return [p[0], p[1]]; });

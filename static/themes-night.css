@@ -959,3 +959,37 @@ body.theme-nuit .lb-line i{background:#101B16;color:#ECE8DD}
 body.theme-nuit .lb-chip.r{background:#101B16;color:#74DBA8}
 body.theme-nuit .lb-cmp{border-color:rgba(255,255,255,.1)}
 body.theme-nuit .lb-cmp[aria-pressed=true]{background:#251F14;color:#74DBA8}
+body.theme-nuit .st-act-k{color:#E3C48E}
+body.theme-nuit .st-act-row{background:#101B16;color:#ECE8DD}
+body.theme-nuit .st-act-row small{color:#74DBA8}
+body.theme-nuit .st-act-row em{color:#74DBA8}
+body.theme-nuit .st-act-row.warn{background:#101B16;color:#ECE8DD}
+body.theme-nuit .st-act-done{background:#101B16;color:#ECE8DD}
+body.theme-nuit .st-act-done span{color:#74DBA8}
+body.theme-nuit .st-more{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .st-more>summary small{color:#74DBA8}
+body.theme-nuit .today{background:#101B16;color:#ECE8DD}
+body.theme-nuit .today-head small{color:#74DBA8}
+body.theme-nuit .today-head em{color:#74DBA8}
+body.theme-nuit .today-cam{background:#251F14;color:#74DBA8}
+body.theme-nuit .today-main.wait{background:#101B16;color:#ECE8DD}
+body.theme-nuit .today-main.wait small{color:#E3C48E}
+body.theme-nuit .today-main.wait .today-cam{background:#101B16;color:#ECE8DD}
+body.theme-nuit .today-todo a{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .today-todo small{color:#74DBA8}
+body.theme-nuit .today-todo em{color:#74DBA8}
+body.theme-nuit .today-more{color:#74DBA8}
+body.theme-nuit .sq-kind span{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sq-mats span{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .sq-mats small{color:#74DBA8}
+body.theme-nuit .sq-b{background:#101B16;color:#74DBA8}
+body.theme-nuit .sq-n{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .sq-n span{color:#74DBA8}
+body.theme-nuit .sq-pre button{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .sq-more summary::after{color:#74DBA8}
+body.theme-nuit .sq-more .cols2>.card,body.theme-nuit .sq-more .stack>.card{border-color:rgba(255,255,255,.1)}
+body.theme-nuit table.stock tr{border-bottom-color:rgba(255,255,255,.1)}
+body.theme-nuit table.stock td[data-l]::before{color:#74DBA8}
+body.theme-nuit .j-dict .mic{background:#251F14;color:#74DBA8}
+body.theme-nuit .j-chips button{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .j-more summary{color:#74DBA8}

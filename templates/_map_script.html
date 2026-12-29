@@ -1,4 +1,4 @@
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script>
 (function () {
   var pts = {{ points|tojson }};

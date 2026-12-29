@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
 {% block title %}{{ s.name }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">{% endblock %}
 {% block content %}
 <section class="er-hero er-hero-sm">
 <a class="er-back" href="{% if c %}{{ url_for('road_contract', contract_id=c.id) }}#troncons{% else %}{{ url_for('road_program', program_id=s.program_id) }}#troncons{% endif %}">← {{ c.ref if c else _("Programme") }}</a>
@@ -39,7 +39,7 @@
 {% endblock %}
 {% block scripts %}
 {% if s.lat_a is not none %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script>
 (function () {
   var el = document.getElementById('er-map'); if (!window.L || !el) return;

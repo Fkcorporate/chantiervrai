@@ -539,3 +539,40 @@ document.addEventListener('submit', function (e) {
     dots.forEach(function (d, k) { d.classList.toggle('on', k === i); });
   }, { passive: true });
 })();
+
+// ===== Fluidité : barre de chargement en haut, et bandeau quand la page vient du téléphone (sans réseau) =====
+(function () {
+  var bar = document.createElement('div'); bar.id = 'cv-load'; bar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(bar);
+  var t = null;
+  function start() { clearTimeout(t); t = setTimeout(function () { bar.className = 'go'; }, 120); }   // rien pour une page qui s'ouvre tout de suite
+  function stop() { clearTimeout(t); bar.className = ''; }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    if (a.target && a.target !== '_self') return;
+    if (a.hasAttribute('download') || a.dataset.lb !== undefined) return;
+    var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin) return;
+    if (u.pathname === location.pathname && u.search === location.search && u.hash) return;   // simple ancre
+    if (/\.(pdf|zip|dxf|ifc|csv|xlsx|jpg|png)$/i.test(u.pathname)) return;
+    start();
+  });
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (e.defaultPrevented || (f.target && f.target !== '_self')) return;
+    if ((f.getAttribute('method') || 'get').toLowerCase() === 'get' && f.dataset.live !== undefined) return;
+    start();
+  });
+  window.addEventListener('pageshow', stop);
+  window.addEventListener('pagehide', function () { setTimeout(stop, 50); });
+
+  var at = document.documentElement.getAttribute('data-cv-cached');
+  if (at !== null) {
+    var T = window.CV_T || {}, d = at ? new Date(at) : null;
+    var b = document.createElement('div'); b.className = 'cv-cached';
+    b.textContent = (T['Sans réseau : version gardée sur le téléphone'] || 'Sans réseau : version gardée sur le téléphone') +
+      (d && !isNaN(d) ? ' · ' + d.toLocaleString(document.documentElement.lang || 'fr', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '');
+    document.body.insertBefore(b, document.body.firstChild);
+    window.addEventListener('online', function () { location.reload(); });
+  }
+})();

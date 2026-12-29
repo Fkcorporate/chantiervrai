@@ -3,7 +3,7 @@
 {% from "_m3d.html" import m3d_texts %}
 {% block title %}{{ _("Forme de la maison") }} · {{ p.name }}{% endblock %}
 {% block bodyclass %}np-flow fm-page{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">{% endblock %}
 {% block content %}
 {{ m3d_texts() }}
 <div class="npx-top">
@@ -100,7 +100,7 @@
 <div class="np-nav"><a class="btn ghost" href="{{ url_for('project', project_id=p.id) }}">{{ _("Annuler") }}</a><button class="btn" type="submit">{{ _("Enregistrer la forme") }}</button></div>
 </form>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script>
 (function () {
   'use strict';
