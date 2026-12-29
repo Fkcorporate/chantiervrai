@@ -12,7 +12,11 @@
 </div>
 <div class="npx-q"><h1>{{ _("Forme de la maison") if hm.type == "maison" else _("Forme du bâtiment") }}</h1><p>{{ _("Donnez à la maquette la vraie forme du projet : saisissez les cotes, tracez la maison sur la carte, ou laissez l'IA lire le plan de l'architecte. Vous vérifiez toujours avant d'enregistrer.") }}</p></div>
 
-{% set SRC = {'auto': _("Volume estimé d'après la surface"), 'saisie': _("Cotes saisies"), 'carte': _("Tracée sur la carte satellite"), 'plan_ia': _("Lue sur le plan par l'IA, puis vérifiée"), 'photo_ia': _("Lue sur une photo de façade par l'IA, puis vérifiée"), 'ifc': _("Maquette de l'architecte (IFC)")} %}
+<a class="fm-atelier{% if p.m3d_custom %} on{% endif %}" href="{{ url_for('atelier_page', project_id=p.id) }}">
+<span class="fm-atelier-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6M9 11h2M13 11h2"/></svg></span>
+<span><b>{% if p.m3d_custom %}{{ _("Maquette sur mesure : elle remplace cette forme") }}{% else %}{{ _("Atelier maquette : dessinez la forme exacte") }}{% endif %}</b>
+<small>{{ _("Volumes par niveau, étage en retrait, garage, fenêtres à leur vraie place, plan en calque") }}</small></span><span aria-hidden="true">→</span></a>
+{% set SRC = {'auto': _("Volume estimé d'après la surface"), 'saisie': _("Cotes saisies"), 'carte': _("Tracée sur la carte satellite"), 'plan_ia': _("Lue sur le plan par l'IA, puis vérifiée"), 'photo_ia': _("Lue sur une photo de façade par l'IA, puis vérifiée"), 'ifc': _("Maquette de l'architecte (IFC)"), 'atelier': _("Dessinée dans l'atelier maquette")} %}
 <section class="m3d m3d-card m3d-dark fm-3d" id="fm-3d" data-m3d='{{ hm|tojson }}' aria-labelledby="fm-3d-h">
 <div class="m3d-top"><span><small>{{ _("Aperçu") }}</small><b id="fm-3d-h">{{ _("Votre maison en 3D") if hm.type == "maison" else _("Le bâtiment en 3D") }}</b></span>
 <span class="fm-src" id="fm-src">{{ SRC.get(hm.source, SRC['auto']) }}</span></div>
