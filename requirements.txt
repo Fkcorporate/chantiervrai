@@ -14,3 +14,5 @@ requests>=2.31
 tifffile>=2023.7
 # Décomptes et attachements en PDF (entretien routier)
 reportlab>=4.0
+# Plan de l'architecte en PDF dans le calque de l'atelier maquette
+pypdfium2>=4.20

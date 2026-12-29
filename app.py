@@ -14339,6 +14339,9 @@ import maison3d as M3D  # noqa: E402
 M3D.init(sys.modules[__name__])
 import budget as BUDGET
 BUDGET.init(sys.modules[__name__])
+# Atelier maquette : dessiner la maquette sur mesure (volumes, ouvertures, calque, référence validée)
+import atelier as ATELIER  # noqa: E402
+ATELIER.init(sys.modules[__name__])
 # Image du projet : l'objectif à côté de la maquette, Aujourd'hui / Demain, avancement lu sur photo
 import image_projet as IMAGEP  # noqa: E402
 IMAGEP.init(sys.modules[__name__])
