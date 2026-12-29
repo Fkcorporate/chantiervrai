@@ -8,7 +8,7 @@
 <nav class="chips anchors" aria-label="{{ _("Sur cette page") }}">{% if pl.months|length > 1 %}<a class="chip" href="#mois">{{ _("Mois par mois") }}</a>{% endif %}<a class="chip" href="#sources">{{ _("Sources") }} ({{ pl.sources|length }})</a><a class="chip" href="#couts">{{ _("Autres coûts") }} ({{ costs|length }})</a><a class="chip" href="#revenus">{{ _("Revenus") }}</a></nav>
 
 <div class="grid3">
-<div class="card"><span class="muted">{{ _("Budget du chantier") }}</span><span class="big">{{ fcfa(pl.budget) }}</span><span class="muted">{{ _("étapes et autres coûts") }}</span></div>
+<div class="card"><span class="muted">{{ _("Coût total du projet") }}</span><span class="big">{{ fcfa(pl.budget) }}</span><span class="muted">{{ _("travaux et autres coûts") }}</span></div>
 <div class="card"><span class="muted">{{ _("Financement prévu") }}</span><span class="big">{{ fcfa(pl.total_sources) }}</span><span class="muted">{% if pl.coverage is not none %}{{ pl.coverage }} % {{ _("du budget") }}{% endif %}{% if pl.confirmed %} · {{ fcfa(pl.confirmed) }} {{ _("confirmés") }}{% endif %}</span></div>
 <div class="card"><span class="muted">{{ _("Reçu / dépensé") }}</span><span class="big">{{ fcfa(pl.received) }}</span><span class="muted">{{ fcfa(pl.spent) }} {{ _("déjà payés") }} · {{ _("reste en caisse :") }} <span class="{{ 'fin-neg' if pl.cash < 0 else '' }}">{{ fcfa(pl.cash) }}</span></span></div>
 </div>
@@ -24,12 +24,19 @@
 <div class="card">
 <div class="fin-bars">
 <b>{{ _("Mois") }}</b><b>{{ _("Entrées / sorties") }}</b><b>{{ _("Solde") }}</b>
-{% for m in pl.months %}
-<span{% if m.current %} style="font-weight:600"{% endif %}>{{ month_label(m.month) }}</span>
+{% set fstd = ui_frame() == 'standard' %}{% set ci = namespace(i=0) %}{% for m in pl.months %}{% if m.current %}{% set ci.i = loop.index0 %}{% endif %}{% endfor %}
+{% for m in pl.months %}{% set far = fstd and (loop.index0 < ci.i - 1 or loop.index0 > ci.i + 5) and not (pl.first_gap and m.month == pl.first_gap.month) %}
+{% if not far %}<span{% if m.current %} style="font-weight:600"{% endif %}>{{ month_label(m.month) }}</span>
 <span><div class="fin-bar fin-in" style="width:{{ (100 * m['in'] / peak)|round|int }}%" title="{{ fcfa(m['in']) }}"></div><div class="fin-bar fin-out" style="width:{{ (100 * m.out / peak)|round|int }}%;margin-top:2px" title="{{ fcfa(m.out) }}"></div></span>
-<span class="{{ 'fin-neg' if m.balance < 0 else '' }}">{{ fcfa(m.balance) }}</span>
+<span class="{{ 'fin-neg' if m.balance < 0 else '' }}">{{ fcfa(m.balance) }}</span>{% endif %}
 {% endfor %}
 </div>
+{% if fstd and pl.months|length > 8 %}<details class="fin-all"><summary>{{ _("Voir les %(n)s mois", n=pl.months|length) }}</summary><div class="fin-bars">
+<b>{{ _("Mois") }}</b><b>{{ _("Entrées / sorties") }}</b><b>{{ _("Solde") }}</b>
+{% for m in pl.months %}<span{% if m.current %} style="font-weight:600"{% endif %}>{{ month_label(m.month) }}</span>
+<span><div class="fin-bar fin-in" style="width:{{ (100 * m['in'] / peak)|round|int }}%"></div><div class="fin-bar fin-out" style="width:{{ (100 * m.out / peak)|round|int }}%;margin-top:2px"></div></span>
+<span class="{{ 'fin-neg' if m.balance < 0 else '' }}">{{ fcfa(m.balance) }}</span>{% endfor %}
+</div></details>{% endif %}
 <span class="muted">{{ _("Vert : argent reçu ou attendu. Orange : étapes et coûts à payer, à leur date de fin prévue. Solde : cumul depuis le début.") }}</span>
 </div>
 {% endif %}

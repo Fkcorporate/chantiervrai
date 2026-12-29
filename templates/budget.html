@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Budget des travaux") }} · {{ p.name }}{% endblock %}
+{% block content %}
+{% set top = [b.initial + b.reserve, b.current, 1]|max * 1.04 %}
+{% set w_init = 100 * b.initial / top %}{% set w_res = 100 * b.reserve / top %}{% set w_cur = 100 * b.current / top %}
+<a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<div class="bg-hero">
+<span class="eyebrow">{{ _("Budget des travaux") }}</span>
+<h1>{{ fcfa(b.current) }} <small>FCFA</small></h1>
+<p class="bg-delta bg-{{ b.level }}">{% if b.delta > 0 %}{{ _("+%(d)s FCFA par rapport au budget de départ, soit +%(p)s %%", d=fcfa(b.delta), p=b.delta_pct|round(1)|string|replace('.', ',')) }}{% elif b.delta < 0 %}{{ _("%(d)s FCFA de moins que le budget de départ", d=fcfa(-b.delta)) }}{% else %}{{ _("Exactement le budget de départ") }}{% endif %}</p>
+</div>
+
+{% if b.level == 'over' %}<div class="card bg-alert over"><b>{{ _("Budget dépassé") }}</b><span>{{ _("Les hausses (%(u)s FCFA) dépassent la réserve pour imprévus de %(r)s FCFA. Avant d'accepter d'autres travaux, revoyez le financement ou retirez des options.", u=fcfa(b.used), r=fcfa(b.used - b.reserve)) }}</span>{% if role == 'owner' %}<a href="{{ url_for('financing', project_id=p.id) }}">{{ _("Plan de financement") }} →</a>{% endif %}</div>
+{% elif b.level == 'warn' %}<div class="card bg-alert warn"><b>{{ _("Réserve presque utilisée") }}</b><span>{{ _("%(u)s %% de la réserve pour imprévus est déjà utilisée : il reste %(l)s FCFA avant de dépasser le budget prévu.", u=b.used_pct|round|int, l=fcfa(b.left)) }}</span></div>{% endif %}
+
+<section class="card bg-card">
+<div class="bg-track" role="img" aria-label="{{ _("Budget de départ %(i)s FCFA, réserve %(r)s FCFA, budget actuel %(c)s FCFA", i=fcfa(b.initial), r=fcfa(b.reserve), c=fcfa(b.current)) }}">
+<span class="bg-res" style="left:{{ w_init|round(2) }}%;width:{{ w_res|round(2) }}%"></span>
+<span class="bg-fill bg-{{ b.level }}" style="width:{{ w_cur|round(2) }}%"></span>
+<span class="bg-mark" style="left:{{ w_init|round(2) }}%"></span>
+</div>
+<div class="bg-legend"><span class="lg-init">{{ _("Budget de départ") }}</span><span class="lg-res">{{ _("Réserve pour imprévus") }}</span><span class="lg-cur">{{ _("Budget actuel") }}</span></div>
+<div class="bg-kv">
+<div><small>{{ _("Budget de départ") }}</small><b>{{ fcfa(b.initial) }} FCFA</b><span class="muted">{% if b.set_at %}{{ _("fixé le %(d)s", d=d(b.set_at)) }}{% endif %}</span></div>
+<div><small>{{ _("Réserve pour imprévus") }}</small><b>{{ fcfa(b.reserve) }} FCFA</b><span class="muted">{{ _("%(p)s %% du départ · reste %(l)s FCFA", p=b.reserve_pct|round(1)|string|replace('.0', '')|replace('.', ','), l=fcfa([b.left, 0]|max)) }}</span>
+<span class="pg-bar bg-mini"><i class="bg-{{ b.level }}" style="width:{{ [b.used_pct, 100]|min }}%"></i></span></div>
+<div><small>{{ _("Déjà payé") }}</small><b>{{ fcfa(b.paid) }} FCFA</b><span class="muted">{{ _("reste à payer %(r)s FCFA", r=fcfa(b.to_pay)) }}</span></div>
+</div>
+{% if b.other_costs %}<p class="muted small bg-other">{{ _("Avec les autres coûts du plan de financement (%(o)s FCFA : permis, frais, raccordements…), le projet coûte %(t)s FCFA.", o=fcfa(b.other_costs), t=fcfa(b.project_total)) }} <a href="{{ url_for('financing', project_id=p.id) }}">{{ _("Plan de financement") }}</a></p>{% endif %}
+</section>
+
+<h2>{{ _("Ce qui a changé depuis le départ") }}</h2>
+<div class="card bg-list">
+{% for c in b.accepted %}<div class="bg-row"><span><b>{{ c.title }}</b><small class="muted">{{ _("Travaux supplémentaires acceptés") }}{% if c.decided_at %} · {{ d(c.decided_at) }}{% endif %}</small></span><b class="bg-plus">+{{ fcfa(c.amount) }}</b></div>{% endfor %}
+{% if b.other_changes %}<div class="bg-row"><span><b>{{ _("Montants d'étapes modifiés") }}</b><small class="muted">{{ _("Étapes ajoutées, retirées ou changées dans le plan") }}</small></span><b class="{{ 'bg-plus' if b.other_changes > 0 else 'bg-minus' }}">{{ '+' if b.other_changes > 0 else '−' }}{{ fcfa(b.other_changes|abs) }}</b></div>{% endif %}
+{% if not b.accepted and not b.other_changes %}<p class="muted">{{ _("Rien n'a changé : le chantier suit le budget de départ.") }}</p>{% endif %}
+</div>
+
+{% if b.pending %}
+<h2>{{ _("En attente de votre décision") }}</h2>
+<div class="card bg-list">
+{% for c in b.pending %}{% set im = budget_impact(p, c.amount) %}
+<a class="bg-row" href="{{ url_for('change_orders_page', project_id=p.id) }}#c{{ c.id }}"><span><b>{{ c.title }}</b><small class="muted">{% if im %}{{ _("Si vous acceptez : réserve utilisée à %(u)s %%", u=im.used_pct|round|int) }}{% if im.level == 'over' %} · {{ _("budget dépassé") }}{% endif %}{% endif %}</small></span><b class="bg-plus">+{{ fcfa(c.amount) }}</b></a>
+{% endfor %}
+{% if b.if_all and b.pending|length > 1 %}<p class="muted small">{{ _("Si vous acceptez tout : budget de %(c)s FCFA, réserve utilisée à %(u)s %%.", c=fcfa(b.if_all.current), u=b.if_all.used_pct|round|int) }}</p>{% endif %}
+</div>
+{% endif %}
+
+{% if role == 'owner' %}
+<details class="card bg-set"><summary><b>{{ _("Régler la réserve et l'alerte") }}</b></summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="settings">
+<div class="grid2">
+<label>{{ _("Réserve pour imprévus, en % du budget de départ") }}<input name="reserve_pct" inputmode="decimal" value="{{ b.reserve_pct|round(1)|string|replace('.0', '')|replace('.', ',') }}"></label>
+<label>{{ _("Seuil d'alerte, en % de la réserve utilisée") }}<input name="alert_pct" inputmode="decimal" value="{{ b.alert_pct|round|int }}"></label>
+</div>
+<span class="muted small">{{ _("Une réserve de 10 % est courante pour une maison. Vous recevez une alerte à ce seuil, puis une autre si le budget est dépassé.") }}</span>
+<button class="btn">{{ _("Enregistrer") }}</button>
+</form>
+<form method="post" class="bg-rebase">{{ csrf() }}<input type="hidden" name="action" value="rebase">
+<span class="muted small">{{ _("Après un accord avec l'entreprise (nouveau contrat, nouvelle tranche), le budget actuel peut devenir le nouveau budget de départ. L'ancien reste dans l'historique du chantier.") }}</span>
+<button class="btn ghost small" onclick="return confirm('{{ _("Prendre %(c)s FCFA comme nouveau budget de départ ?", c=fcfa(b.current)) }}')">{{ _("Prendre le budget actuel comme budget de départ") }}</button>
+</form></details>
+{% endif %}
+{% endblock %}

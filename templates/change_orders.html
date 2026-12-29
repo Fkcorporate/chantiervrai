@@ -36,7 +36,8 @@
 {% if c.reason %}<p class="buy-details">{{ c.reason }}</p>{% endif %}
 {% if c.refusal %}<span class="tag bad">{{ _("Motif :") }} {{ c.refusal }}</span>{% endif %}
 {% if c.step_id %}<a class="btn ghost small" href="{{ url_for('step_page', project_id=p.id, step_id=c.step_id) }}">{{ _("Voir l'étape créée") }}</a>{% endif %}
-{% if role == 'owner' and c.status == 'proposee' %}
+{% if role == 'owner' and c.status == 'proposee' %}{% set im = budget_impact(p, c.amount) %}
+{% if im %}<p class="co-impact bg-{{ im.level }}">{% if im.level == 'over' %}{{ _("Si vous acceptez, le budget est dépassé : %(c)s FCFA, au-delà de la réserve pour imprévus.", c=fcfa(im.current)) }}{% else %}{{ _("Si vous acceptez : budget de %(c)s FCFA, réserve pour imprévus utilisée à %(u)s %%.", c=fcfa(im.current), u=im.used_pct|round|int) }}{% endif %} <a href="{{ url_for('budget_page', project_id=p.id) }}">{{ _("Voir le budget") }}</a></p>{% endif %}
 <div class="buy-acts">
 <form method="post">{{ csrf() }}<input type="hidden" name="action" value="accept"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn">{{ _("Accepter : ajouter l'étape") }}</button></form>
 <details class="fold"><summary>{{ _("Refuser") }}</summary><form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="refuse"><input type="hidden" name="id" value="{{ c.id }}">
