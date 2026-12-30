@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
 {% block title %}{{ s.name }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">{% endblock %}
 {% block content %}
 <section class="er-hero er-hero-sm">
 <a class="er-back" href="{% if c %}{{ url_for('road_contract', contract_id=c.id) }}#troncons{% else %}{{ url_for('road_program', program_id=s.program_id) }}#troncons{% endif %}">← {{ c.ref if c else _("Programme") }}</a>
@@ -39,13 +39,13 @@
 {% endblock %}
 {% block scripts %}
 {% if s.lat_a is not none %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script>
 (function () {
   var el = document.getElementById('er-map'); if (!window.L || !el) return;
   var a = [{{ s.lat_a }}, {{ s.lng_a }}], b = [{{ s.lat_b }}, {{ s.lng_b }}];
   var map = L.map(el, {scrollWheelZoom: false}).setView(a, 12);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Esri, Maxar'}).addTo(map);
+  L.tileLayer({{ sat_tiles_url()|tojson }}, {maxZoom: 19, attribution: {{ sat_credit()|tojson }}, maxNativeZoom: {{ sat_max() }}}).addTo(map);
   L.polyline([a, b], {color: '#E7C98E', weight: 7}).addTo(map);
   {{ photos|map('er_ph_json')|list|tojson }}.forEach(function (p) { if (p.lat) L.circleMarker([p.lat, p.lng], {radius: 5, color: '#fff', weight: 2, fillColor: p.ok ? '#1F7A4D' : '#B4361F', fillOpacity: 1}).addTo(map); });
   map.fitBounds([a, b], {padding: [30, 30]});

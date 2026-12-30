@@ -5,7 +5,7 @@
 {% block title %}{{ p.name }} {{ _("· Fondarox") }}{% endblock %}
 {% block head %}
 {% if tab == 'vues' %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">
 <script type="module" src="https://unpkg.com/@google/model-viewer@3/dist/model-viewer.min.js"></script>
 {% endif %}
 {% endblock %}
@@ -18,10 +18,18 @@
 <div class="fp">
 {% set step_line %}{% if cur %}{{ _("Étape %(i)s sur %(n)s", i=(s.steps|map(attribute='id')|list).index(cur.id) + 1, n=s.steps|length) }} · {{ cur.name }}{% else %}{{ _("Chantier") }}{% endif %}{% endset %}
 {% if cover %}
-<section class="fp-hero" aria-labelledby="fp-h1">
+<section class="fp-hero" aria-labelledby="fp-h1"{% if goal_of(p) %} data-pc{% endif %}>
 <img src="{{ url_for('proof_thumb', proof_id=cover.id) }}" alt="" decoding="async" fetchpriority="high">
-<a class="fp-hero-chip" href="{{ url_for('project', project_id=p.id, onglet='preuves') }}">{{ icon('check') }}<span>{{ _("Photo vérifiée") }} · {{ ago(cover.created_at) }}</span></a>
-<div class="fp-hero-body"><span class="fp-hero-step">{{ step_line }}</span><h1 id="fp-h1">{{ p.name }}</h1>{% if p.address %}<span class="fp-hero-addr">{{ p.address }}</span>{% endif %}</div>
+{% set glh = goal_of(p) %}{% if glh %}{# Glisser : la photo d'aujourd'hui vers la maison finie #}
+<div class="pc-goal" aria-hidden="true"><img src="{{ glh.url }}" alt="" decoding="async" loading="lazy"></div>
+<span class="pc-seam" aria-hidden="true"><i>⇆</i></span>
+<input type="range" class="pc-range" min="0" max="100" value="64" aria-label="{{ _("Glisser vers la maison finie") }}">
+<span class="pc-tag l">{{ _("Aujourd'hui") }} · {{ d(cover.created_at)[:5] }}</span><span class="pc-tag r">{{ _("À la fin") }}</span>
+{% endif %}
+{% set lv = live_of(p) %}
+<a class="fp-hero-chip{% if glh %} pc-hide{% endif %}{% if lv and lv.fresh %} lv-on{% endif %}" href="{{ url_for('project', project_id=p.id, onglet='preuves') }}">{% if lv and lv.fresh %}<i class="lv-dot" aria-hidden="true"></i>{% else %}{{ icon('check') }}{% endif %}<span>{% if lv and lv.fresh %}{{ _("En direct") }} · {% endif %}{{ _("Photo vérifiée") }} · <span class="lv-when">{{ ago(cover.created_at) }}</span>{% if cover.distance is not none %}<span class="lv-dist"> · {{ _("à %(n)s m du point", n=cover.distance) }}</span>{% endif %}</span></a>
+<div class="fp-hero-body{% if lv and lv.strip|length > 2 %} has-strip{% endif %}"><span class="fp-hero-step">{{ step_line }}</span><h1 id="fp-h1">{{ p.name }}</h1>{% if p.address %}<span class="fp-hero-addr">{{ p.address }}</span>{% endif %}</div>
+{% if lv and lv.strip|length > 2 %}<div class="lv-strip" role="group" aria-label="{{ _("Remonter le temps : les dernières photos vérifiées") }}">{% for ph in lv.strip %}<button type="button" class="lv-th{{ ' on' if loop.last }}" data-full="{{ ph.full }}" data-at="{{ ph.at }}" data-ago="{{ ph.ago }}" aria-label="{{ ph.step }} · {{ ph.at }}" aria-pressed="{{ 'true' if loop.last else 'false' }}" style="background-image:url('{{ ph.thumb }}')"></button>{% endfor %}</div>{% endif %}
 </section>
 {% elif goal_of(p) %}{% set gl0 = goal_of(p) %}
 <section class="fp-hero fp-hero-goal" aria-labelledby="fp-h1">
@@ -38,20 +46,19 @@
 
 {# Les trois réponses, dès le premier écran du téléphone : ça avance ? mon argent ? que dois-je décider ? #}
 {% set n_todo = alerts|length if alerts else 0 %}{% set paid_pct = (100 * s.paid / s.total)|round|int if s.total else 0 %}
-<nav class="fp-answers{% if cover or goal_of(p) %} on-photo{% endif %}" aria-label="{{ _("En bref") }}">
-<a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><b>{{ s.verified_pct }}<i>%</i></b><small>{{ _("Avancement validé") }}</small><span class="fpa-bar" aria-hidden="true"><span style="width:{{ s.verified_pct }}%"></span></span></a>
-<a href="{{ url_for('payments_ledger', project_id=p.id) }}" title="{{ fcfa(s.paid) }} / {{ fcfa(s.total) }} FCFA"><b>{{ compact(s.paid) }}</b><small>{{ _("versés sur %(t)s", t=compact(s.total)) }}</small></a>
-{% set n_dec = pending_decisions(p.id) %}<a class="{{ 'todo' if n_dec else 'calm' }}" href="{{ url_for('project', project_id=p.id, onglet='valider') }}"><b>{% if n_dec %}{{ n_dec }}{% else %}{{ icon('check') }}{% endif %}</b><small>{{ _("à valider") if n_dec else _("Rien à valider") }}</small></a>
+<nav class="fp-answers fp-bento{% if cover or goal_of(p) %} on-photo{% endif %}" aria-label="{{ _("En bref") }}">
+<a class="fb-prog" href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><span class="fb-ring" style="--p:{{ s.verified_pct }}" aria-hidden="true"></span><b>{{ s.verified_pct }}<i>%</i></b><small>{{ _("Avancement validé") }}</small><span class="fpa-bar" aria-hidden="true"><span style="width:{{ s.verified_pct }}%"></span></span></a>
+<a class="fb-money" href="{{ url_for('argent_page', project_id=p.id) }}" title="{{ fcfa(s.paid) }} / {{ fcfa(s.total) }} FCFA"><b>{{ compact(s.paid) }}</b><small>{{ _("versés sur %(t)s", t=compact(s.total)) }}</small></a>
+{% set n_dec = pending_decisions(p.id) %}<a class="fb-dec {{ 'todo' if n_dec else 'calm' }}" href="{{ url_for('project', project_id=p.id, onglet='valider') }}"><b>{% if n_dec %}{{ n_dec }}{% else %}{{ icon('check') }}{% endif %}</b><small>{{ _("à valider") if n_dec else _("Rien à valider") }}</small></a>
 </nav>
-{% set bgq = budget_of(p) %}{% if bgq and bgq.initial %}<a class="fp-bud bg-{{ bgq.level }}" href="{{ url_for('budget_page', project_id=p.id) }}">
+{% if not full_feed %}{% include "_parcours_home.html" %}{% endif %}
+{% set bgq = budget_of(p) %}{% if bgq and bgq.initial %}<a class="fp-bud bg-{{ bgq.level }}" href="{{ url_for('argent_page', project_id=p.id) }}">
 <span class="fp-bud-ic" aria-hidden="true">{{ icon('wallet') }}</span>
 <span class="fp-bud-t"><b>{% if bgq.level == 'over' %}{{ _("Budget dépassé") }}{% elif bgq.level == 'warn' %}{{ _("Réserve presque utilisée") }}{% else %}{{ _("Budget") }} {{ compact(bgq.current) }}{% endif %}</b>
 <small>{% if bgq.delta > 0 %}{{ _("+%(d)s depuis le départ", d=compact(bgq.delta)) }} · {% elif bgq.level == 'ok' %}{{ _("Dans le budget de départ") }} · {% endif %}{{ _("réserve : reste %(l)s", l=compact([bgq.left, 0]|max)) }}</small></span>
 {% if bgq.used_pct > 0 %}<span class="pg-bar bg-mini fp-bud-bar"><i class="bg-{{ bgq.level }}" style="width:{{ [bgq.used_pct, 100]|min }}%"></i></span>{% endif %}</a>{% endif %}
 
 {% if not full_feed %}{% set pc = pilot_card(p) %}{% if pc %}{% include "_pilot_card.html" %}{% endif %}{% endif %}
-{% if not full_feed %}{% from "_m3d.html" import m3d, m3d_texts %}{% set hm = house_model(p) %}{% if hm %}{{ m3d(hm, hid='m3d', edit_url=url_for('house_shape', project_id=p.id) if can_shape() else None) }}{% endif %}{% endif %}
-{% if not full_feed and hm and hm.type != 'route' %}{% include "_goal_card.html" %}{% endif %}
 {% if not full_feed %}
 {% if not p.chef_id %}<section class="dv fp-invite" aria-labelledby="inv-h">
 <span class="dv-k warm">{{ _("Pour commencer") }}</span>
@@ -75,6 +82,8 @@
 <span>{{ label }}{% if it.author %} · {{ it.author }}{% endif %}{% if it.type == 'buy' %} · {{ fcfa(it.amount) }} FCFA{% endif %}</span></span></a>
 {% endfor %}{% else %}<div class="card fp-empty"><b>{{ _("Le fil se remplira avec les premières photos") }}</b><span class="muted">{{ _("Chaque photo envoyée par le chef de chantier apparaît ici, avec ce qui prouve qu'elle est vraie.") }}</span></div>{% endfor %}
 </section>
+{% if not full_feed %}{% from "_m3d.html" import m3d, m3d_texts %}{% set hm = house_model(p) %}{% if hm %}{{ m3d(hm, hid='m3d', edit_url=url_for('house_shape', project_id=p.id) if can_shape() else None) }}{% endif %}{% endif %}
+{% if not full_feed and hm and hm.type != 'route' and not (cover and goal_of(p)) %}{% include "_goal_card.html" %}{% endif %}
 {% if can_review and not my_review and p.chef_id %}<a class="nw fp-review" href="{{ url_for('project', project_id=p.id, fil='tout') }}#avis"><span class="nw-ico">{{ fni('pro') }}</span><span class="nw-tx"><b>{{ _("Noter son travail") }}</b><span>{{ _("Votre avis sur %(n)s aide les autres familles à choisir", n=people[p.chef_id].name) }}</span></span></a>{% endif %}
 {% else %}
 <a class="backlink fp-back" href="{{ url_for('project', project_id=p.id) }}">{{ _("← Accueil du chantier") }}</a>
@@ -137,7 +146,7 @@
 <div><b class="lbl">{{ _("Avancement vérifié") }}</b><b>{{ s.verified_pct }} %</b></div><div class="bar"><div style="width:{{ s.verified_pct }}%"></div></div>
 <div><span>{{ _("Déjà versé") }}</span><b>{{ (100 * s.paid / s.total)|round|int if s.total else 0 }} %</b></div><div class="bar o"><div style="width:{{ (100 * s.paid / s.total)|round|int if s.total else 0 }}%"></div></div>
 </div>
-{% set bgt = budget_of(p) %}{% if bgt and bgt.initial %}<a class="fp-budget bg-{{ bgt.level }}" href="{{ url_for('budget_page', project_id=p.id) }}">
+{% set bgt = budget_of(p) %}{% if bgt and bgt.initial %}<a class="fp-budget bg-{{ bgt.level }}" href="{{ url_for('argent_page', project_id=p.id) }}">
 <span class="fp-budget-h"><span>{{ _("Budget") }}</span><b>{{ compact(bgt.current) }}</b></span>
 <small>{% if bgt.delta > 0 %}{{ _("+%(d)s depuis le départ", d=compact(bgt.delta)) }} · {% endif %}{{ _("réserve : reste %(l)s", l=compact([bgt.left, 0]|max)) }}</small>
 <span class="pg-bar bg-mini"><i class="bg-{{ bgt.level }}" style="width:{{ [bgt.used_pct, 100]|min }}%"></i></span>
@@ -389,6 +398,7 @@
 
 {% if tab == 'preuves' %}
 <h1>{{ _("Preuves") }}</h1>
+{% include "_terrain.html" %}
 {% if not ai_on and my_staff_role %}<div class="muted">{{ _("Analyse IA des photos désactivée sur ce serveur (clé ANTHROPIC_API_KEY absente). Les contrôles GPS, date, doublon et ressemblance restent actifs.") }}</div>{% endif %}
 {# Réglage discret : une ligne, pas une carte en tête de la galerie ; en Standard, replié en bas de page #}
 {% set pv_std = ui_frame() == 'standard' %}
@@ -399,6 +409,7 @@
 {% endset %}
 {% if not pv_std %}{{ pv_setting }}{% endif %}
 {% set okp = proofs|selectattr('ok')|list %}
+{% if terrain_of(p) %}<details class="card tz-detail"><summary><b>{{ _("Toutes les photos, détail des contrôles et refus") }}</b></summary>{% endif %}
 {% if okp %}
 <div class="pv-switch" role="tablist"><button type="button" class="on" data-pv="grid" aria-label="{{ _("Grille") }}">▦ {{ _("Grille") }}</button><button type="button" data-pv="list" aria-label="{{ _("Liste") }}">☰ {{ _("Détail et refus") }}</button></div>
 <div class="ig-grid" id="pv-grid">
@@ -407,6 +418,7 @@
 {% endif %}
 {% set jps = journal_photos(p, 8) %}{% if jps %}<section class="card"><div class="row"><b>{{ _("Photos du jour") }}</b><a href="{{ url_for('journal_page', project_id=p.id) }}">{{ _("Journal de chantier") }} →</a></div><small class="muted">{{ _("Sans étape : elles informent, elles ne valident rien.") }}</small>{% include "_jp_grid.html" %}</section>{% endif %}
 <div class="proof-grid" id="pv-list"{% if okp %} hidden{% endif %}>{% for pr in proofs %}{{ proof_card(pr, p) }}{% else %}<div class="card muted">{{ _("Aucune preuve reçue.") }}</div>{% endfor %}</div>
+{% if terrain_of(p) %}</details>{% endif %}
 {% if pv_std %}<details class="card pv-set-fold"><summary><span class="sf-t"><b>{{ _("Réglage des preuves") }}</b><small class="muted">{{ _("Photos importées de la galerie : acceptées ou refusées") }}</small></span></summary>{{ pv_setting }}</details>{% endif %}
 <script>
 document.querySelectorAll('[data-pv]').forEach(function (b) {
@@ -429,12 +441,18 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {% set fams = steps_families(p) %}{% set smap = {} %}{% for st in s.steps %}{% if smap.update({st.id: st}) %}{% endif %}{% endfor %}
 {% if fams|length > 1 %}<div class="fam-sum">{% for fm in fams %}<a href="#fam-{{ fm.key }}" class="fam-k fam-{{ fm.tone }}"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><span class="pg-bar sm"><i style="width:{{ fm.real|round(1) }}%"></i>{% if fm.tone != 'done' %}<u style="left:{{ fm.planned|round(1) }}%"></u>{% endif %}</span><small>{% if fm.tone != 'done' %}{{ _("validé %(v)s %%", v=fm.validated|round|int) }} · {{ _("prévu %(p)s %%", p=fm.planned|round|int) }}{% else %}{{ pl(fm['items']|length, "%(k)s étape(s)", k=fm['items']|length) }}{% endif %}</small></a>{% endfor %}</div>{% endif %}
 {% set pc_ = parallel_ctx(p) %}{% include "_parallel.html" %}
-<div class="steps-list">{% set svmap = steps_pct(p) %}
+<nav class="ag-flt tl-flt" aria-label="{{ _("Filtrer les étapes") }}"><button type="button" data-f="" aria-pressed="true">{{ _("Toutes") }} · {{ s.steps|length }}</button>{% set nd = s.steps|selectattr('status', 'equalto', 'declare')|list|length %}{% if nd %}<button type="button" data-f="declare" aria-pressed="false">{{ _("À valider") }} · {{ nd }}</button>{% endif %}<button type="button" data-f="en_cours" aria-pressed="false">{{ _("En cours") }}</button><button type="button" data-f="paye" aria-pressed="false">{{ _("Payées") }}</button></nav>
+<div class="steps-list tl-list">{% set svmap = steps_pct(p) %}
 {% for fm in fams %}<section class="fam-grp" id="fam-{{ fm.key }}">{% if fams %}<div class="fam-h"><div><b>{{ fm.name }}</b><small class="muted">{{ fm.desc }}</small></div><span class="fam-pct fam-{{ fm.tone }}">{{ fm.real|round|int }} %</span></div>{% endif %}
 {% for idx, r in fm['items'] %}{% set st = smap.get(r.st.id, r.st) %}
 {% set okc = ok_by_step.get(st.id, 0) %}{% set sv = svmap.get(st.id) %}
-<div class="step{% if st.status == 'declare' %} decl{% elif st.status == 'en_cours' %} cur{% endif %}">
+{% set ths = step_thumbs(st.id, 3) %}
+<div class="step tl-st st-{{ st.status }}{% if st.status == 'declare' %} decl{% elif st.status == 'en_cours' %} cur{% endif %}" data-st="{{ st.status }}">
+<span class="tl-dot" aria-hidden="true">{% if st.status in ('paye', 'versement') %}✓{% else %}{{ idx }}{% endif %}</span>
+{% if st.status == 'declare' and ths %}<a class="tl-hero" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}" style="background-image:url('{{ ths[-1] }}');view-transition-name:step-{{ st.id }}"><span>✓ {{ pl(okc, "%(k)s photo(s) vérifiée(s)", k=okc) }}</span></a>{% endif %}
+<div class="tl-row">{% if ths and st.status != 'declare' %}<a class="tl-ths" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}" aria-label="{{ _("Photos de l'étape") }}">{% for t in ths %}<i style="background-image:url('{{ t }}')"></i>{% endfor %}</a>{% endif %}
 <div class="row"><b>{{ idx }}. {{ st.name }}</b><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
+<b class="tl-amt">{{ ms(st.amount) }}</b></div>
 <div class="muted">{{ fcfa(st.amount) }} {{ _("FCFA ·") }} {{ okc }} {{ pl(okc, "preuve(s) vérifiée(s)") }}{% if schedule.get(st.id) %} {{ _("· fin prévue") }} {{ d(schedule[st.id]) }}{% endif %}{% if st.pay_ref %} {{ _("· Réf.") }} {{ st.pay_ref }}{% endif %}</div>
 {% if sv %}<div class="st-prog {{ sv.tone }}"><span class="pg-bar sm"><i style="width:{{ sv.real|round(1) }}%"></i>{% if sv.tone != 'done' %}<u style="left:{{ sv.planned|round(1) }}%"></u>{% endif %}</span><b>{{ sv.real|round|int }} %</b>{% if sv.tone != 'done' and st.status != 'declare' %}<small>{{ _("prévu %(p)s %%", p=sv.planned|round|int) }}</small>{% endif %}</div>{% endif %}
 {% set cs = checks_by_step.get(st.id) %}
@@ -885,7 +903,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
   if (r && top) { var f = function () { top.style.width = r.value + '%'; }; r.addEventListener('input', f); f(); }
 })();
 </script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ leaflet_js() }}" crossorigin=""></script>
 <script src="{{ asset('satview.js') }}" defer></script>
 {% set pts = [] %}{% for m in media3d if m.kind == 'drone' and m.lat is not none %}{% set _ = pts.append({'lat': m.lat, 'lng': m.lng, 'name': m.original_name, 'url': url_for('media3d_file', media_id=m.id)}) %}{% endfor %}
 {% if pts %}
@@ -894,8 +912,8 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
   if (!window.L) return;
   var pts = {{ pts|tojson }}, site = [{{ p.lat }}, {{ p.lng }}];
   var map = L.map('drone-map').setView(site, 18);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-              {maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics'}).addTo(map);
+  L.tileLayer({{ sat_tiles_url()|tojson }},
+              {maxZoom: 21, attribution: {{ sat_credit()|tojson }}, maxNativeZoom: {{ sat_max() }}}).addTo(map);
   L.circle(site, {radius: {{ p.radius }}, color: '#0E5A3A'}).addTo(map);
   pts.forEach(function (q) {
     var m = L.circleMarker([q.lat, q.lng], {radius: 6, color: '#B4501F'}).addTo(map);

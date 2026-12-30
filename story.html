@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ _("La semaine en story") }} · {{ p.name }}{% endblock %}
+{% block content %}
+{# La semaine en story : plein écran, un écran par jour ; toucher à droite = suivant, à gauche = précédent, appui long = pause #}
+<div class="sty" id="sty" role="dialog" aria-label="{{ _("La semaine en story") }}" data-close="{{ url_for('project', project_id=p.id) }}">
+{% if slides %}
+<div class="sty-bars" aria-hidden="true">{% for s in slides %}<i><b></b></i>{% endfor %}{% if dec %}<i><b></b></i>{% endif %}</div>
+<div class="sty-top"><span class="sty-av" aria-hidden="true">{{ ((slides|selectattr('author')|map(attribute='author')|list + [p.name])[0])[:1]|upper }}</span><span class="sty-who"><b>{{ p.name }}</b><small id="sty-when"></small></span>
+<a class="sty-x" href="{{ url_for('project', project_id=p.id) }}" aria-label="{{ _("Fermer") }}">✕</a></div>
+{% for s in slides %}
+<section class="sty-sl{{ ' sty-txt w-' ~ (s.weather or 'none') if not s.photo }}" data-when="{{ s.dayname }} {{ s.date }}{% if s.author %} · {{ s.author }}{% endif %}"{% if not loop.first %} hidden{% endif %}>
+{% if s.photo %}<img src="{{ s.photo }}" alt="" decoding="async"{% if loop.index > 2 %} loading="lazy"{% endif %}>{% else %}{% if s.old_photo %}<img class="sty-old" src="{{ s.old_photo }}" alt="" loading="lazy">{% endif %}<span class="sty-icon" aria-hidden="true">{{ {'soleil': '☀', 'nuageux': '☁', 'pluie': '☂', 'forte_pluie': '☔'}.get(s.weather, '✎') }}</span>{% endif %}
+<div class="sty-cap">
+<span class="sty-k">{{ s.dayname }} {{ s.date }}{% if s.step %} · {{ s.step }}{% endif %}</span>
+<h2>{{ s.title }}</h2>
+{% if s.text %}<p>{{ _("À signaler") }} : {{ s.text }}</p>{% endif %}
+{% if s.more %}<p>{{ pl(s.more, "+ %(k)s autre(s) photo(s) ce jour-là", k=s.more) }}</p>{% elif not s.photo %}<p>{{ _("Pas de photo ce jour-là : ce que le chef a noté dans le journal.") }}</p>{% endif %}
+{% if s.old_date %}<div class="sty-chips"><span class="old">{{ _("Photo du fond : %(d)s", d=s.old_date) }}</span></div>{% endif %}
+<div class="sty-chips">{% for c in s.chips %}<span>{{ c }}</span>{% endfor %}</div>
+</div>
+</section>{% endfor %}
+{% if dec %}<section class="sty-sl sty-end" data-when="{{ _("Maintenant") }}" hidden>
+<div class="sty-cap">
+<span class="sty-k">{{ _("À vous") }}</span>
+<h2>{{ _("%(w)s a terminé « %(e)s ».", w=dec.who, e=dec.step.name|tr) }}</h2>
+<p>{{ pl(dec.n, "%(k)s photo(s) vérifiée(s) sur place", k=dec.n) }} · {{ ms(dec.amount) }} FCFA</p>
+<a class="sty-go" href="{{ dec.url }}#decision"><span aria-hidden="true">→</span>{{ _("Voir les photos et valider") }}</a>
+</div>
+</section>{% endif %}
+<div class="sty-tap" aria-hidden="true"><span data-d="-1"></span><span data-d="1"></span></div>
+<div class="sty-bot">
+<a class="sty-rep" href="{{ url_for('chat_page', project_id=p.id) }}">{{ _("Répondre au chantier…") }}</a>
+<a class="sty-film" href="{{ url_for('film_page', project_id=p.id) }}" aria-label="{{ _("Le film du chantier") }}">▶</a>
+</div>
+{% else %}
+<div class="sty-cap sty-empty"><h2>{{ _("Pas encore de photo vérifiée") }}</h2><p>{{ _("La story se remplit dès que le chef envoie ses premières photos.") }}</p>
+<a class="sty-go" href="{{ url_for('project', project_id=p.id) }}"><span aria-hidden="true">←</span>{{ _("Retour au chantier") }}</a></div>
+{% endif %}
+</div>
+<script src="{{ asset('recits.js') }}" defer></script>
+{% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Portail citoyen · Fondarox") }}{% endblock %}
 {% block wrapclass %} wide{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ leaflet_css() }}" crossorigin="">{% endblock %}
 {% block content %}
 <h1>{{ _("Portail citoyen des chantiers publics") }}</h1>
 <p class="muted">{{ _("Suivez l'avancement réel des chantiers financés par l'argent public : photos vérifiées sur place, budget, retards, procès-verbaux. Signalez un problème en un clic.") }}</p>
