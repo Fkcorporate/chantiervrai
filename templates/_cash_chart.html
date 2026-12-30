@@ -1,0 +1,14 @@
+{# Mois autour d'aujourd'hui : entrées (vert, au-dessus), sorties (orange, en dessous), courbe du solde #}
+{% if ch %}<figure class="cc" aria-label="{{ _("Entrées, sorties et solde, mois par mois") }}">
+<svg viewBox="0 0 {{ ch.w }} {{ ch.h + 22 }}" role="img">
+<line x1="0" y1="{{ ch.mid }}" x2="{{ ch.w }}" y2="{{ ch.mid }}" class="cc-zero"/>
+{% if ch.low %}<rect x="0" y="{{ ch.mid }}" width="{{ ch.w }}" height="{{ ch.h - ch.mid }}" class="cc-neg"/>{% endif %}
+{% for b in ch.bars %}<rect x="{{ b.x }}" y="{{ b.y }}" width="12" height="{{ b.h }}" rx="4" class="cc-{{ b.c }}"/>{% endfor %}
+<path d="{{ ch.path }}" class="cc-line"/>
+{% for x, y in ch.pts %}<circle cx="{{ x }}" cy="{{ y }}" r="2.6" class="cc-pt"/>{% endfor %}
+{% if ch.low %}<circle cx="{{ ch.low.x }}" cy="{{ ch.low.y }}" r="5" class="cc-low"/>
+<text x="{{ [[ch.low.x, 40]|max, ch.w - 40]|min }}" y="{{ [ch.low.y + 18, ch.h - 2]|min }}" class="cc-low-t">{{ _("−%(a)s au plus bas", a=ms(-ch.low.balance)) }}</text>{% endif %}
+{% for l in ch.labels %}<text x="{{ l.x }}" y="{{ ch.h + 16 }}" class="cc-m{{ ' cur' if l.cur }}">{{ month_label(l.m)[:4]|replace('.', '') }}</text>{% endfor %}
+</svg>
+<figcaption class="cc-leg"><span><i class="in"></i>{{ _("Entrées") }}</span><span><i class="out"></i>{{ _("À payer") }}</span><span><i class="line"></i>{{ _("Solde") }}</span></figcaption>
+</figure>{% endif %}

@@ -15,13 +15,14 @@
 
 {% if pl.shortfall %}<div class="card alert"><b>{{ _("Financement incomplet : il manque %(a)s FCFA sur l'ensemble du chantier.", a=fcfa(pl.shortfall)) }}</b><span class="muted">{{ _("Ajoutez une source (crédit, famille, tontine…) ou réduisez le budget.") }}</span></div>{% endif %}
 {% if pl.first_gap %}<div class="card alert"><b>{{ _("Trou de trésorerie en %(m)s : il manquera %(a)s FCFA.", m=month_label(pl.first_gap.month), a=fcfa(-pl.first_gap.balance)) }}</b>
-<span class="muted">{{ _("L'argent prévu n'arrive pas à temps pour payer les étapes de ce mois.") }}{% if pl.worst and pl.worst.month != pl.first_gap.month %} {{ _("Le manque le plus fort sera en %(m)s : %(a)s FCFA.", m=month_label(pl.worst.month), a=fcfa(-pl.worst.balance)) }}{% endif %} {{ _("Solutions : avancer une source, demander le déblocage d'une tranche, ou décaler une étape.") }}</span></div>
+<span class="muted">{{ _("L'argent prévu n'arrive pas à temps pour payer les étapes de ce mois.") }}{% if pl.worst and pl.worst.month != pl.first_gap.month %} {{ _("Le manque le plus fort sera en %(m)s : %(a)s FCFA.", m=month_label(pl.worst.month), a=fcfa(-pl.worst.balance)) }}{% endif %} {{ _("Solutions : avancer une source, demander le déblocage d'une tranche, ou décaler une étape.") }}</span><span class="fin-fix"><a href="#sources">{{ _("Avancer une source") }}</a><a href="#sources">{{ _("Demander une tranche") }}</a><a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}">{{ _("Décaler une étape") }}</a></span></div>
 {% elif pl.months and pl.total_sources %}<div class="card"><b>{{ _("Pas de trou de trésorerie prévu.") }}</b><span class="muted">{{ _("Chaque mois, l'argent reçu ou attendu couvre les étapes à payer.") }}</span></div>{% endif %}
 {% for s_, amount in pl.late %}<div class="card alert"><span>{{ _("En retard :") }} <b>{{ s_.label or KINDS[s_.kind] }}</b> — {{ fcfa(amount) }} FCFA {{ _("attendus ne sont pas encore reçus.") }}</span></div>{% endfor %}
 
 {% if pl.months|length > 1 %}
 <h2 id="mois">{{ _("Mois par mois") }}</h2>
-<div class="card">
+{% set ch = argent_chart(pl) %}{% if ch %}<div class="card ag-chart">{% include "_cash_chart.html" %}</div>{% endif %}
+<details class="card fin-detail"><summary><b>{{ _("Le détail chiffré, mois par mois") }}</b></summary>
 <div class="fin-bars">
 <b>{{ _("Mois") }}</b><b>{{ _("Entrées / sorties") }}</b><b>{{ _("Solde") }}</b>
 {% set fstd = ui_frame() == 'standard' %}{% set ci = namespace(i=0) %}{% for m in pl.months %}{% if m.current %}{% set ci.i = loop.index0 %}{% endif %}{% endfor %}
@@ -38,7 +39,7 @@
 <span class="{{ 'fin-neg' if m.balance < 0 else '' }}">{{ fcfa(m.balance) }}</span>{% endfor %}
 </div></details>{% endif %}
 <span class="muted">{{ _("Vert : argent reçu ou attendu. Orange : étapes et coûts à payer, à leur date de fin prévue. Solde : cumul depuis le début.") }}</span>
-</div>
+</details>
 {% endif %}
 
 <h2 id="sources">{{ _("Sources de financement") }}</h2>

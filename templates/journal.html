@@ -64,8 +64,10 @@
   var stop = document.querySelector('input[name=stopped]'), more = document.querySelector('.j-more');
   if (stop && more) stop.addEventListener('change', function () { if (stop.checked) more.open = true; });
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = document.getElementById('j-dict');
+  if (location.hash === '#dicter' && !SR) t.focus();
   if (!SR || !btn) return;   // pas de dictée sur ce navigateur : le clavier du téléphone a souvent son propre micro
   btn.hidden = false;
+  if (location.hash === '#dicter') { btn.scrollIntoView({ block: 'center' }); btn.classList.add('sw-focus'); btn.focus({ preventScroll: true }); }
   var r = new SR(), on = false, base = '', lab = btn.querySelector('.j-dict-l'), l0 = lab.textContent;
   r.lang = (document.documentElement.lang || 'fr') === 'en' ? 'en-US' : 'fr-FR'; r.interimResults = true; r.continuous = true;
   r.onresult = function (e) { var txt = ''; for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;

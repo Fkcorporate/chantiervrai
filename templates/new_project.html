@@ -343,8 +343,8 @@
   }
   if (window.L) {
     map = L.map('np-map').setView([5.35, -3.95], 11);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                {maxZoom: 20, attribution: 'Esri, Maxar, Earthstar'}).addTo(map);
+    L.tileLayer({{ sat_tiles_url()|tojson }},
+                {maxZoom: 20, attribution: {{ sat_credit()|tojson }}, maxNativeZoom: {{ sat_max() }}}).addTo(map);
     map.on('click', function (e) { usePlot(''); place(e.latlng.lat, e.latlng.lng, false); });
   } else {
     var box = document.getElementById('np-map'); box.classList.add('offline'); box.innerHTML = '<span>' + T.offline + '</span>';

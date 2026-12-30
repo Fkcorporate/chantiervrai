@@ -1,0 +1,21 @@
+{# Accueil du propriétaire : les étapes en vignettes, et la décision qui l'attend en une phrase #}
+{% set sto = parcours_stories(p) %}{% set dcz = parcours_decision(p) %}
+{% if sto %}<nav class="pc-stories" aria-label="{{ _("Les étapes du chantier") }}">
+{% set wk = story_of(p) %}{% set wph = wk|selectattr('photo')|map(attribute='photo')|list %}{% if wk %}<a class="pc-sc pc-week" href="{{ url_for('story_page', project_id=p.id) }}"{% if wph %} style="background-image:url('{{ wph[-1] }}')"{% endif %}><i aria-hidden="true">▶</i><span><b>{{ _("La semaine") }}</b><small>{{ pl(wk|length, "%(k)s jour(s) en story", k=wk|length) }}</small></span></a>
+<a class="pc-sc pc-week film" href="{{ url_for('film_page', project_id=p.id) }}"{% if wph %} style="background-image:url('{{ wph[0] }}')"{% endif %}><i aria-hidden="true">◷</i><span><b>{{ _("Le film") }}</b><small>{{ _("à partager") }}</small></span></a>{% endif %}
+{% for t in sto %}<a class="pc-sc st-{{ t.status }}{% if not t.thumb %} empty{% endif %}" href="{{ t.url }}"{% if t.thumb %} style="background-image:url('{{ t.thumb }}');view-transition-name:step-{{ t.id }}"{% endif %}>
+<i aria-hidden="true">{% if t.status == 'paye' %}✓{% else %}{{ t.i }}{% endif %}</i><span><b>{{ t.name|tr }}</b><small>{{ t.label }}</small></span></a>{% endfor %}
+</nav>{% endif %}
+{% if dcz %}{% set st0 = dcz.step %}
+<section class="pc-dec" aria-labelledby="pc-dec-h">
+<span class="pc-k">{{ _("À vous") }}{% if dcz.since %} · {{ ago(dcz.since) }}{% endif %}</span>
+<h2 id="pc-dec-h">{{ _("%(w)s a terminé « %(e)s ». Vérifiez et payez %(m)s.", w=dcz.who, e=st0.name|tr, m=compact(dcz.amount)) }}</h2>
+<ol class="pc-flow">
+<li class="ok"><span aria-hidden="true">✓</span><div><b>{{ pl(dcz.n, "%(k)s photo(s) sur place", k=dcz.n) }}</b><small>{{ _("dans la parcelle, position vérifiée") }}</small></div>{% if dcz.last %}<time>{{ d(dcz.last)[:5] }}</time>{% endif %}</li>
+<li class="ok"><span aria-hidden="true">✓</span><div><b>{{ _("Déclarée terminée") }}</b><small>{{ _("par %(w)s", w=dcz.who) }}</small></div>{% if dcz.since %}<time>{{ d(dcz.since)[:5] }}</time>{% endif %}</li>
+<li class="now"><span aria-hidden="true">3</span><div><b>{{ _("Votre validation") }}</b><small>{{ _("regardez les photos en grand") }}</small></div><time>{{ _("maintenant") }}</time></li>
+<li class="next"><span aria-hidden="true">4</span><div><b>{{ _("Paiement à %(w)s", w=dcz.who) }}</b></div></li>
+</ol>
+<a class="pc-go" href="{{ dcz.url }}#decision"><span class="k" aria-hidden="true">→</span>{{ _("Voir les photos et valider") }}<em aria-hidden="true">›››</em></a>
+</section>{% endif %}
+<script src="{{ asset('parcours.js') }}" defer></script>

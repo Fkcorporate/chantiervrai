@@ -5,22 +5,22 @@
 {% set top = [b.initial + b.reserve, b.current, 1]|max * 1.04 %}
 {% set w_init = 100 * b.initial / top %}{% set w_res = 100 * b.reserve / top %}{% set w_cur = 100 * b.current / top %}
 <a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
-<div class="bg-hero">
-<span class="eyebrow">{{ _("Budget des travaux") }}</span>
-<h1>{{ fcfa(b.current) }} <small>FCFA</small></h1>
+<div class="ag-hd"><span class="ag-k">{{ p.name }}</span><h1>{{ _("Budget des travaux") }}</h1></div>
+<section class="ag-wal bg-wal" aria-label="{{ _("Budget actuel") }}">
+<span class="ag-k gold">{{ _("Budget actuel") }}</span>
+<p class="ag-big">{{ ms(b.current) }}<small>FCFA · {{ fcfa(b.current) }}</small></p>
 <p class="bg-delta bg-{{ b.level }}">{% if b.delta > 0 %}{{ _("+%(d)s FCFA par rapport au budget de départ, soit +%(p)s %%", d=fcfa(b.delta), p=b.delta_pct|round(1)|string|replace('.', ',')) }}{% elif b.delta < 0 %}{{ _("%(d)s FCFA de moins que le budget de départ", d=fcfa(-b.delta)) }}{% else %}{{ _("Exactement le budget de départ") }}{% endif %}</p>
-</div>
-
-{% if b.level == 'over' %}<div class="card bg-alert over"><b>{{ _("Budget dépassé") }}</b><span>{{ _("Les hausses (%(u)s FCFA) dépassent la réserve pour imprévus de %(r)s FCFA. Avant d'accepter d'autres travaux, revoyez le financement ou retirez des options.", u=fcfa(b.used), r=fcfa(b.used - b.reserve)) }}</span>{% if role == 'owner' %}<a href="{{ url_for('financing', project_id=p.id) }}">{{ _("Plan de financement") }} →</a>{% endif %}</div>
-{% elif b.level == 'warn' %}<div class="card bg-alert warn"><b>{{ _("Réserve presque utilisée") }}</b><span>{{ _("%(u)s %% de la réserve pour imprévus est déjà utilisée : il reste %(l)s FCFA avant de dépasser le budget prévu.", u=b.used_pct|round|int, l=fcfa(b.left)) }}</span></div>{% endif %}
-
-<section class="card bg-card">
 <div class="bg-track" role="img" aria-label="{{ _("Budget de départ %(i)s FCFA, réserve %(r)s FCFA, budget actuel %(c)s FCFA", i=fcfa(b.initial), r=fcfa(b.reserve), c=fcfa(b.current)) }}">
 <span class="bg-res" style="left:{{ w_init|round(2) }}%;width:{{ w_res|round(2) }}%"></span>
 <span class="bg-fill bg-{{ b.level }}" style="width:{{ w_cur|round(2) }}%"></span>
 <span class="bg-mark" style="left:{{ w_init|round(2) }}%"></span>
 </div>
 <div class="bg-legend"><span class="lg-init">{{ _("Budget de départ") }}</span><span class="lg-res">{{ _("Réserve pour imprévus") }}</span><span class="lg-cur">{{ _("Budget actuel") }}</span></div>
+</section>
+{% if b.level == 'over' %}<div class="card bg-alert over"><b>{{ _("Budget dépassé") }}</b><span>{{ _("Les hausses (%(u)s FCFA) dépassent la réserve pour imprévus de %(r)s FCFA. Avant d'accepter d'autres travaux, revoyez le financement ou retirez des options.", u=fcfa(b.used), r=fcfa(b.used - b.reserve)) }}</span>{% if role == 'owner' %}<a href="{{ url_for('financing', project_id=p.id) }}">{{ _("Plan de financement") }} →</a>{% endif %}</div>
+{% elif b.level == 'warn' %}<div class="card bg-alert warn"><b>{{ _("Réserve presque utilisée") }}</b><span>{{ _("%(u)s %% de la réserve pour imprévus est déjà utilisée : il reste %(l)s FCFA avant de dépasser le budget prévu.", u=b.used_pct|round|int, l=fcfa(b.left)) }}</span></div>{% endif %}
+
+<section class="card bg-card">
 <div class="bg-kv">
 <div><small>{{ _("Budget de départ") }}</small><b>{{ fcfa(b.initial) }} FCFA</b><span class="muted">{% if b.set_at %}{{ _("fixé le %(d)s", d=d(b.set_at)) }}{% endif %}</span></div>
 <div><small>{{ _("Réserve pour imprévus") }}</small><b>{{ fcfa(b.reserve) }} FCFA</b><span class="muted">{{ _("%(p)s %% du départ · reste %(l)s FCFA", p=b.reserve_pct|round(1)|string|replace('.0', '')|replace('.', ','), l=fcfa([b.left, 0]|max)) }}</span>

@@ -166,7 +166,7 @@
   if (window.L && L.map && L.polygon) {
     var la = num($('fm-lat').value), lo = num($('fm-lng').value);
     map = L.map('fm-map').setView([la, lo], 19);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar' }).addTo(map);
+    L.tileLayer({{ sat_tiles_url()|tojson }}, { maxZoom: 21, attribution: {{ sat_credit()|tojson }}, maxNativeZoom: {{ sat_max() }}}).addTo(map);
     {% if p.radius %}L.circle([{{ p.lat }}, {{ p.lng }}], { radius: {{ p.radius }}, color: '#FFFFFF', weight: 1, dashArray: '4 4', fill: false }).addTo(map);{% endif %}
     map.on('click', function (e) { $('fm-lat').value = e.latlng.lat.toFixed(7); $('fm-lng').value = e.latlng.lng.toFixed(7); setSource('carte'); drawMap(model()); });
   } else { var mb = $('fm-map'); mb.classList.add('offline'); mb.innerHTML = '<span>{{ _("Carte indisponible (réseau).") }}</span>'; }

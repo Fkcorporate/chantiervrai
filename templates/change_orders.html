@@ -37,6 +37,13 @@
 {% if c.refusal %}<span class="tag bad">{{ _("Motif :") }} {{ c.refusal }}</span>{% endif %}
 {% if c.step_id %}<a class="btn ghost small" href="{{ url_for('step_page', project_id=p.id, step_id=c.step_id) }}">{{ _("Voir l'étape créée") }}</a>{% endif %}
 {% if role == 'owner' and c.status == 'proposee' %}{% set im = budget_impact(p, c.amount) %}
+{% set bq = budget_of(p) %}{% if im and bq and bq.initial %}{% set lim = bq.initial + bq.reserve %}{% set sc = [im.current, lim, bq.current]|max %}
+<div class="co-bars" aria-label="{{ _("Le budget avant et après") }}">
+<span class="co-bl">{{ _("Avant") }} · {{ compact(bq.current) }}{% if bq.reserve %} · {{ _("réserve jusqu'à %(a)s", a=compact(lim)) }}{% endif %}</span>
+<span class="co-bar"><i class="base" style="width:{{ (100 * [bq.current, bq.initial]|min / sc)|round(1) }}%"></i>{% if bq.current > bq.initial %}<i class="used" style="left:{{ (100 * bq.initial / sc)|round(1) }}%;width:{{ (100 * (bq.current - bq.initial) / sc)|round(1) }}%"></i>{% endif %}<i class="res" style="left:{{ (100 * bq.initial / sc)|round(1) }}%;width:{{ (100 * bq.reserve / sc)|round(1) }}%"></i></span>
+<span class="co-bl">{{ _("Après") }} · <b>{{ compact(im.current) }}</b>{% if im.current > lim %} · <b class="bad">{{ _("+%(a)s au-delà de la réserve", a=compact(im.current - lim)) }}</b>{% endif %}</span>
+<span class="co-bar"><i class="base" style="width:{{ (100 * bq.initial / sc)|round(1) }}%"></i><i class="{{ 'over' if im.current > lim else 'used' }}" style="left:{{ (100 * bq.initial / sc)|round(1) }}%;width:{{ (100 * (im.current - bq.initial) / sc)|round(1) if im.current > bq.initial else 0 }}%"></i><i class="res" style="left:{{ (100 * bq.initial / sc)|round(1) }}%;width:{{ (100 * bq.reserve / sc)|round(1) }}%"></i></span>
+</div>{% endif %}
 {% if im %}<p class="co-impact bg-{{ im.level }}">{% if im.level == 'over' %}{{ _("Si vous acceptez, le budget est dépassé : %(c)s FCFA, au-delà de la réserve pour imprévus.", c=fcfa(im.current)) }}{% else %}{{ _("Si vous acceptez : budget de %(c)s FCFA, réserve pour imprévus utilisée à %(u)s %%.", c=fcfa(im.current), u=im.used_pct|round|int) }}{% endif %} <a href="{{ url_for('budget_page', project_id=p.id) }}">{{ _("Voir le budget") }}</a></p>{% endif %}
 <div class="buy-acts">
 <form method="post">{{ csrf() }}<input type="hidden" name="action" value="accept"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn">{{ _("Accepter : ajouter l'étape") }}</button></form>
