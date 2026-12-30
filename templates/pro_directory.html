@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Trouver un professionnel vérifié") }}{% endblock %}
+{% block content %}
+<div class="ag-hd"><span class="ag-k">{{ _("Annuaire Fondarox") }}</span><h1>{{ _("Trouver un professionnel vérifié") }}</h1></div>
+<p class="muted">{{ _("Pièces vérifiées par notre équipe, avis de propriétaires, et réalisations prouvées : les photos vérifiées sur les chantiers suivis avec Fondarox.") }}</p>
+<form method="get" class="card pd-f"><label>{{ _("Métier") }}<select name="metier"><option value="">{{ _("Tous") }}</option>{% for k, v in KINDS.items() if k != 'artisan' %}<option value="{{ k }}"{% if metier == k %} selected{% endif %}>{{ v }}</option>{% endfor %}{% for k, v in TRADES.items() %}<option value="{{ k }}"{% if metier == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Zone") }}<input name="zone" value="{{ zone }}" placeholder="{{ _("Ex. Bingerville") }}"></label><button class="btn" type="submit">{{ _("Chercher") }}</button></form>
+<div class="pd-list">{% for it in items %}<a class="card pd-it" href="{{ url_for('pro_public', uid=it.user_id) }}">
+<span class="pd-av" aria-hidden="true">{% if it.works_l %}<img src="{{ url_for('pro_file', uid=it.user_id, name=it.works_l[0]) }}" alt="">{% else %}{{ it.name[:1]|upper }}{% endif %}</span>
+<span class="pd-t"><b>{{ it.name }} <i class="pd-ok" title="{{ _("Profil vérifié") }}">✓</i></b><small>{% if it.trades_l %}{% for t in it.trades_l %}{{ TRADES.get(t, t) }}{{ ', ' if not loop.last }}{% endfor %}{% else %}{{ KINDS.get(it.kind, '') }}{% endif %}{% if it.zones %} · {{ it.zones }}{% endif %}</small>
+<span class="pd-st">{% if it.st.avg %}<b>★ {{ it.st.avg }}</b> {{ pl(it.st.reviews, "%(k)s avis", k=it.st.reviews) }}{% else %}{{ _("Pas encore d'avis") }}{% endif %} · {{ pl(it.st.photos, "%(k)s photo(s) vérifiée(s)", k=it.st.photos) }}{% if it.years %} · {{ it.years }} {{ _("ans d'expérience") }}{% endif %}</span></span><em aria-hidden="true">→</em></a>
+{% else %}<p class="muted">{{ _("Aucun professionnel vérifié pour ce métier ou cette zone pour l'instant.") }}</p>{% endfor %}</div>
+{% endblock %}

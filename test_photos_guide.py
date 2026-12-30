@@ -91,7 +91,7 @@ check(re.search(r'data-v="angle" data-hint="[^"]+" data-ghost="/photos/\d+"', h)
 dec = s.execute("SELECT id FROM steps WHERE project_id = 1 AND status = 'declare' ORDER BY position LIMIT 1").fetchone()[0]
 h = H.unescape(owner.get(f"/chantiers/1/etapes/{dec}").get_data(as_text=True))
 check('data-lb="step"' in h and "lightbox.js" in h and "Touchez une photo pour la voir en grand" in h, "visionneuse plein écran des preuves")
-check('data-goal="' in h and 'id="lb-t"' in h, "comparaison avec l'image du projet dans la visionneuse")
+check('data-goal="' not in h and 'id="lb-t"' in h, "dalle : la visionneuse compare à la prise précédente, pas à la maison finie (avant les murs)")
 check("Photos attendues" in h and "dec-exp" in h, "prises attendues affichées dans la décision")
 check(re.search(r'data-meta="[^"]*du point GPS', h) is not None, "date et distance au point GPS sous chaque photo")
 

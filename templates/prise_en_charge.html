@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Fiche de prise en charge") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<div class="ag-hd"><span class="ag-k">{{ p.name }}</span><h1>{{ _("Fiche de prise en charge") }}</h1></div>
+{% if cur %}
+<section class="card pe-done">
+<span class="pe-ok" aria-hidden="true">✓</span>
+<div><b>{{ _("Remplie par %(n)s le %(d)s", n=cur.author, d=d(cur.created_at)) }}</b>
+<small class="muted">{{ _("L'état du terrain le jour de la prise en charge. Elle protège le chef comme le propriétaire en cas de désaccord.") }}</small></div>
+</section>
+<dl class="card pe-list">
+{% for k, lab in (('terrain', _("Terrain")), ('access', _("Accès")), ('water', _("Eau")), ('power', _("Électricité")), ('markers', _("Bornes"))) %}
+{% if cur[k] %}<div><dt>{{ lab }}</dt><dd>{{ _(INTAKE_LABELS[k][cur[k]]) }}</dd></div>{% endif %}{% endfor %}
+{% if cur.neighbours %}<div><dt>{{ _("Voisinage, risques") }}</dt><dd>{{ cur.neighbours }}</dd></div>{% endif %}
+<div><dt>{{ _("Observations") }}</dt><dd>{% if cur.remarks %}{{ cur.remarks }}{% else %}<b>{{ _("RAS : rien à signaler") }}</b>{% endif %}</dd></div>
+</dl>
+{% if photos %}<div class="pe-photos">{% for n in photos %}<a href="{{ url_for('intake_photo', project_id=p.id, name=n) }}" data-lb="pe"><img src="{{ url_for('intake_photo', project_id=p.id, name=n) }}" alt="{{ _("Photo du terrain à la prise en charge") }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+{% elif role == 'chef' %}
+<p class="pe-lead">{{ _("Avant de commencer : décrivez l'état du terrain aujourd'hui. C'est obligatoire, même s'il n'y a rien à signaler (cochez alors « RAS »). Le propriétaire la recevra.") }}</p>
+<form method="post" enctype="multipart/form-data" class="card stack pe-form">{{ csrf() }}
+{% macro tiles(name, label, opts) %}<fieldset class="pe-f"><legend>{{ label }}</legend><div class="pe-tiles">{% for k, v in opts.items() %}<label><input type="radio" name="{{ name }}" value="{{ k }}"><span>{{ v }}</span></label>{% endfor %}</div></fieldset>{% endmacro %}
+{{ tiles('terrain', _("Le terrain"), TERRAIN) }}
+{{ tiles('access', _("L'accès"), ACCESS) }}
+{{ tiles('water', _("L'eau"), WATER) }}
+{{ tiles('power', _("L'électricité"), POWER) }}
+{{ tiles('markers', _("Les bornes du terrain"), MARKERS) }}
+<label>{{ _("Voisinage, risques (facultatif)") }}<input name="neighbours" maxlength="500" placeholder="{{ _("Ex. mur du voisin à 1 m de la limite, ligne électrique au-dessus") }}"></label>
+<label>{{ _("Vos observations") }}<textarea name="remarks" maxlength="1500" rows="3" placeholder="{{ _("Ce que le propriétaire doit savoir avant le premier coup de pioche") }}"></textarea></label>
+<label class="check pe-ras"><input type="checkbox" name="ras" value="1"> {{ _("RAS : rien à signaler") }}</label>
+<label>{{ _("Photos du terrain (jusqu'à 4)") }}<input type="file" name="photos" accept="image/*" capture="environment" multiple></label>
+<button class="btn" type="submit">{{ _("Enregistrer la fiche") }}</button>
+</form>
+{% else %}
+<div class="card pe-wait"><b>{{ _("Le chef n'a pas encore rempli la fiche") }}</b><small class="muted">{{ _("Elle décrit l'état du terrain au démarrage. Vous la recevrez dès qu'elle est faite.") }}</small></div>
+{% endif %}
+{% endblock %}

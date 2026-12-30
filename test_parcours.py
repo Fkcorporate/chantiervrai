@@ -105,8 +105,8 @@ check("data-trust=" in h and 'data-validate="#dec-go"' in h, "la visionneuse de 
 # 5. Accueil du propriétaire
 h = owner.get(f"/chantiers/{pid}").get_data(as_text=True)
 check('class="pc-stories"' in h and h.count('class="pc-sc st-') == 6, "les 6 étapes en vignettes")
-check('class="pc-dec"' in h and "Vérifiez et payez" in h, "la décision en une phrase")
-check('class="pc-range"' in h, "glisser la photo vers la maison finie")
+check('class="pc-dec"' in h and ("Vérifiez et payez" in h or "a déclaré" in h), "la décision en une phrase")
+check('class="pc-range"' not in h, "dernière photo sur la dalle : pas encore de comparaison avec la maison finie (seulement à partir des murs)")
 
 # 6. Photo guidée côté chef
 h = chef.get(f"/chantiers/{pid}").get_data(as_text=True)

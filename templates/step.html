@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
 {% block title %}{{ st.name }} · {{ p.name }}{% endblock %}
+{% block bodyclass %}{% if role == 'owner' and step_proofs %}top-photo st-imm-page{% endif %}{% endblock %}
 {% block content %}
 {% set decide_first = role == 'owner' and st.status == 'declare' %}
 {# Chef, et propriétaire en affichage Standard : l'essentiel en haut, le reste replié dans « Détails de l'étape » #}
@@ -21,10 +22,14 @@
 {% set adv = step_advance(st) %}
 {% if q.retention or q.penalty or adv %}<div class="dec-net">{% if q.retention %}<span>{{ _("Gardé jusqu'à la fin") if ui_frame() == 'standard' else _("Retenue de garantie") }} <b>− {{ fcfa(q.retention) }}</b></span>{% endif %}{% if q.penalty %}<span>{{ _("Pénalités de retard") }} <b>− {{ fcfa(q.penalty) }}</b></span>{% endif %}{% if adv %}<span>{{ _("Avance déjà versée") }} <b>− {{ fcfa(adv) }}</b></span>{% endif %}<span>{{ _("Versé maintenant") }} <b>{{ fcfa([q.net - adv, 0]|max) }} FCFA</b></span></div>{% endif %}
 {% if q.gate %}{% for gmsg in q.gate %}<p class="verdict-why vl-refus">{{ gmsg }}</p>{% endfor %}{% endif %}
-{% set shs = shots_for(st) %}{% set gl_ = goal_of(p) %}
+{% set shs = shots_for(st) %}{% set gl_ = goal_of(p) if goal_compare_ok(p, st) else None %}
+{# Un seul avis, en phrases : peut-on payer, ou vaut-il mieux attendre #}
+{% set pv = pay_verdict(p, st, shs) %}{% set net_ = [q.net - adv, 0]|max if (q.retention or q.penalty or adv) else st.amount %}
+<div class="pv pv-{{ pv.level }}" role="status"><b class="pv-t"><span aria-hidden="true">{{ '✓' if pv.level == 'ok' else '!' }}</span>{{ pv.title }}</b>
+<ul>{% for w in pv.why %}<li>{{ w }}</li>{% endfor %}</ul>{% if pv.ask %}<p>{{ pv.ask }} <a href="{{ url_for('chat_page', project_id=p.id) }}">{{ _("Écrire au chef") }}</a></p>{% endif %}</div>
 {% if step_proofs %}{% set SL = {} %}{% if shs %}{% for it in shs['items'] %}{% if SL.update({it.k: it.label}) %}{% endif %}{% endfor %}{% endif %}
-<div class="dec-shots dec-shots-{{ [step_proofs|length, 4]|min }}">{% for pr in step_proofs[:4] %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" data-lb="step" data-cap="{{ SL.get(pr.shot, _('Preuve vérifiée')) }}" data-meta="{{ d(pr.created_at) }}{% if pr.distance is not none %} · {{ _('à %(n)s m du point GPS', n=pr.distance) }}{% endif %}"{% if gl_ %} data-goal="{{ gl_.url }}"{% endif %}><img src="{{ url_for('proof_thumb', proof_id=pr.id) }}" alt="{{ _("Preuve vérifiée de l'étape") }}" loading="lazy">{% if loop.last and step_proofs|length > 4 %}<span class="dec-more">+{{ step_proofs|length - 4 }}</span>{% endif %}</a>{% endfor %}
-{% for pr in step_proofs[4:] %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" data-lb="step" data-cap="{{ SL.get(pr.shot, _('Preuve vérifiée')) }}" data-meta="{{ d(pr.created_at) }}{% if pr.distance is not none %} · {{ _('à %(n)s m du point GPS', n=pr.distance) }}{% endif %}"{% if gl_ %} data-goal="{{ gl_.url }}"{% endif %} hidden></a>{% endfor %}</div>
+<div class="dec-shots dec-shots-{{ [step_proofs|length, 4]|min }}">{% for pr in step_proofs[:4] %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" data-lb="step" data-trust='{{ proof_trust(pr.id) }}'{% if role == 'owner' and st.status == 'declare' %} data-validate="#dec-go"{% endif %} data-cap="{{ SL.get(pr.shot, _('Preuve vérifiée')) }}" data-meta="{{ d(pr.created_at) }}{% if pr.distance is not none %} · {{ _('à %(n)s m du point GPS', n=pr.distance) }}{% endif %}"{% if gl_ %} data-goal="{{ gl_.url }}"{% endif %}><img src="{{ url_for('proof_thumb', proof_id=pr.id) }}" alt="{{ _("Preuve vérifiée de l'étape") }}" loading="lazy">{% if loop.last and step_proofs|length > 4 %}<span class="dec-more">+{{ step_proofs|length - 4 }}</span>{% endif %}</a>{% endfor %}
+{% for pr in step_proofs[4:] %}<a href="{{ url_for('proof_photo', proof_id=pr.id) }}" data-lb="step" data-trust='{{ proof_trust(pr.id) }}'{% if role == 'owner' and st.status == 'declare' %} data-validate="#dec-go"{% endif %} data-cap="{{ SL.get(pr.shot, _('Preuve vérifiée')) }}" data-meta="{{ d(pr.created_at) }}{% if pr.distance is not none %} · {{ _('à %(n)s m du point GPS', n=pr.distance) }}{% endif %}"{% if gl_ %} data-goal="{{ gl_.url }}"{% endif %} hidden></a>{% endfor %}</div>
 <span class="dec-tap">{{ _("Touchez une photo pour la voir en grand") }}</span>{% endif %}
 {% if shs %}<div class="dec-exp"><span class="dec-exp-h">{{ _("Photos attendues") }} <b>{{ shs.done }}/{{ shs.n }}</b></span>
 {% for it in shs['items'] %}<span class="dec-exp-i{{ ' ok' if it.done }}">{% if it.done %}✓{% else %}○{% endif %} {{ it.label }}</span>{% endfor %}
@@ -36,9 +41,9 @@
 {% endif %}
 {# Avant de glisser : l'état des vérifications d'un coup d'œil, sans avoir à descendre #}
 {% set vwarn = verification|selectattr(1, 'ne', 'ok')|list %}
-{% if verification %}<a class="dec-verif{% if vwarn %} warn{% endif %}" href="#verif"><span class="dv-dot" aria-hidden="true">{{ '!' if vwarn else '✓' }}</span><span>{% if vwarn %}{{ _("%(n)s point(s) à regarder avant de valider", n=vwarn|length) }}<small>{{ vwarn|map(attribute=0)|join(' · ') }}</small>{% else %}{{ _("Les %(n)s vérifications sont au vert", n=verification|length) }}{% endif %}</span><em aria-hidden="true">↓</em></a>{% endif %}
+{% if verification %}<a class="dec-verif{% if vwarn %} warn{% endif %}" href="#verif"><span class="dv-dot" aria-hidden="true">{{ '!' if vwarn else '✓' }}</span><span>{% if vwarn %}{{ _("%(n)s point(s) à regarder avant de valider", n=vwarn|length) }}<small>{{ vwarn|map(attribute=3)|join(' · ') }}</small>{% else %}{{ _("Les %(n)s vérifications sont au vert", n=verification|length) }}{% endif %}</span><em aria-hidden="true">↓</em></a>{% endif %}
 {% if p.pay_mode == 'manuel' and (not finance or me.id in finance) %}<label>{{ _("Référence du paiement Mobile Money (facultatif)") }}<input name="pay_ref"></label>{% endif %}
-<button class="btn" data-slide="{{ _("Glisser pour payer") if not (finance and me.id not in finance) and not s.suivi else _("Glisser pour valider") }} {{ compact(st.amount) }}"{% if missing or mine or q.gate %} disabled{% endif %}>{% if finance and me.id not in finance %}{{ _("Approuver l'étape") }}{% elif s.sequestre %}{{ _("Valider et verser") }} {{ fcfa(st.amount) }} FCFA{% elif s.suivi %}{{ _("Valider l'étape et émettre le bon à payer") }}{% else %}{{ _("Valider l'étape et confirmer le paiement") }}{% endif %}</button>
+<button class="btn{{ ' pv-anyway' if pv.level == 'wait' }}" id="dec-go" data-slide="{% if finance and me.id not in finance %}{{ _("Glisser pour approuver") }}{% elif pv.level == 'wait' %}{{ _("Valider quand même") if s.suivi else _("Payer quand même") }}{% elif s.suivi %}{{ _("Glisser pour valider") }}{% else %}{{ _("Glisser pour payer") }}{% endif %} {{ fcfa(net_) }} FCFA"{% if missing or mine or q.gate %} disabled{% endif %}>{% if finance and me.id not in finance %}{{ _("Approuver l'étape") }}{% elif s.sequestre %}{{ _("Valider et verser") }} {{ fcfa(st.amount) }} FCFA{% elif s.suivi %}{{ _("Valider l'étape : vous payez ensuite le chef vous-même") }}{% else %}{{ _("Valider l'étape et confirmer le paiement") }}{% endif %}</button>
 {% if mine %}<span class="muted">{{ _("Vous avez déjà approuvé cette étape.") }}</span>{% elif missing %}<span class="muted">{{ missing|length }} {{ pl(missing|length, "contrôle(s) obligatoire(s) à faire avant de payer.") }} <a href="#controles">{{ _("Voir les contrôles") }}</a></span>{% endif %}
 </form>
 <details class="card"><summary><b>{{ _("Refuser l'étape") }}</b></summary>
@@ -70,9 +75,19 @@
 <a class="card row" href="{{ url_for('pay_order', kind='etape', ref_id=st.id) }}" style="text-decoration:none;color:inherit"><b>{{ _("Bon à payer") }} {{ st.pay_ref if st.pay_ref and st.pay_ref.startswith('BAP') else '' }}</b><span class="tag{% if st.status == 'versement' %} amber{% endif %}">{{ _("Payé et confirmé") if st.status == 'paye' else _("Paiement à faire ou à confirmer") }}</span></a>
 {% endif %}
 {% endset %}
-<a class="backlink" href="{{ url_for('project', project_id=p.id, onglet='etapes' if role == 'owner' else None) }}">← {{ p.name }}</a>
-<h1>{{ st.name }}</h1>
-<div class="row"><span class="muted">{{ fcfa(st.amount) }} FCFA{% if st.declared_at %} · {{ _("déclarée le") }} {{ d(st.declared_at) }}{% endif %}</span><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
+{% if role == 'owner' and step_proofs %}{% set pr0 = step_proofs[0] %}{% set pins_ = photo_pins(pr0.id) %}
+{# La photo de l'étape en plein écran, les preuves posées dessus #}
+<section class="st-imm" aria-labelledby="st-h1">
+<a class="st-imm-ph" href="{{ url_for('proof_photo', proof_id=pr0.id) }}" data-lb="st-hero" data-trust='{{ proof_trust(pr0.id) }}'{% if st.status == 'declare' %} data-validate="#dec-go"{% endif %} data-cap="{{ st.name|tr }}" data-meta="{{ d(pr0.created_at) }}" style="view-transition-name:step-{{ st.id }}"><img src="{{ url_for('proof_photo', proof_id=pr0.id) }}" alt="{{ _("Dernière photo vérifiée de l'étape") }}" decoding="async" fetchpriority="high"></a>
+<a class="st-imm-back" href="{{ url_for('project', project_id=p.id, onglet='etapes') }}">← {{ p.name }}</a>
+{% if pins_ %}<ul class="st-pins" aria-label="{{ _("Preuves de la photo") }}">{% for pn in pins_ if not pn.ai %}<li class="{{ 'warn' if pn.ok == False }}"><b aria-hidden="true">{{ '!' if pn.ok == False else '✓' }}</b>{{ pn.t }}</li>{% endfor %}</ul>
+{% for pn in pins_ if pn.ai %}<p class="st-ai"><b>{{ _("Lecture de la photo") }}</b>{{ pn.t|truncate(140) }}</p>{% endfor %}{% endif %}
+{% if step_proofs|length > 1 %}<span class="st-imm-n">{{ pl(step_proofs|length, "%(k)s photo(s) vérifiée(s)", k=step_proofs|length) }}</span>{% endif %}
+<div class="st-imm-body"><span class="st-imm-k">{{ STATUS[st.status] }}</span><h1 id="st-h1">{{ st.name }}</h1><span class="st-imm-amt">{{ fcfa(st.amount) }} <small>FCFA</small></span></div>
+</section>
+{% else %}<a class="backlink" href="{{ url_for('project', project_id=p.id, onglet='etapes' if role == 'owner' else None) }}">← {{ p.name }}</a>
+<h1>{{ st.name }}</h1>{% endif %}
+<div class="row{% if role == 'owner' and step_proofs %} st-imm-row{% endif %}"><span class="muted">{{ fcfa(st.amount) }} FCFA{% if st.declared_at %} · {{ _("déclarée le") }} {{ d(st.declared_at) }}{% endif %}</span><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
 {% if st.status == 'declare' and st.declared_at and p.pay_mode != 'sequestre' and p.auto_validate and auto_validate_on %}<div class="card alert"><b>{{ _("Réponse attendue du propriétaire") }}</b><span class="muted">{{ _("Sans validation ni refus sous %(n)s jours après la déclaration, l'étape est validée automatiquement et le bon à payer est émis, si tous les contrôles obligatoires sont faits. Le propriétaire peut ouvrir un litige à tout moment.", n=AUTO_VALIDATE_DAYS) }}</span></div>{% endif %}
 {% if p.require_inspection and is_critical(st.name) and st.status in ('en_cours', 'declare') %}<div class="card alert"><b>{{ _("Inspection indépendante exigée") }}</b><span class="muted">{{ _("Étape critique : elle ne peut être validée qu'après un rapport d'inspection conforme.") }}</span>{% if role == 'owner' %}<a class="btn small" href="{{ url_for('project', project_id=p.id, onglet='dossier', _anchor='inspections') }}">{{ _("Commander l'inspection") }}</a>{% endif %}</div>{% endif %}
 {% if st.auto_validated %}<div class="card"><span class="tag amber">{{ _("Validée automatiquement faute de réponse du propriétaire") }}</span></div>{% endif %}
@@ -84,14 +99,15 @@
 {% else %}
 {% if shc %}<a class="st-act-row" href="{{ url_for('project', project_id=p.id) }}#shots"><span class="shots-ring sm" style="--p:{{ (shc.done / shc.n * 100)|round|int }}" aria-hidden="true"><b>{{ shc.done }}/{{ shc.n }}</b></span>
 <span><b>{{ _("Photos attendues") }}</b><small>{% for it in shc['items'] %}{{ '✓ ' if it.done else '○ ' }}{{ it.label }}{{ ' · ' if not loop.last }}{% endfor %}</small></span><em aria-hidden="true">→</em></a>{% endif %}
+{% set pg_ = pour_guard(st, shc) %}{% if pg_ %}<a class="st-act-row pour" href="{{ pg_.url }}"><span class="st-act-ic" aria-hidden="true">!</span><span><b>{{ pg_.msg }}</b><small>{{ pg_.why }} {{ _("Faites le contrôle des aciers maintenant.") }}</small></span><em aria-hidden="true">→</em></a>{% endif %}
 {% if mreq %}<a class="st-act-row warn" href="#controles"><span class="st-act-ic" aria-hidden="true">!</span><span><b>{{ pl(mreq|length, "%(k)s contrôle(s) obligatoire(s) à faire", k=mreq|length) }}</b><small>{{ mreq|map(attribute='name')|map('tr')|join(' · ')|truncate(90) }}</small></span><em aria-hidden="true">↓</em></a>{% endif %}
-<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=st.id) }}" class="st-act-go">{{ csrf() }}
+{% set dc_ = declare_confirm(st, shc, mreq) %}<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=st.id) }}" class="st-act-go"{% if dc_ %} data-confirm="{{ dc_ }}"{% endif %}>{{ csrf() }}
 <button class="btn" type="submit"{% if not okn %} disabled{% endif %}>{{ _("Déclarer l'étape terminée") }}</button>
 <small class="muted">{% if not okn %}{{ _("Envoyez d'abord au moins une photo vérifiée.") }}{% elif shc and shc.done < shc.n %}{{ _("Il reste des photos attendues : le propriétaire risque de les demander.") }}{% else %}{{ _("Le propriétaire sera prévenu pour vérifier et payer.") }}{% endif %}</small>
 </form>{% endif %}
 </section>{% endif %}
-{% set sb = step_block(p, st) %}{% if sb %}{% include "_step_progress.html" %}{% endif %}
 {% if decide_first %}{{ verif_block }}{% endif %}
+{% set sb = step_block(p, st) %}{% if sb %}{% include "_step_progress.html" %}{% endif %}
 {% if fold %}<details class="st-more" id="st-more"><summary><span><b>{{ _("Détails de l'étape") }}</b><small>{% if decide_first %}{{ _("Maquette 3D, béton, qualité, contrôles techniques") }}{% else %}{{ _("Maquette 3D, béton, qualité, contrôles techniques, vérification avant paiement") }}{% endif %}</small></span></summary>{% endif %}
 {% set sp3 = step_parts(p, st) %}{% if sp3 %}
 <section class="card st-m3d" id="m3d-part">
@@ -170,6 +186,6 @@
 {% if not decide_first %}{{ verif_block }}{% endif %}
 {% if fold %}</details>{% endif %}
 {% if role == 'owner' %}{% from "_beton_macros.html" import frame_switch with context %}<div class="card st-frame noprint"><span class="muted small">{{ _("Affichage Standard : l'essentiel. Affichage Expert : tout le détail, et le réglage des contrôles (obligatoires, facultatifs, à ajouter).") }}</span>{{ frame_switch(request.full_path) }}</div>{% endif %}
-<script type="application/json" id="lb-t">{{ {"close": _("Fermer"), "cmp": _("Comparer à l'image du projet"), "prev": _("Précédente"), "next": _("Suivante"), "today": _("Aujourd'hui"), "goal": _("Demain")}|tojson }}</script>
+<script type="application/json" id="lb-t">{{ {"close": _("Fermer"), "cmp": _("Comparer à l'image du projet"), "prev": _("Précédente"), "next": _("Suivante"), "today": _("Aujourd'hui"), "goal": _("Demain"), "before": _("Avant"), "now": _("Maintenant"), "same": _("Même angle qu'avant"), "inside": _("Dans la parcelle · %(d)s du centre"), "outside": _("Hors de la parcelle · %(d)s du centre"), "edge": _("En bordure de la parcelle · %(d)s du centre"), "acc": _("GPS précis à %(a)s m"), "app": _("Prise avec la caméra Fondarox"), "gallery": _("Photo importée"), "ai": _("Lu par l'IA :"), "compare": _("Avant / maintenant"), "validate": _("Valider cette étape")}|tojson }}</script>
 <script src="{{ asset('lightbox.js') }}" defer></script>
 {% endblock %}

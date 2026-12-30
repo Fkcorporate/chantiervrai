@@ -1130,3 +1130,43 @@ body.theme-nuit .tv-t small{color:#93A69D}
 body.theme-nuit .today-nums span{background:#101B16;color:#ECE8DD}
 body.theme-nuit .today-nums small{color:#93A69D}
 body.theme-nuit .today-nums span{background:#101B16;color:#ECE8DD}
+body.theme-nuit .map-off{background:#101B16;color:#93A69D}
+body.theme-nuit .pv-ok .pv-t span{background:#11271C;color:#74DBA8}
+body.theme-nuit .slide-pay.is-anyway .sp-knob{background:#101B16;color:#ECE8DD}
+body.theme-nuit .pc-wait{background:#251F14;color:#F3A188}
+body.theme-nuit .st-act-row.pour{background:#2A1912;color:#ECE8DD}
+body.theme-nuit .ch-pour{background:#2A1912;color:#F3A188}
+body.theme-nuit form.has-shot .cap-review .cap-more input,body.theme-nuit form.has-shot .cap-review .cap-more select,body.theme-nuit form.has-shot .cap-review .cap-more textarea{color:#ECE8DD}
+body.theme-nuit .fp-bud-cash{color:#F3A188}
+body.theme-nuit .oh-more-dec{color:#74DBA8}
+body.theme-nuit .today-stale{background:#2A1912;color:#F3A188}
+body.theme-nuit .ch-goal-img{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ch-goal small{color:#93A69D}
+body.theme-nuit .pe-need{background:#2A1912;color:#F3A188}
+body.theme-nuit .pe-tiles span{background:#101B16;color:#ECE8DD}
+body.theme-nuit .pe-tiles input:checked+span{background:#11271C;color:#74DBA8}
+body.theme-nuit .pe-own small{color:#93A69D}
+body.theme-nuit .pe-list dt{color:#93A69D}
+body.theme-nuit .ct-done{background:#2A1912;color:#F3A188}
+body.theme-nuit .og-tag{background:#101B16;color:#74DBA8}
+body.theme-nuit .og-tag.bad{background:#2A1912;color:#F3A188}
+body.theme-nuit .og-need{color:#F3A188}
+body.theme-nuit .ps-kinds span{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ps-kinds input:checked+span{background:#11271C;color:#74DBA8}
+body.theme-nuit .ps-status.ps-verifie b:first-child{color:#74DBA8}
+body.theme-nuit .ps-status.ps-refuse{background:#2A1912;color:#ECE8DD}
+body.theme-nuit .ps-st span{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ps-st small{color:#93A69D}
+body.theme-nuit .ps-docs a{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ps-inv{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .pd-t small{color:#93A69D}
+body.theme-nuit .pd-st{color:#74DBA8}
+body.theme-nuit .pd-st b{color:#E3C48E}
+body.theme-nuit .npx-fork [aria-checked=true]{background:#11271C;color:#ECE8DD}
+body.theme-nuit .esq-card{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .esq-h span{color:#93A69D}
+body.theme-nuit .esq-plans figure{background:#101B16;color:#ECE8DD}
+body.theme-nuit .esq-plans figcaption{color:#74DBA8}
+body.theme-nuit .esq-card ul{color:#74DBA8}
+body.theme-nuit .esq-advice{background:#101B16;color:#ECE8DD}
+body.theme-nuit .esq-warn{background:#251F14;color:#F3A188}

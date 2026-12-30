@@ -280,3 +280,30 @@ p{margin:0 0 14px;max-width:60ch}
   .w2::after{display:none}
   .w2-tx{position:relative;padding:22px 22px 26px}
 }
+
+/* ===== Espace pro ===== */
+.logo-pro{font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 7px;border-radius:999px;background:#E5CFA2;color:#06140E;margin-left:6px;vertical-align:3px}
+.nav-pro{color:#E5CFA2!important;font-weight:700}
+.pro-band{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:22px;padding:20px 24px;border-radius:22px;background:#0B2118;color:#fff;text-decoration:none}
+.pro-band b{font-size:18px}
+.pro-band span{flex:1;min-width:240px;opacity:.8}
+.pro-band em{font-style:normal;color:#E5CFA2;font-weight:700}
+.pro-hero{position:relative;min-height:78vh;display:flex;align-items:flex-end;color:#fff;overflow:hidden;isolation:isolate;background:var(--night,#06140F);padding:120px 0 64px}
+.pro-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.pro-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,20,15,.35),rgba(6,20,15,.92))}
+.pro-hero h1{font-size:clamp(32px,5.4vw,60px);line-height:1.04;letter-spacing:-.03em;max-width:880px;margin:10px 0 14px}
+.pro-hero .lead{max-width:680px;opacity:.88}
+.pro-kinds,.pro-why{padding:72px 0}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
+.pk{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:22px;background:#fff;color:#121A16;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.05),0 18px 40px -28px rgba(0,0,0,.35)}
+.pk b{font-size:19px}
+.pk span{color:#59625D;line-height:1.45;flex:1}
+.pk em{font-style:normal;font-weight:700;color:#1E5A3F}
+.pk-wide{margin-top:14px;background:#0B2118;color:#fff}
+.pk-wide span{color:rgba(255,255,255,.78)}
+.pk-wide em{color:#E5CFA2}
+.pw-steps{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;counter-reset:pw}
+.pw-steps li{counter-increment:pw;padding:22px;border-radius:22px;background:#F3EFE6;display:flex;flex-direction:column;gap:6px}
+.pw-steps li::before{content:counter(pw);width:34px;height:34px;border-radius:50%;background:#1E5A3F;color:#fff;display:grid;place-items:center;font-weight:800}
+.pw-steps b{font-size:17px}
+.pw-steps span{color:#59625D;line-height:1.45}

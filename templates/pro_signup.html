@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Faites-vous connaître · Espace pro Fondarox") }}{% endblock %}
+{% block bodyclass %}auth-page{% endblock %}
+{% block content %}
+{% include "_auth_side.html" %}
+<div class="auth-main">
+<a class="backlink" href="{{ url_for('pro_page') }}">← {{ _("Espace pro") }}</a>
+<h1>{{ _("Faites-vous connaître") }}</h1>
+<p class="muted">{{ _("Votre profil est publié dans l'annuaire après vérification de vos pièces par l'équipe Fondarox (sous 48 h).") }}</p>
+{% set want = f.get('kind') or request.args.get('type', '') %}
+<form method="post" enctype="multipart/form-data" class="card stack ps-form">{{ csrf() }}
+<fieldset class="ps-f"><legend>{{ _("Vous êtes") }}</legend><div class="ps-kinds">{% for k, v in KINDS.items() %}<label><input type="radio" name="kind" value="{{ k }}" required{% if want == k %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
+<fieldset class="ps-f ps-trades"><legend>{{ _("Vos métiers (artisans)") }}</legend><div class="pe-tiles">{% for k, v in TRADES.items() %}<label><input type="checkbox" name="trades" value="{{ k }}"{% if f.getlist is defined and k in f.getlist('trades') %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
+<div class="grid2">
+<label>{{ _("Nom ou raison sociale") }}<input name="name" required maxlength="120" value="{{ f.get('name', '') }}" autocomplete="name"></label>
+<label>{{ _("Entreprise (facultatif)") }}<input name="company" maxlength="120" value="{{ f.get('company', '') }}"></label>
+<label>{{ _("E-mail") }}<input name="email" type="email" required autocomplete="email" value="{{ f.get('email', '') }}"></label>
+<label>{{ _("Téléphone") }}<input name="phone" required inputmode="tel" autocomplete="tel" value="{{ f.get('phone', '') }}"></label>
+<label>{{ _("Zones où vous travaillez") }}<input name="zones" required maxlength="200" placeholder="{{ _("Ex. Bingerville, Cocody, Grand-Bassam") }}" value="{{ f.get('zones', '') }}"></label>
+<label>{{ _("Années d'expérience") }}<input name="years" inputmode="numeric" maxlength="2" value="{{ f.get('years', '') }}"></label>
+<label>{{ _("RCCM ou numéro d'entreprise (facultatif)") }}<input name="rccm" maxlength="60" value="{{ f.get('rccm', '') }}"></label>
+<label>{{ _("Mot de passe") }}<input name="password" type="password" required autocomplete="new-password" minlength="10"></label>
+</div>
+<label>{{ _("Présentez votre travail") }}<textarea name="about" rows="3" maxlength="800" placeholder="{{ _("Ce que vous faites le mieux, vos chantiers récents, vos garanties") }}">{{ f.get('about', '') }}</textarea></label>
+<fieldset class="ps-f"><legend>{{ _("Pièces justificatives (obligatoire)") }}</legend>
+<label>{{ _("Type de pièce") }}<select name="doc_kind">{% for k, v in DOC_KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>{{ _("Fichiers (photo ou PDF)") }}<input type="file" name="docs" accept="image/*,.pdf" multiple required></label>
+<small class="muted">{{ _("Vos pièces ne sont vues que par l'équipe Fondarox, jamais par les propriétaires.") }}</small></fieldset>
+<label>{{ _("Photos de vos réalisations (facultatif, jusqu'à 8)") }}<input type="file" name="works" accept="image/*" multiple></label>
+<label class="check"><input type="checkbox" name="terms" value="1" required> {{ _("J'accepte les conditions d'utilisation et la politique de confidentialité.") }}</label>
+<button class="btn" type="submit">{{ _("Envoyer mon profil") }}</button>
+</form>
+<p class="muted">{{ _("Vous faites construire ?") }} <a href="{{ url_for('register', role='proprio') }}">{{ _("Créer un compte particulier") }}</a></p>
+</div>
+{% endblock %}

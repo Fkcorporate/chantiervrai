@@ -28,6 +28,7 @@
       <a href="#demain">{{ _("Aujourd'hui / Demain") }}</a>
       <a href="#pour-qui">{{ _("Pour qui") }}</a>
       <a href="{{ url_for('academy') }}">{{ _("Académie du BTP") }}</a>
+      <a href="{{ url_for('pro_page') }}" class="nav-pro">{{ _("Espace pro") }}</a>
       {% for code, name in LANGS.items() %}{% if code != lang %}<a href="?lang={{ code }}" hreflang="{{ code }}" lang="{{ code }}">{{ name }}</a>{% endif %}{% endfor %}
     </nav>
     <div class="acts">
@@ -163,21 +164,22 @@
 <section class="who2" id="pour-qui" aria-labelledby="w2-h">
   <div class="in">
     <p class="eyebrow">{{ _("Pour qui") }}</p>
-    <h2 id="w2-h">{{ _("Pour une maison comme pour une route") }}</h2>
+    <h2 id="w2-h">{{ _("Pour celles et ceux qui font construire loin de chez eux") }}</h2>
     <div class="w2-grid">
-      <a class="w2" href="{{ url_for('register') }}">
+      <a class="w2" href="{{ url_for('register', role='proprio') }}">
         <img src="{{ url_for('static', filename='produit/villa-soir.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
         <span class="w2-tx"><small>{{ _("Particuliers de la diaspora") }}</small><b>{{ _("Vous faites construire votre maison") }}</b>
         <span>{{ _("Depuis Paris, Londres ou Montréal : photos vérifiées, argent versé étape par étape, inspecteur sur place si besoin.") }}</span>
         <em>{{ _("Créer mon compte") }} →</em></span>
       </a>
-      <a class="w2" href="{% if contact %}mailto:{{ contact }}?subject={{ _("Démonstration Fondarox")|urlencode }}{% else %}{{ url_for('register') }}{% endif %}">
-        <img src="{{ url_for('static', filename='produit/route.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
-        <span class="w2-tx"><small>{{ _("Maîtres d'ouvrage") }}</small><b>{{ _("Vous pilotez des travaux publics") }}</b>
-        <span>{{ _("Routes, écoles, programmes d'entretien : avancement au point kilométrique, couches en 3D, décomptes et contrôle.") }}</span>
-        <em>{{ _("Demander une démonstration") }} →</em></span>
+      <a class="w2" href="{{ url_for('register', role='proprio') }}">
+        <img src="{{ url_for('static', filename='produit/photo-dalle.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
+        <span class="w2-tx"><small>{{ _("Avec ou sans plan") }}</small><b>{{ _("Vous partez d'un terrain") }}</b>
+        <span>{{ _("Déposez les plans de votre architecte, ou décrivez votre projet : Fondarox vous propose des esquisses en 3D, les étapes et le budget.") }}</span>
+        <em>{{ _("Commencer mon projet") }} →</em></span>
       </a>
     </div>
+    <a class="pro-band" href="{{ url_for('pro_page') }}"><b>{{ _("Vous êtes un professionnel du bâtiment ?") }}</b><span>{{ _("Chefs de chantier, artisans, architectes, fournisseurs, maîtres d'ouvrage publics : votre espace est ici.") }}</span><em>{{ _("Espace pro") }} →</em></a>
   </div>
 </section>
 

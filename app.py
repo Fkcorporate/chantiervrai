@@ -143,7 +143,7 @@ INSP_STATUS = {"demandee": "Demandée", "acceptee": "Acceptée", "refusee": "Ref
 VERDICTS = {"conforme": "Conforme", "reserves": "Conforme avec réserves", "non_conforme": "Non conforme"}
 # Textes du script de capture (static/chef.js), traduits et transmis a la page
 JS_STRINGS = [
-    "Même prise, la dernière fois", "Touchez pour arrêter", "Glissez une demande : à droite pour accepter, à gauche pour refuser", "Sur la parcelle", "Même endroit que la dernière fois", "Téléphone droit", "Photo prise automatiquement", "vers le nord", "vers le nord-est", "vers l'est", "vers le sud-est", "vers le sud", "vers le sud-ouest", "vers l'ouest", "vers le nord-ouest", "Vous êtes au bon endroit", "Tournez-vous %(d)s, comme la dernière fois", "Avancez de %(n)s m %(d)s", "pour reprendre le même angle que la dernière fois", "Le cercle vert : là où la photo a été prise la dernière fois", "Prochaine photo", "GPS imprécis (%(a)s m) : attendez à découvert", "Hors de la parcelle · GPS précis à %(a)s m", "Sur la parcelle · GPS précis à %(a)s m", "Sans réseau : version gardée sur le téléphone", "Repère",
+    "Même prise, la dernière fois", "Touchez pour arrêter", "Glissez une demande : à droite pour accepter, à gauche pour refuser", "Carte indisponible sans connexion. Le reste de la page fonctionne.", "Contestée par le propriétaire", "Contester cette photo", "Sur la parcelle", "Même endroit que la dernière fois", "Téléphone droit", "Photo prise automatiquement", "vers le nord", "vers le nord-est", "vers l'est", "vers le sud-est", "vers le sud", "vers le sud-ouest", "vers l'ouest", "vers le nord-ouest", "Vous êtes au bon endroit", "Tournez-vous %(d)s, comme la dernière fois", "Avancez de %(n)s m %(d)s", "pour reprendre le même angle que la dernière fois", "Le cercle vert : là où la photo a été prise la dernière fois", "Prochaine photo", "GPS imprécis (%(a)s m) : attendez à découvert", "Hors de la parcelle · GPS précis à %(a)s m", "Sur la parcelle · GPS précis à %(a)s m", "Sans réseau : version gardée sur le téléphone", "Repère",
     "Choisir un fichier", "Choisir des fichiers", "Aucun fichier choisi", "%(n)s fichiers choisis", "Changer",
     "Afficher le mot de passe", "Masquer le mot de passe",
     "Hors ligne : vos photos prises dans l'application sont gardées et partiront au retour du réseau.",
@@ -1886,7 +1886,7 @@ def inject_globals():
             "escrow_on": escrow_enabled(), "PAY_MODES": tr(PAY_MODES), "advanced": g.get("advanced", True),
             "sub_banner": sub_banner(me), "SIG_STATUS": tr(SIG_STATUS), "DSTAGES": tr(DISPUTE_STAGES),
             "AUTO_VALIDATE_DAYS": auto_validate_days(), "auto_validate_on": auto_validate_on(),
-            "is_critical": is_critical, "NAV": app_nav(me) if me else None, "ago": ago, "compact": compact,
+            "is_critical": is_critical, "NAV": app_nav(me) if me else None, "ago": ago, "compact": compact, "now_iso": now_iso,
             "THEME": request.cookies.get("cv_theme") if request.cookies.get("cv_theme") in ("ivoire", "blanc", "nuit") else "ivoire",
             "quick_actions": quick_actions}
 
@@ -2924,6 +2924,8 @@ def notifications():
 
     def cat(n):
         link = n["link"] or ""
+        if link.startswith(("/compte", "/abonnement", "/offres")):
+            return "compte"                      # abonnement, factures de Fondarox : pas une nouvelle du chantier
         for key, parts in (("argent", ("/achats", "/paiements", "/factures", "decompte", "financ", "/avenants")), ("drone", ("/drone", "missions-drone")),
                            ("terrain", ("/terrains", "/foncier")), ("journal", ("/journal",)), ("decision", ("/etapes/",))):
             if any(x in link for x in parts):
@@ -3261,6 +3263,23 @@ def home():
             deciders.add(p["id"])
         if user["role"] == "proprio":
             trusts[p["id"]] = project_trust(p, s, pred, db)
+    if user["role"] == "chef" and len(cards) > 1:
+        # Le chef voit d'abord le chantier où il doit agir : étape à photographier, puis là où il travaille ces jours-ci
+        def _urgency(c):
+            p_, s_ = c[0], c[1]
+            cur = next((x for x in s_["steps"] if x["status"] == "en_cours"), None)
+            shc = SHOTS.shots_for(cur) if cur is not None else None
+            todo = bool(cur) and (not shc or shc["done"] < shc["n"])
+            last = db.execute("SELECT MAX(at) FROM (SELECT MAX(created_at) AS at FROM proofs WHERE project_id = ? AND user_id = ? "
+                              "UNION ALL SELECT MAX(day) FROM site_journal WHERE project_id = ? UNION ALL "
+                              "SELECT MAX(created_at) FROM project_messages WHERE project_id = ? AND user_id = ?)",
+                              (p_["id"], user["id"], p_["id"], p_["id"], user["id"])).fetchone()[0] or ""
+            try:
+                recent = -date.fromisoformat(last[:10]).toordinal()
+            except ValueError:
+                recent = 0
+            return (0 if todo else 1 if cur else 2, recent)
+        cards.sort(key=_urgency)
     inspections = []
     if user["role"] == "inspecteur":
         inspections = db.execute(
@@ -8692,9 +8711,18 @@ def contractor(uid):
         db.commit()
         flash(_("Invitation envoyée avec le code du chantier."), "ok")
         return redirect(url_for("contractor", uid=uid))
-    reviews = db.execute("SELECT r.*, a.name AS author, p.name AS project_name FROM contractor_reviews r JOIN users a ON "
-                         "a.id = r.author_id JOIN projects p ON p.id = r.project_id WHERE r.contractor_id = ? ORDER BY r.id DESC",
-                         (uid,)).fetchall()
+    mine_ids = {x["id"] for x in user_projects(me)}
+    reviews = []
+    for r in db.execute("SELECT r.*, a.name AS author, p.name AS project_name, p.commune AS project_commune FROM contractor_reviews r "
+                        "JOIN users a ON a.id = r.author_id JOIN projects p ON p.id = r.project_id WHERE r.contractor_id = ? ORDER BY r.id DESC",
+                        (uid,)).fetchall():
+        r = dict(r)
+        # Un avis public ne dit ni le nom du chantier ni le nom complet de son auteur, sauf à qui est déjà sur ce chantier
+        if not (me["is_admin"] or r["project_id"] in mine_ids):
+            parts = (r["author"] or "").split()
+            r["author"] = (parts[0] + (" " + parts[-1][:1] + "." if len(parts) > 1 else "")) if parts else _("Un propriétaire")
+            r["project_name"] = _("Chantier à %(c)s", c=r["project_commune"]) if r["project_commune"] else _("Un chantier")
+        reviews.append(r)
     return render_template("contractor.html", u=u, rec=contractor_record(db, uid), reviews=reviews, mine=mine,
                            listed=bool(u["verified"] and u["verify_requested"]))
 
@@ -11586,7 +11614,18 @@ def stock_summary(db, project_id):
         if r["planned"] and r["used"] > r["planned"] * MAT.OVER_QTY:
             r["flags"].append(_("Consommation au-dessus du prévu (%(pct)s %%)", pct=round(r["used"] * 100 / r["planned"])))
         if r["min"] is not None and r["available"] <= r["min"] and (r["delivered"] or r["used"]):
-            r["flags"].append(_("Rupture de stock") if r["available"] <= 0 else _("Stock bas : à recommander"))
+            if r["available"] <= 0:
+                r["flags"].append(_("Rupture de stock"))
+            else:
+                # Combien de jours tient le stock, au rythme des 14 derniers jours
+                since = (datetime.now(timezone.utc) - timedelta(days=14)).isoformat()
+                used14 = db.execute("SELECT COALESCE(SUM(qty), 0) FROM stock_moves WHERE project_id = ? AND material = ? AND kind = 'sortie' "
+                                    "AND created_at >= ?", (project_id, r["material"], since)).fetchone()[0] or 0
+                per_day = used14 / 14
+                days = int(r["available"] / per_day) if per_day > 0 else None
+                left = f"{fmt_qty(r['available'])} {unit_plural(u, r['available'])}"
+                r["flags"].append(_("stock bas (%(q)s, environ %(d)s jour(s)), à recommander", q=left, d=days) if days is not None
+                                  else _("stock bas (%(q)s), à recommander", q=left))
         for f in r["flags"]:
             alerts.append(f"{_(r['material'])} : {f}")
     table = sorted(rows.values(), key=lambda r: r["material"])
@@ -13344,6 +13383,8 @@ def demo_cli(force):
         SHOTS.demo(db)
         IMAGEP.demo(db, ago)         # image du projet de la villa, avancement lu sur sa dernière photo
         PARCOURS.demo(db)            # photos de la villa placées autour de la maison, avec leur direction
+        PRISE.demo(db)               # fiche de prise en charge : remplie sur la villa, attendue sur le groupe scolaire
+        ESPACE_PRO.demo(db, ago)     # artisans vérifiés dans l'annuaire, un architecte en attente de vérification
         db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
         db.close()
@@ -13380,12 +13421,49 @@ def daily_tasks():
         out.append(f"Litiges : {disputes_daily(db)}")
         out.append(f"Financement : {finance_daily(db)} alerte(s).")
         out.append(f"Drone et caméras : {aerial_daily(db)}")
+        out.append(f"{photo_nudges(db)} relance(s) photo au chef (rien depuis {PHOTO_NUDGE_DAYS} jours).")
         set_setting(db, "ops_daily_last", now_iso())
         db.commit()
     finally:
         db.close()
     out += backup_and_copy()
     return out
+
+
+PHOTO_NUDGE_DAYS = 3
+
+
+def photo_nudges(db):
+    """Le chef est relancé quand un chantier en cours n'a reçu aucune photo vérifiée depuis 3 jours : le propriétaire,
+    souvent loin, ne voit plus rien avancer. Une relance au plus tous les 3 jours par chantier."""
+    n = 0
+    now = datetime.now(timezone.utc)
+    for p in db.execute("SELECT p.* FROM projects p WHERE p.chef_id IS NOT NULL AND EXISTS "
+                        "(SELECT 1 FROM steps s WHERE s.project_id = p.id AND s.status = 'en_cours')").fetchall():
+        last = db.execute("SELECT MAX(created_at) FROM proofs WHERE project_id = ? AND ok = 1", (p["id"],)).fetchone()[0]
+        try:
+            t = datetime.fromisoformat(last) if last else None
+        except ValueError:
+            t = None
+        if t is not None and t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        if t is not None and (now - t).days < PHOTO_NUDGE_DAYS:
+            continue
+        key = f"nudge_photo_{p['id']}"
+        prev = get_setting(key, None, db)
+        if prev:
+            try:
+                if (now - datetime.fromisoformat(prev)).days < PHOTO_NUDGE_DAYS:
+                    continue
+            except ValueError:
+                pass
+        days = (now - t).days if t else None
+        notify(p["id"], [p["chef_id"]], L("Aucune photo depuis %(n)s jours", n=days) if days else L("Aucune photo du chantier"),
+               L("Le propriétaire de « %(p)s » ne voit plus le chantier avancer. Envoyez une photo de l'étape en cours aujourd'hui.",
+                 p=p["name"]), f"/chantiers/{p['id']}", important=True, db=db)
+        set_setting(db, key, now.isoformat())
+        n += 1
+    return n
 
 
 def retry_tasks():
@@ -14362,6 +14440,14 @@ import recits as RECITS  # noqa: E402
 RECITS.init(sys.modules[__name__])
 import vivant as VIVANT  # noqa: E402
 VIVANT.init(sys.modules[__name__])
+import prise_en_charge as PRISE  # noqa: E402
+PRISE.init(sys.modules[__name__])
+import contestation as CONTEST  # noqa: E402
+CONTEST.init(sys.modules[__name__])
+import espace_pro as ESPACE_PRO  # noqa: E402
+ESPACE_PRO.init(sys.modules[__name__])
+import esquisse as ESQUISSE  # noqa: E402
+ESQUISSE.init(sys.modules[__name__])
 
 init_db()
 

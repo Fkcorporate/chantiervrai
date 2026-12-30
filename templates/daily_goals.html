@@ -29,6 +29,9 @@
 <div><b>{{ gl.label }}{% if gl.qty %} <small class="muted">· {{ fmt_qty(gl.qty) }} {{ gl.unit or '' }}{% if gl.done_qty is not none and gl.result != 'fait' %} ({{ _("fait : %(q)s", q=fmt_qty(gl.done_qty)) }}){% endif %}</small>{% endif %}</b>
 <small class="muted">{% if gl.step_id and names.get(gl.step_id) %}{{ names[gl.step_id] }}{% if gl.substep_id and subnames.get(gl.substep_id) %} › {{ subnames[gl.substep_id] }}{% endif %}{% endif %}{% if gl.reason %} · {{ gl.reason }}{% endif %}</small></div>
 {% if gl.proof_id %}<a class="og-ph" href="{{ url_for('proof_thumb', proof_id=gl.proof_id) }}" target="_blank" style="background-image:url('{{ url_for('proof_thumb', proof_id=gl.proof_id) }}')" aria-label="{{ _('Photo') }}"></a>{% endif %}
+{% set cs_ = contest_state(gl.closed_at, gl.contested_at) %}
+<div class="og-cst">{% if cs_ == 'contestee' %}<span class="og-tag bad">{{ _("Contesté") }} : {{ gl.contest_reason }}</span>{% elif cs_ == 'acceptee' %}<span class="og-tag">{{ _("Accepté automatiquement") }}</span>
+{% elif g.project_role == 'owner' %}<form method="post" action="{{ url_for('contest_goal', project_id=p.id, goal_id=gl.id) }}" class="og-ct">{{ csrf() }}<input name="reason" required maxlength="300" placeholder="{{ _("Ce qui ne va pas") }}" aria-label="{{ _("Motif") }}"><button class="btn ghost small" type="submit">{{ _("Contester") }}</button></form>{% endif %}</div>
 </li>{% endfor %}</ul>
 </section>
 {% else %}
@@ -45,7 +48,7 @@
 {% if can_plan and day >= today - timedelta(days=1) %}
 <form method="post" class="pg-form og-add">{{ csrf() }}<input type="hidden" name="jour" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="add">
 <label class="w4">{{ _("Objectif") }}<input name="label" required maxlength="200" placeholder="{{ _('Ex. Monter les agglos de la chambre 3') }}"></label>
-<label class="w2">{{ _("Quantité (facultatif)") }}<span class="og-q"><input name="qty" inputmode="decimal" placeholder="30"><input name="unit" maxlength="12" placeholder="m²" list="og-units"></span></label>
+<label class="w2">{{ _("Quantité (facultatif)") }}<span class="og-q"><input name="qty" inputmode="decimal" placeholder="30"><input name="unit" maxlength="12" placeholder="m²" list="og-units" aria-label="{{ _("Unité") }}"></span></label>
 <label class="w4">{{ _("Étape ou sous-étape") }}<select name="step_id"><option value="">–</option>{% for st in steps %}{% if st.status not in ('versement', 'paye') %}<option value="{{ st.id }}"{% if st.id == def_step and not def_sub %} selected{% endif %}>{{ st.name }}</option>{% for s in subs.get(st.id, []) %}<option value="{{ st.id }}:{{ s.id }}"{% if s.id == def_sub %} selected{% endif %}>&nbsp;&nbsp;↳ {{ s.name }}{% if s.unit and s.qty_planned %} ({{ fmt_qty(s.qty_done) }}/{{ fmt_qty(s.qty_planned) }} {{ s.unit }}){% endif %}</option>{% endfor %}{% endif %}{% endfor %}</select></label>
 <button class="btn" type="submit">{{ _("Ajouter") }}</button>
 <datalist id="og-units">{% for u in ('m²', 'm³', 'ml', 'u', 'sacs', 'kg', 't') %}<option value="{{ u }}">{% endfor %}</datalist>
@@ -63,6 +66,7 @@
 <div class="og-more">
 <label class="og-pct">{{ _("Fait à (%)") }}<input name="p{{ gl.id }}" type="number" min="1" max="99" inputmode="numeric" placeholder="50"></label>
 <label class="og-why">{{ _("Pourquoi pas fini") }}<input name="w{{ gl.id }}" maxlength="300" placeholder="{{ _('Pluie, matériaux pas livrés, ouvriers absents…') }}"></label>
+{% if needs_photo(gl.label) %}<span class="og-need">{{ _("Photo du jour obligatoire si c'est fait ou fait en partie") }}{% if not proofs %} · <a href="{{ url_for('project', project_id=p.id) }}#shots">{{ _("Prendre la photo") }}</a>{% endif %}</span>{% endif %}
 {% if proofs %}<label class="og-photo">{{ _("Photo du jour") }}<select name="ph{{ gl.id }}"><option value="">–</option>{% for pr in proofs %}<option value="{{ pr.id }}">{{ pr.created_at[11:16] }}{% if pr.note %} · {{ pr.note[:40] }}{% endif %}</option>{% endfor %}</select></label>{% endif %}
 </div>
 </fieldset>

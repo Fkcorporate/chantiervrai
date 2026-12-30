@@ -14,7 +14,7 @@
 <li data-go="4"><i>4</i><span>{{ _("Les règles") }}</span></li>
 </ol>
 
-<form method="post" id="np" novalidate>
+<form method="post" id="np" novalidate enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <input type="hidden" name="plot_id" id="plot_id" value="">
 <input type="hidden" name="parcel" id="parcel" value="">
@@ -99,6 +99,35 @@
 <label>{{ _("Largeur de chaussée (m, facultatif)") }}<input name="x_road_width" inputmode="decimal" placeholder="7"></label>
 </div>
 <span class="muted small">{{ _("Le plan proposé suit les couches de la chaussée. Après la création, dessinez l'axe sur la carte : l'avancement se suit au PK, tronçon par tronçon.") }}</span>
+</div>
+</div>
+
+<div class="card npx-fork" id="npx-fork">
+<span class="npx-lab" id="lab-fork">{{ _("Avez-vous déjà un plan ?") }}</span>
+<div class="npx-tiles" role="radiogroup" aria-labelledby="lab-fork">
+<button type="button" role="radio" data-fork="plan" aria-checked="false"><span class="npx-ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 10h7M11 4v16M15 14h5"/></svg></span><b>{{ _("J'ai un plan") }}</b><small>{{ _("Plans de l'architecte, permis") }}</small></button>
+<button type="button" role="radio" data-fork="sans" aria-checked="false"><span class="npx-ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 7v11H3V10z"/><path d="M9 21v-6h6v6"/></svg></span><b>{{ _("Je n'ai pas de plan") }}</b><small>{{ _("Fondarox me propose des esquisses") }}</small></button>
+</div>
+<div class="npx-fork-p" data-panel="plan" hidden>
+<label class="npx-docs">{{ _("Déposez tous les documents de l'architecte") }}<input type="file" name="plan_docs" multiple accept="application/pdf,image/*,.dwg,.ifc,.zip"><small class="muted">{{ _("PDF, images, DWG, IFC ou ZIP. Ils sont rangés dans le dossier du chantier ; lisez ci-dessous le plan principal pour que la 3D lui ressemble.") }}</small></label>
+</div>
+<div class="npx-fork-p esq" data-panel="sans" hidden>
+<p class="muted">{{ _("Dites ce que vous voulez : Fondarox propose trois esquisses avec le plan de chaque niveau, la 3D, les fondations conseillées pour votre sol et le coût indicatif.") }}</p>
+<div class="grid3">
+<label>{{ _("Chambres") }}<input name="esq_beds" type="number" min="1" max="10" value="3" inputmode="numeric"></label>
+<label>{{ _("Salles d'eau") }}<input name="esq_baths" type="number" min="1" max="8" value="2" inputmode="numeric"></label>
+<label>{{ _("Surface du terrain (m²)") }}<input name="esq_land" inputmode="decimal" placeholder="500"></label>
+</div>
+<div class="grid2">
+<label>{{ _("Côté de la rue") }}<select name="esq_street">{% for k, v in ESQ_SIDES.items() %}<option value="{{ k }}"{% if k == 'S' %} selected{% endif %}>{{ _(v)|capitalize }}</option>{% endfor %}</select></label>
+<label>{{ _("Nature du sol") }}<select name="esq_soil">{% for k, v in ESQ_SOILS.items() %}<option value="{{ k }}"{% if k == 'inconnu' %} selected{% endif %}>{{ _(v) }}</option>{% endfor %}</select></label>
+</div>
+<div class="np-opts npx-chips">{% for k, v in (('esq_garage', _("Garage")), ('esq_terrace', _("Terrasse couverte")), ('esq_open', _("Cuisine ouverte")), ('esq_office', _("Bureau"))) %}<label class="npx-chip"><input type="checkbox" name="{{ k }}" value="1"><span>{{ v }}</span></label>{% endfor %}</div>
+<button type="button" class="btn" id="esq-go">{{ _("Proposer 3 esquisses") }}</button>
+<p class="npx-read-st" id="esq-st" role="status" aria-live="polite" hidden></p>
+<div class="esq-list" id="esq-list"></div>
+<div class="esq-advice" id="esq-adv" hidden></div>
+<input type="hidden" name="esq_choice" id="esq_choice">
 </div>
 </div>
 
@@ -257,6 +286,8 @@
 <script>
 (function () {
   var T = {{ {
+    'esq_wait': _("Esquisses en préparation…"), 'esq_cost': _("Coût indicatif"), 'esq_pick': _("Choisir cette esquisse"),
+    'esq_orient': _("Orientation conseillée"), 'esq_soil': _("Votre sol"),
     'rd_wait': _("Lecture en cours, une vingtaine de secondes…"), 'rd_plan': _("Lu sur votre plan"), 'rd_photo': _("Lu sur votre photo"),
     'rd_check': _("Vérifiez les valeurs dans « Préciser mon projet » : vous pouvez tout corriger."), 'rd_err': _("La lecture n'a pas marché. Vous pouvez saisir les cotes à la main."),
     'rd_rooms': _("%(n)s pièce(s)", n="__N__"), 'rd_colors': _("couleurs reprises"),
@@ -682,6 +713,57 @@
     }).catch(function (e) { rdSt.className = 'npx-read-st bad'; rdSt.textContent = (e && e.message) || T.rd_err; });
     inp.value = '';
   }); });
+
+  /* --- J'ai un plan / Je n'ai pas de plan --- */
+  (function () { var fork = document.getElementById('npx-fork');
+  if (fork) {
+    var rdBox = document.getElementById('npx-read');
+    fork.querySelectorAll('[data-fork]').forEach(function (b) { b.addEventListener('click', function () {
+      fork.querySelectorAll('[data-fork]').forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+      fork.querySelectorAll('[data-panel]').forEach(function (pn) { pn.hidden = pn.dataset.panel !== b.dataset.fork; });
+      if (rdBox) rdBox.classList.toggle('npx-dim', b.dataset.fork === 'sans');
+    }); });
+    var go = document.getElementById('esq-go'), list = document.getElementById('esq-list'), adv = document.getElementById('esq-adv'), est = document.getElementById('esq-st');
+    var LAST = null;
+    var esqMoney = function (v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); };
+    go.addEventListener('click', function () {
+      var fd = new FormData(form); est.hidden = false; est.className = 'npx-read-st'; est.textContent = T.esq_wait || '…';
+      fetch('{{ url_for("esquisses_api") }}', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) throw new Error(j.error || 'Erreur');
+        LAST = j; est.hidden = true;
+        list.innerHTML = j.variants.map(function (v, i) {
+          return '<article class="esq-card" data-i="' + i + '"><div class="esq-h"><b>' + escapeHtml(v.title) + '</b><span>' + escapeHtml(v.w + ' × ' + v.d + ' m · ' + (v.levels > 1 ? 'R+' + (v.levels - 1) : 'R+0') + ' · ' + v.habitable + ' m²') + '</span></div>' +
+            '<div class="esq-plans">' + v.floors.map(function (f) { return '<figure><figcaption>' + escapeHtml(f.name) + '</figcaption>' + f.svg + '</figure>'; }).join('') + '</div>' +
+            '<ul>' + v.notes.map(function (n) { return '<li>' + escapeHtml(n) + '</li>'; }).join('') + '</ul>' +
+            '<p class="esq-cost">' + escapeHtml((T.esq_cost || 'Coût indicatif') + ' : ' + esqMoney(v.cost) + ' FCFA') + '</p>' +
+            '<button type="button" class="btn esq-pick" data-i="' + i + '">' + escapeHtml(T.esq_pick || 'Choisir cette esquisse') + '</button></article>';
+        }).join('');
+        adv.hidden = false;
+        adv.innerHTML = '<b>' + escapeHtml(T.esq_orient || 'Orientation') + '</b><ul>' + j.orient.map(function (n) { return '<li>' + escapeHtml(n) + '</li>'; }).join('') + '</ul>' +
+          '<b>' + escapeHtml((T.esq_soil || 'Sol') + ' : ' + j.soil.label) + '</b><p>' + escapeHtml(j.soil.why) + '</p><p class="muted">' + escapeHtml(j.setback) + '</p>' +
+          '<p class="esq-warn">' + escapeHtml(j.warning) + '</p>';
+        list.querySelectorAll('.esq-pick').forEach(function (b) { b.addEventListener('click', function () { esqPick(+b.dataset.i); }); });
+      }).catch(function (e) { est.className = 'npx-read-st bad'; est.textContent = (e && e.message) || 'Erreur'; });
+    });
+    var esqPick = function (i) {
+      var v = LAST.variants[i];
+      list.querySelectorAll('.esq-card').forEach(function (c) { c.classList.toggle('on', +c.dataset.i === i); });
+      setVal('#levels', Math.max(0, Math.min(v.levels - 1, 5)));
+      var seg = form.querySelector('.npx-seg[data-for=levels] [data-v="' + (v.levels - 1) + '"]'); if (seg) seg.click();
+      setVal('#x_shape', v.shape); var sb = form.querySelector('.np-shape [data-v="' + v.shape + '"]'); if (sb) sb.click();
+      setVal('[name=dim_w]', v.w); setVal('[name=dim_d]', v.d);
+      setVal('[name=x_rooms]', v.beds + 1); setVal('[name=x_baths]', v.baths);
+      var land = form.querySelector('[name=esq_land]'); if (land && land.value) setVal('[name=x_land]', land.value);
+      var sf = form.querySelector('[name=surface_floor]'); if (sf) { sf.value = Math.round(v.habitable); sf.dispatchEvent(new Event('input')); }
+      document.getElementById('x_plan_rooms').value = JSON.stringify(v.floors.map(function (f) { return f.rooms; }));
+      document.getElementById('x_src').value = 'esquisse';
+      var fo = form.querySelector('[name=x_foundation]'); if (fo && LAST.soil.foundation) setVal('[name=x_foundation]', LAST.soil.foundation);
+      if (LAST.soil.study) setVal('[name=x_soil]', 'a_faire');
+      document.getElementById('esq_choice').value = JSON.stringify({ variant: v, orient: LAST.orient, soil: LAST.soil, setback: LAST.setback, warning: LAST.warning });
+      esqUpdate();
+      var e3s = document.getElementById('npx-3d'); if (e3s) e3s.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  } })();
   /* --- Esquisse 3D : suit le type, les niveaux, la surface, la toiture et les options --- */
   var e3 = document.getElementById('npx-3d');
   function esqModel() {

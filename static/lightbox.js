@@ -6,6 +6,7 @@
   try { var t = document.getElementById('lb-t'); if (t) { var o = JSON.parse(t.textContent); for (var k in o) T[k] = o[k]; } } catch (e) {}
   var box, img, ghost, cap, meta, count, cmpBtn, range, list = [], idx = 0, cmpOn = false, trustEl, strip, valBtn, chipL, chipR;
   function fmt(s, o) { return String(s || '').replace(/%\((\w+)\)s/g, function (_, k) { return o[k] != null ? o[k] : ''; }); }
+  function L(k) { return (window.CV_T && CV_T[k]) || k; }
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
   function trustOf(a) { try { return JSON.parse(a.dataset.trust || '{}'); } catch (e) { return {}; } }
   function miniMap(m) {
@@ -91,7 +92,9 @@
       if (tr.map) tr.map.bad = tr.ok === false;
       trustEl.innerHTML = (tr.map ? miniMap(tr.map) : '') + '<ul>' + li.map(function (x) {
         return '<li class="' + (x[0] ? 'ok' : 'no') + '"><i aria-hidden="true">' + (x[0] ? '✓' : '!') + '</i>' + esc(x[1]) + '</li>'; }).join('') + '</ul>' +
-        (tr.ai ? '<p class="lb-ai"><span class="lb-ai-t"><b>' + esc(T.ai) + '</b> ' + esc(tr.ai) + '</span></p>' : '');
+        (tr.ai ? '<p class="lb-ai"><span class="lb-ai-t"><b>' + esc(T.ai) + '</b> ' + esc(tr.ai) + '</span></p>' : '') +
+        (tr.contested != null ? '<p class="lb-contested"><b>' + esc(L('Contestée par le propriétaire')) + '</b> ' + esc(tr.contested) + '</p>' : '') +
+        (tr.contest ? '<a class="lb-contest" href="' + esc(tr.contest) + '">' + esc(L('Contester cette photo')) + '</a>' : '');
       trustEl.hidden = false; trustEl.classList.toggle('nomap', !tr.map);
     } else trustEl.hidden = true;
     if (list.length > 1) {

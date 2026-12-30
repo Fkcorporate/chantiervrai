@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Esquisse du projet") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<div class="ag-hd"><span class="ag-k">{{ _("Esquisse retenue à la création") }}</span><h1>{{ v.title }}</h1></div>
+<p class="muted">{{ v.w }} × {{ v.d }} m · {{ 'R+' ~ (v.levels - 1) }} · {{ v.habitable }} m² {{ _("habitables") }} · {{ _("emprise") }} {{ v.emprise }} m² · {{ _("coût indicatif") }} {{ fcfa(v.cost) }} FCFA</p>
+<p class="esq-warn">{{ e.warning }}</p>
+<div class="esq-plans">{% for f in v.floors %}<figure><figcaption>{{ f.name }}</figcaption>{{ f.svg|safe }}</figure>{% endfor %}</div>
+<section class="card"><h2>{{ _("Les pièces") }}</h2>
+{% for f in v.floors %}<b>{{ f.name }}</b><ul class="esq-rooms">{% for r in f.rooms %}<li>{{ r.name }} <span class="muted">{{ r.area }} m²</span></li>{% endfor %}</ul>{% endfor %}</section>
+<section class="card esq-advice"><b>{{ _("Orientation conseillée") }}</b><ul>{% for n in e.orient %}<li>{{ n }}</li>{% endfor %}</ul>
+<b>{{ _("Votre sol") }} : {{ e.soil.label }}</b><p>{{ e.soil.why }}</p><p class="muted">{{ e.setback }}</p></section>
+{% if role == 'owner' %}<a class="card pro-sel" href="{{ url_for('pro_directory', metier='architecte') }}"><span class="pd-av" aria-hidden="true">✓</span><span class="pd-t"><b>{{ _("Faire reprendre l'esquisse par un architecte vérifié") }}</b><small>{{ _("Il dessine les vrais plans, fait calculer la structure et dépose le permis de construire.") }}</small></span><em aria-hidden="true">→</em></a>{% endif %}
+{% endblock %}

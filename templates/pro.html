@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ _("Espace pro Fondarox : chefs de chantier, artisans, architectes, fournisseurs") }}</title>
+<meta name="description" content="{{ _("Suivi de chantier à distance pour la diaspora : photos vérifiées sur le terrain, argent versé étape par étape, inspecteurs indépendants.") }}">
+<meta property="og:title" content="Fondarox">
+<meta property="og:description" content="{{ _("Faites construire au pays. Payez seulement ce qui est bâti.") }}">
+<meta property="og:image" content="{{ url_for('static', filename='produit/villa-soir.jpg', _external=True) }}">
+<meta name="theme-color" content="#06140F">
+<link rel="manifest" href="{{ url_for('manifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<link rel="alternate" hreflang="fr" href="{{ url_for('product', lang='fr', _external=True) }}">
+<link rel="alternate" hreflang="en" href="{{ url_for('product', lang='en', _external=True) }}">
+<link rel="preload" href="{{ url_for('static', filename='fonts/InterDisplay-ExtraBold.woff') }}" as="font" type="font/woff" crossorigin>
+
+<link rel="stylesheet" href="{{ asset('produit.css') }}">
+</head>
+<body>
+<a class="skip" href="#contenu">{{ _("Aller au contenu") }}</a>
+<header class="bar" id="bar">
+  <div class="in">
+    <a class="logo" href="{{ url_for('product') }}"><span class="logo-m" aria-hidden="true"></span>Fondarox <small class="logo-pro">Pro</small></a>
+    <nav aria-label="{{ _("Menu principal") }}">
+      <a href="{{ url_for('product') }}">{{ _("Particuliers") }}</a>
+      <a href="#metiers">{{ _("Les métiers") }}</a>
+      <a href="#choisi">{{ _("Comment on vous choisit") }}</a>
+      {% for code, name in LANGS.items() %}{% if code != lang %}<a href="?lang={{ code }}" hreflang="{{ code }}" lang="{{ code }}">{{ name }}</a>{% endif %}{% endfor %}
+    </nav>
+    <div class="acts">
+      {% if me %}<a class="b b-line" href="{{ url_for('home') }}">{{ _("Mes chantiers") }}</a>
+      {% else %}<a class="b b-line b-hide-s" href="{{ url_for('login') }}">{{ _("Se connecter") }}</a>
+      <a class="b b-gold" href="{{ url_for('pro_signup') }}">{{ _("S'inscrire") }}</a>{% endif %}
+    </div>
+  </div>
+</header>
+
+<main id="contenu">
+<section class="pro-hero">
+  <img class="pro-hero-bg" src="{{ url_for('static', filename='produit/route.jpg') }}" width="1400" height="1000" alt="">
+  <div class="in">
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>{{ _("Espace pro") }}</p>
+    <h1>{{ _("Les propriétaires de la diaspora cherchent des professionnels fiables. Prouvez que vous l'êtes.") }}</h1>
+    <p class="lead">{{ _("Profil vérifié, réalisations prouvées par des photos prises sur vos chantiers, avis des propriétaires : vous êtes choisi sur des faits, pas sur des promesses.") }}</p>
+    <div class="ctas"><a class="b b-big b-gold" href="{{ url_for('pro_signup') }}">{{ _("Faites-vous connaître") }}</a>
+    {% if me %}<a class="b b-big b-glass" href="{{ url_for('pro_profile_edit') }}">{{ _("Mon profil pro") }}</a>{% else %}<a class="b b-big b-glass" href="{{ url_for('login') }}">{{ _("Se connecter") }}</a>{% endif %}</div>
+  </div>
+</section>
+
+<section class="pro-kinds" id="metiers" aria-labelledby="pk-h">
+  <div class="in">
+    <p class="eyebrow">{{ _("Pour qui") }}</p>
+    <h2 id="pk-h">{{ _("Quatre façons de travailler avec Fondarox") }}</h2>
+    <div class="pk-grid">
+      <a class="pk" href="{{ url_for('pro_signup', type='chef') }}"><b>{{ _("Chefs de chantier et entreprises") }}</b><span>{{ _("Suivez vos chantiers en photos vérifiées, déclarez les étapes, soyez payé à la validation. Votre historique devient votre carte de visite.") }}</span><em>{{ _("M'inscrire") }} →</em></a>
+      <a class="pk" href="{{ url_for('pro_signup', type='artisan') }}"><b>{{ _("Artisans") }}</b><span>{% for k, v in TRADES.items() %}{{ v }}{{ ', ' if not loop.last }}{% endfor %}.</span><em>{{ _("M'inscrire") }} →</em></a>
+      <a class="pk" href="{{ url_for('pro_signup', type='architecte') }}"><b>{{ _("Architectes et bureaux d'études") }}</b><span>{{ _("Les propriétaires sans plan reçoivent une esquisse : c'est vous qu'ils appellent pour en faire un vrai plan et le permis de construire.") }}</span><em>{{ _("M'inscrire") }} →</em></a>
+      <a class="pk" href="{{ url_for('pro_signup', type='fournisseur') }}"><b>{{ _("Fournisseurs de matériaux") }}</b><span>{{ _("Vos prix dans le catalogue, des commandes payées pour ce qui est livré, la livraison photographiée sur le terrain.") }}</span><em>{{ _("M'inscrire") }} →</em></a>
+    </div>
+    <a class="pk pk-wide" href="{% if contact %}mailto:{{ contact }}?subject={{ _("Démonstration Fondarox")|urlencode }}{% else %}{{ url_for('register') }}{% endif %}"><b>{{ _("Maîtres d'ouvrage publics") }}</b><span>{{ _("Routes, écoles, programmes d'entretien : avancement au point kilométrique, couches en 3D, décomptes et contrôle.") }}</span><em>{{ _("Demander une démonstration") }} →</em></a>
+  </div>
+</section>
+
+<section class="pro-why" id="choisi" aria-labelledby="pw-h">
+  <div class="in">
+    <h2 id="pw-h">{{ _("Comment les propriétaires vous choisissent") }}</h2>
+    <ol class="pw-steps">
+      <li><b>{{ _("Vous vous inscrivez") }}</b><span>{{ _("Métier, zones, entreprise, RCCM, années d'expérience, pièces justificatives et photos de réalisations.") }}</span></li>
+      <li><b>{{ _("Nous vérifions sous 48 h") }}</b><span>{{ _("Notre équipe contrôle vos pièces. Rien n'est publié sans vérification.") }}</span></li>
+      <li><b>{{ _("Vous apparaissez dans l'annuaire") }}</b><span>{{ _("Avec votre note, les avis des propriétaires et vos réalisations prouvées sur Fondarox.") }}</span></li>
+      <li><b>{{ _("On vous propose des missions") }}</b><span>{{ _("Le propriétaire vous propose son chantier ; vous acceptez et rejoignez l'équipe.") }}</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="final">
+  <img class="final-bg" src="{{ url_for('static', filename='produit/villa-soir.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
+  <div class="in narrow">
+    <h2>{{ _("Faites-vous connaître") }}</h2>
+    <p>{{ _("5 minutes pour vous inscrire. Les propriétaires vous trouvent dès que votre profil est vérifié.") }}</p>
+    <div class="ctas"><a class="b b-big b-gold" href="{{ url_for('pro_signup') }}">{{ _("Créer mon profil pro") }}</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="in">
+    <span class="logo"><span class="logo-m" aria-hidden="true"></span>Fondarox</span>
+    <nav aria-label="{{ _("Liens") }}">
+      <a href="{{ url_for('terms') }}">{{ _("Conditions d'utilisation") }}</a>
+      <a href="{{ url_for('privacy') }}">{{ _("Confidentialité") }}</a>
+      {% if contact %}<a href="mailto:{{ contact }}">{{ contact }}</a>{% endif %}
+    </nav>
+  </div>
+</footer>
+<script src="{{ asset('produit.js') }}" defer></script>
+</body>
+</html>

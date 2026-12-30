@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Mon profil pro") }}{% endblock %}
+{% block content %}
+<div class="ag-hd"><span class="ag-k">{{ _("Espace pro") }}</span><h1>{{ _("Mon profil pro") }}</h1></div>
+{% if pr %}<section class="card ps-status ps-{{ pr.status }}"><b>{% if pr.status == 'verifie' %}✓ {{ _("Profil vérifié : vous êtes dans l'annuaire") }}{% elif pr.status == 'refuse' %}{{ _("Profil pas encore publié") }}{% else %}{{ _("Vérification en cours (sous 48 h)") }}{% endif %}</b>
+{% if pr.status == 'refuse' and pr.refuse_reason %}<span>{{ pr.refuse_reason }} · {{ _("Complétez puis enregistrez : la vérification repart.") }}</span>{% endif %}
+<div class="ps-st"><span><b>{{ st.avg if st.avg else '–' }}</b><small>{{ pl(st.reviews, "%(k)s avis", k=st.reviews) }}</small></span><span><b>{{ st.projects }}</b><small>{{ _("chantiers suivis") }}</small></span><span><b>{{ st.photos }}</b><small>{{ _("photos vérifiées") }}</small></span></div>
+{% if pr.status == 'verifie' %}<a href="{{ url_for('pro_public', uid=me.id) }}">{{ _("Voir mon profil comme un propriétaire") }} →</a>{% endif %}</section>{% endif %}
+{% if invites %}<section class="card"><h2>{{ _("Propositions de mission") }}</h2>
+{% for i in invites %}<div class="ps-inv"><div><b>{{ i.project_name }}</b><small class="muted">{{ i.owner_name }} · {{ i.address or '' }}{% if i.trade %} · {{ TRADES.get(i.trade, '') }}{% endif %} · {{ d(i.created_at) }}</small>{% if i.message %}<p>{{ i.message }}</p>{% endif %}</div>
+{% if i.status == 'envoyee' %}<form method="post" action="{{ url_for('pro_answer', inv_id=i.id) }}" class="ps-inv-a">{{ csrf() }}<button class="btn small" name="action" value="accepter">{{ _("Accepter") }}</button><button class="btn ghost small" name="action" value="refuser">{{ _("Décliner") }}</button></form>
+{% else %}<span class="tag">{{ _("Acceptée") if i.status == 'acceptee' else _("Déclinée") }}</span>{% endif %}</div>{% endfor %}</section>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card stack">{{ csrf() }}
+<fieldset class="ps-f"><legend>{{ _("Vous êtes") }}</legend><div class="ps-kinds">{% for k, v in KINDS.items() %}<label><input type="radio" name="kind" value="{{ k }}"{% if pr and pr.kind == k %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
+<fieldset class="ps-f"><legend>{{ _("Vos métiers (artisans)") }}</legend><div class="pe-tiles">{% for k, v in TRADES.items() %}<label><input type="checkbox" name="trades" value="{{ k }}"{% if pr and k in pr.trades_l %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
+<div class="grid2">
+<label>{{ _("Entreprise") }}<input name="company" maxlength="120" value="{{ pr.company if pr and pr.company else '' }}"></label>
+<label>{{ _("Zones où vous travaillez") }}<input name="zones" maxlength="200" value="{{ pr.zones if pr and pr.zones else (me.zone or '') }}"></label>
+<label>{{ _("RCCM") }}<input name="rccm" maxlength="60" value="{{ pr.rccm if pr and pr.rccm else '' }}"></label>
+<label>{{ _("Années d'expérience") }}<input name="years" inputmode="numeric" value="{{ pr.years if pr and pr.years is not none else '' }}"></label>
+</div>
+<label>{{ _("Présentez votre travail") }}<textarea name="about" rows="3" maxlength="800">{{ pr.about if pr and pr.about else '' }}</textarea></label>
+{% if pr and pr.docs_l %}<div class="ps-docs"><b>{{ _("Vos pièces") }}</b>{% for dc in pr.docs_l %}<a href="{{ url_for('pro_file', uid=me.id, name=dc.f) }}">{{ DOC_KINDS.get(dc.k, dc.k) }}</a>{% endfor %}</div>{% endif %}
+<label>{{ _("Ajouter des pièces") }}<span class="ps-row"><select name="doc_kind" aria-label="{{ _("Type de pièce") }}">{% for k, v in DOC_KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select><input type="file" name="docs" accept="image/*,.pdf" multiple aria-label="{{ _("Fichiers") }}"></span></label>
+{% if pr and pr.works_l %}<div class="ps-works">{% for w in pr.works_l %}<img src="{{ url_for('pro_file', uid=me.id, name=w) }}" alt="{{ _("Réalisation") }}" loading="lazy">{% endfor %}</div>{% endif %}
+<label>{{ _("Ajouter des photos de réalisations") }}<input type="file" name="works" accept="image/*" multiple></label>
+<button class="btn" type="submit">{{ _("Enregistrer") }}</button>
+</form>
+{% endblock %}

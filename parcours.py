@@ -11,7 +11,7 @@ import json
 import math
 import re
 
-from flask import abort, flash, redirect, request, url_for
+from flask import abort, flash, g, redirect, request, url_for
 
 M = None
 _ = None
@@ -311,6 +311,13 @@ def trust(pr_id):
     rd = db.execute("SELECT note FROM photo_reads WHERE proof_id = ? ORDER BY id DESC LIMIT 1", (r["id"],)).fetchone()
     if rd and rd["note"]:
         out["ai"] = rd["note"]
+    try:
+        if r["contested_at"]:
+            out["contested"] = r["contest_reason"] or ""
+        elif g.get("project_role") == "owner" and hasattr(M, "CONTEST") and M.CONTEST.open_window(r["created_at"]):
+            out["contest"] = url_for("contest_photo", proof_id=r["id"])
+    except (IndexError, KeyError):
+        pass
     return json.dumps(out, ensure_ascii=False)
 
 

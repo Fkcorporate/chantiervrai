@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Profils pro à vérifier") }}{% endblock %}
+{% block content %}
+<h1>{{ _("Profils pro") }}</h1>
+<p class="muted">{{ _("Vérifiez les pièces avant de publier : un profil publié apparaît dans l'annuaire des propriétaires.") }}</p>
+{% for it in items %}<section class="card ps-adm ps-{{ it.status }}">
+<div class="row"><b>{{ it.name }}</b><span class="tag{{ ' green' if it.status == 'verifie' else (' bad' if it.status == 'refuse' else ' amber') }}">{{ {'verifie': _('Vérifié'), 'refuse': _('Refusé'), 'en_attente': _('À vérifier')}[it.status] }}</span></div>
+<small class="muted">{{ KINDS.get(it.kind, it.kind) }}{% if it.trades_l %} · {% for t in it.trades_l %}{{ TRADES.get(t, t) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %} · {{ it.zones or '' }} · {{ it.email }} · {{ it.phone or '' }}{% if it.rccm %} · RCCM {{ it.rccm }}{% endif %}{% if it.years %} · {{ it.years }} {{ _("ans") }}{% endif %}</small>
+{% if it.about %}<p>{{ it.about }}</p>{% endif %}
+<div class="ps-docs"><b>{{ _("Pièces") }}</b>{% for dc in it.docs_l %}<a href="{{ url_for('pro_file', uid=it.user_id, name=dc.f) }}" target="_blank">{{ DOC_KINDS.get(dc.k, dc.k) }}</a>{% else %}<span class="muted">{{ _("aucune") }}</span>{% endfor %}</div>
+{% if it.works_l %}<div class="ps-works">{% for w in it.works_l[:4] %}<img src="{{ url_for('pro_file', uid=it.user_id, name=w) }}" alt="" loading="lazy">{% endfor %}</div>{% endif %}
+<form method="post" class="ps-adm-a">{{ csrf() }}<input type="hidden" name="uid" value="{{ it.user_id }}">
+<button class="btn small" name="action" value="verifier">{{ _("Publier le profil") }}</button>
+<input name="reason" maxlength="300" placeholder="{{ _("Motif si refus") }}" aria-label="{{ _("Motif si refus") }}"><button class="btn ghost small" name="action" value="refuser">{{ _("Refuser") }}</button></form>
+</section>{% else %}<p class="muted">{{ _("Aucun profil pour l'instant.") }}</p>{% endfor %}
+{% endblock %}

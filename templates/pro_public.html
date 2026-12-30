@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ u.name }} · {{ _("Professionnel vérifié") }}{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('pro_directory') }}">← {{ _("Annuaire") }}</a>
+<section class="pp-head"><span class="pd-av big" aria-hidden="true">{{ u.name[:1]|upper }}</span><div><h1>{{ u.name }}</h1>
+<span class="muted">{% if pr and pr.trades_l %}{% for t in pr.trades_l %}{{ TRADES.get(t, t) }}{{ ', ' if not loop.last }}{% endfor %}{% elif pr %}{{ KINDS.get(pr.kind, '') }}{% endif %}{% if pr and pr.zones %} · {{ pr.zones }}{% elif u.zone %} · {{ u.zone }}{% endif %}</span>
+{% if (pr and pr.status == 'verifie') or u.verified %}<span class="tag green">✓ {{ _("Pièces vérifiées par Fondarox") }}</span>{% endif %}</div></section>
+<div class="ps-st card"><span><b>{{ st.avg if st.avg else '–' }}</b><small>{{ pl(st.reviews, "%(k)s avis", k=st.reviews) }}</small></span><span><b>{{ st.projects }}</b><small>{{ _("chantiers suivis sur Fondarox") }}</small></span><span><b>{{ st.photos }}</b><small>{{ _("photos vérifiées sur place") }}</small></span></div>
+{% if pr and pr.about %}<p class="pp-about">{{ pr.about }}</p>{% endif %}
+{% if pr and (pr.company or pr.years) %}<p class="muted">{% if pr.company %}{{ pr.company }}{% endif %}{% if pr.years %} · {{ pr.years }} {{ _("ans d'expérience") }}{% endif %}</p>{% endif %}
+{% if pr and pr.works_l %}<h2>{{ _("Réalisations") }}</h2><div class="ps-works">{% for w in pr.works_l %}<a href="{{ url_for('pro_file', uid=u.id, name=w) }}" data-lb="pp"><img src="{{ url_for('pro_file', uid=u.id, name=w) }}" alt="{{ _("Réalisation") }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+{% if mine %}<form method="post" class="card stack pp-inv">{{ csrf() }}<input type="hidden" name="action" value="invite"><h2>{{ _("Proposer une mission") }}</h2>
+<label>{{ _("Sur le chantier") }}<select name="project_id">{% for p in mine %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+{% if pr and pr.trades_l|length > 1 %}<label>{{ _("Pour") }}<select name="trade">{% for t in pr.trades_l %}<option value="{{ t }}">{{ TRADES.get(t, t) }}</option>{% endfor %}</select></label>{% elif pr and pr.trades_l %}<input type="hidden" name="trade" value="{{ pr.trades_l[0] }}">{% endif %}
+<label>{{ _("Message (facultatif)") }}<input name="message" maxlength="500" placeholder="{{ _("Ex. installation électrique du RDC, à partir de février") }}"></label>
+<button class="btn" type="submit">{{ _("Envoyer la proposition") }}</button></form>{% endif %}
+<h2>{{ _("Avis des propriétaires") }}</h2>
+{% for r in reviews %}<div class="card pp-rv"><b>{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</b> <span class="muted">{{ r.author }}{% if r.commune %} · {{ r.commune }}{% endif %} · {{ d(r.created_at) }}</span>{% if r.comment %}<p>{{ r.comment }}</p>{% endif %}</div>{% else %}<p class="muted">{{ _("Pas encore d'avis.") }}</p>{% endfor %}
+{% if worked_on %}<form method="post" class="card stack">{{ csrf() }}<input type="hidden" name="action" value="review"><h2>{{ _("Laisser un avis") }}</h2>
+<label>{{ _("Chantier") }}<select name="project_id">{% for p in worked_on %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+<fieldset class="ps-f"><legend>{{ _("Note") }}</legend><div class="pe-tiles">{% for n in range(5, 0, -1) %}<label><input type="radio" name="rating" value="{{ n }}" required><span>{{ '★' * n }}</span></label>{% endfor %}</div></fieldset>
+<label>{{ _("Commentaire") }}<textarea name="comment" rows="2" maxlength="600"></textarea></label><button class="btn" type="submit">{{ _("Publier l'avis") }}</button></form>{% endif %}
+{% endblock %}
