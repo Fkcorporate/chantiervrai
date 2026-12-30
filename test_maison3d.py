@@ -43,7 +43,12 @@ names = {"Fondations : semelles et longrines": ["fond"], "Soubassement": ["soub"
          "Menuiseries extérieures : portes et fenêtres": ["menext"], "Piscine": ["piscine"], "Clôture et portail": ["cloture"],
          "Carrelage, faïence et sols": ["int"], "Peinture intérieure et extérieure": ["peinture"]}
 check(all(M3.parts_of(n, 2, "tole", seen) == k for n, k in names.items()), "chaque étape du plan construit la bonne partie de la maison")
-check(M3.parts_of("Élévation des murs", 3, "tole", [0]) == ["murs0", "murs1", "murs2"], "des murs sans niveau précisé couvrent tous les niveaux")
+check(M3.parts_of("Élévation des murs", 3, "tole", [0]) == ["murs0", "dalle1", "murs1", "dalle2", "murs2"], "des murs sans niveau précisé montent niveau par niveau, chacun sur sa dalle")
+sq = [0]; seq3 = [M3.parts_of(n, 3, "dalle", sq) for n, _a, _d in A.DEFAULT_STEPS]
+check(seq3[3] == ["murs0", "dalle1", "murs1", "dalle2", "murs2"] and seq3[4] == ["toit"] and seq3[5] == ["menext", "enduit", "peinture"],
+      "étapes par défaut, R+2 à toit-terrasse : étages dans l'ordre, dalle haute = toit, puis fenêtres, enduits, peinture")
+sq = [0]; seq2 = [M3.parts_of(n, 2, "tole", sq) for n, _a, _d in A.DEFAULT_STEPS]
+check(seq2[5] == ["toit", "menext", "enduit", "peinture"], "« Toiture et finitions » finit la maison : toit, fenêtres, enduits, peinture")
 check(M3.parts_of("Dalle haute", 1, "dalle", [0]) == ["toit"], "plain-pied à toit-terrasse : la dalle haute est le toit")
 
 # 2. Une partie n'est construite qu'une fois TOUTES ses étapes validées

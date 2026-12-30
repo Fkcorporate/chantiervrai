@@ -359,6 +359,12 @@
       var cut = Math.round(seq.length * dn / n);
       seq.forEach(function (k, i) { st[k] = i < cut ? 'done' : (i === cut && dn < n ? 'cur' : 'todo'); });
     }
+    // tout est validé : la maison est finie, même si aucune étape ne nommait les fenêtres, l'enduit ou la peinture
+    if (steps.length && steps.every(function (s) { return upto == null ? s.s === 'done' : done[s.id]; })) {
+      var core = ['fond', 'soub', 'dalle0', 'toit', 'menext', 'enduit', 'peinture'];
+      for (var f2 = 0; f2 < m.floors; f2++) { core.push('murs' + f2); if (f2) core.push('dalle' + f2); }
+      core.forEach(function (k) { if (!st[k] || st[k] === 'todo') st[k] = 'done'; });
+    }
     if (m.esquisse) { Object.keys(st).forEach(function (k) { if (k !== '_frac') st[k] = 'done'; }); st._frac = {}; }   // esquisse : la maison terminée, telle qu'elle pourrait être
     return st;
   }

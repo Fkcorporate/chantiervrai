@@ -100,17 +100,31 @@ def parts_of(name, floors, roof, slab_seen):
     if any(w in n for w in ("dalle basse", "dallage", "plancher bas", "dalle sur terre")):
         return ["dalle0"]
     if any(w in n for w in ("charpente", "couverture", "toiture", "etancheite", "toit")):
+        if "finition" in n:      # « Toiture et finitions » : le toit (sauf s'il est déjà la dalle haute), puis fenêtres, enduits, peinture
+            return ([] if roof == "dalle" and slab_seen[0] >= floors else ["toit"]) + ["menext", "enduit", "peinture"]
         return ["toit"]
     if "dalle" in n or "plancher haut" in n:
         lv = _level(n, floors + 1)
         k = (lv if lv and "haute" not in n else None) or (slab_seen[0] + 1)
         slab_seen[0] = max(slab_seen[0], k)
         if k >= floors:
-            return ["toit"] if roof == "dalle" else []
+            if roof == "dalle":
+                return ["toit"]
+            # étage sous toit en tôle, dalles déjà comptées avec les murs : la dalle haute reste celle du dernier plancher
+            return [f"dalle{floors - 1}"] if floors > 1 and "haute" in n else []
         return [f"dalle{k}"]
     if any(w in n for w in ("elevation", "mur", "poteau", "maconnerie", "parpaing", "chainage")):
         lv = _level(n, floors)
-        return [f"murs{lv}"] if lv is not None else [f"murs{i}" for i in range(floors)]
+        if lv is not None:
+            return [f"murs{lv}"]
+        # murs sans niveau précisé : les niveaux montent dans l'ordre réel, chacun posé sur sa dalle
+        out = []
+        for i in range(floors):
+            out.append(f"murs{i}")
+            if i < floors - 1:
+                out.append(f"dalle{i + 1}")
+        slab_seen[0] = max(slab_seen[0], floors - 1)
+        return out
     if "menuiseries ext" in n or (("fenetre" in n or "porte" in n) and "interieur" not in n):
         return ["menext"]
     if "enduit" in n or "crepi" in n:
