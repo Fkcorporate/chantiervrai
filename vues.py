@@ -388,7 +388,26 @@ def precise_ctx(project_id):
 # --------------------------------------------------------------------------
 ESRI_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 GOOGLE_TILES = "https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=%s&key=%s"
+MAPBOX_TILES = "https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token=%s"
 _google = {"session": None, "expiry": 0, "failed_at": 0}
+
+
+def mapbox_token():
+    """Jeton public Mapbox (pk.…), restreint à l'adresse du site dans la console Mapbox. Vide : Google ou Esri."""
+    t = (M.env("MAPBOX_TOKEN") or "").strip()
+    return t if t.startswith("pk.") else ""
+
+
+def sat_tiles():
+    """Le fond satellite à utiliser partout : Mapbox si MAPBOX_TOKEN, sinon Google si GOOGLE_MAPS_TILES_KEY, sinon Esri.
+    Retourne (adresse des tuiles {z}/{x}/{y}, niveau le plus fin, crédit)."""
+    tok = mapbox_token()
+    if tok:
+        return MAPBOX_TILES % tok, 20, "© Mapbox © Maxar"
+    sess = google_session()
+    if sess:
+        return GOOGLE_TILES % (sess, google_key()), 21, "Google"
+    return ESRI_TILES, 19, "Esri, Maxar, Earthstar Geographics"
 
 
 def google_key():
@@ -444,6 +463,8 @@ def satview_ctx(p):
             out.append({"id": f"thr{o['sat_image_id']}", "kind": "image", "group": "thr", "date": o["acquired_on"][:10],
                         "url": url_for("satellite_image", sat_id=o["sat_image_id"]), "bounds": [[s_, w_], [n_, e_]],
                         "note": M.IMAGERY_PROVIDERS.get(o["provider"], o["provider"])})
+    if mapbox_token():
+        out.append({"id": "mapbox", "kind": "tiles", "group": "mapbox", "date": None, "maxNative": 20, "url": MAPBOX_TILES % mapbox_token()})
     session = google_session()
     if session:
         out.append({"id": "google", "kind": "tiles", "group": "google", "date": None, "maxNative": 21,
@@ -577,6 +598,7 @@ def init(module):
     for t, cols in MIGRATIONS.items():
         M.MIGRATIONS.setdefault(t, []).extend(cols)
     M.on_mission_done = on_mission_done
+    app.jinja_env.globals.update(sat_tiles_url=lambda: sat_tiles()[0], sat_max=lambda: sat_tiles()[1], sat_credit=lambda: sat_tiles()[2])
     orig_retry = M.retry_tasks
 
     def retry_tasks():

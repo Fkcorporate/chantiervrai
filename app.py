@@ -143,7 +143,7 @@ INSP_STATUS = {"demandee": "Demandée", "acceptee": "Acceptée", "refusee": "Ref
 VERDICTS = {"conforme": "Conforme", "reserves": "Conforme avec réserves", "non_conforme": "Non conforme"}
 # Textes du script de capture (static/chef.js), traduits et transmis a la page
 JS_STRINGS = [
-    "Même prise, la dernière fois", "Touchez pour arrêter", "Sans réseau : version gardée sur le téléphone", "Repère",
+    "Même prise, la dernière fois", "Touchez pour arrêter", "Glissez une demande : à droite pour accepter, à gauche pour refuser", "Sur la parcelle", "Même endroit que la dernière fois", "Téléphone droit", "Photo prise automatiquement", "vers le nord", "vers le nord-est", "vers l'est", "vers le sud-est", "vers le sud", "vers le sud-ouest", "vers l'ouest", "vers le nord-ouest", "Vous êtes au bon endroit", "Tournez-vous %(d)s, comme la dernière fois", "Avancez de %(n)s m %(d)s", "pour reprendre le même angle que la dernière fois", "Le cercle vert : là où la photo a été prise la dernière fois", "Prochaine photo", "GPS imprécis (%(a)s m) : attendez à découvert", "Hors de la parcelle · GPS précis à %(a)s m", "Sur la parcelle · GPS précis à %(a)s m", "Sans réseau : version gardée sur le téléphone", "Repère",
     "Choisir un fichier", "Choisir des fichiers", "Aucun fichier choisi", "%(n)s fichiers choisis", "Changer",
     "Afficher le mot de passe", "Masquer le mot de passe",
     "Hors ligne : vos photos prises dans l'application sont gardées et partiront au retour du réseau.",
@@ -1640,7 +1640,7 @@ def security_headers(resp):
                  "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
                  "style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self'; "
                  "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://unpkg.com "
-                 "https://*.arcgis.com https://tile.googleapis.com; "
+                 "https://*.arcgis.com https://tile.googleapis.com https://api.mapbox.com; "
                  "media-src 'self' blob:; connect-src 'self' blob: data: https://unpkg.com https://cdn.jsdelivr.net "
                  "https://*.arcgis.com https://s3-us-west-2.amazonaws.com https://tile.googleapis.com; worker-src 'self' blob:; "
                  "frame-ancestors 'self'; form-action 'self' https://checkout.cinetpay.com; base-uri 'self'")
@@ -2052,6 +2052,7 @@ def project_functions(p, role=None, advanced=None, features=None):
             advanced and it(_("Quantités installées"), _("Mètres, m² et m³ réellement posés"), u("quantities"), "qty"),
         ])
         grp("argent", _("Argent"), [
+            owner and it(_("L'argent du chantier"), _("Tout en une page : reste à payer, mois par mois"), u("argent_page"), "wallet"),
             it(_("Budget des travaux"), _("Départ, actuel, réserve pour imprévus"), u("budget_page"), "wallet"),
             it(_("Demandes d'achat du chef"), _("Accepter, payer, voir la livraison"), u("purchases_page"), "money"),
             it(_("Travaux supplémentaires"), _("Avenants : montant et délai à accepter"), u("change_orders_page"), "plan"),
@@ -3745,7 +3746,7 @@ def project(project_id):
         "WHERE i.project_id = ? ORDER BY i.id DESC", (project_id,)).fetchall()
     ctx["inspections"] = inspections
     ctx["qual_by_step"] = quality_by_step(db, project_id)
-    ctx["cover"] = db.execute("SELECT id, created_at FROM proofs WHERE project_id = ? AND ok = 1 AND "
+    ctx["cover"] = db.execute("SELECT id, created_at, distance FROM proofs WHERE project_id = ? AND ok = 1 AND "
                               "(kind IS NULL OR kind != 'video' OR thumb IS NOT NULL) ORDER BY id DESC LIMIT 1", (p["id"],)).fetchone()
     ctx["land_level"] = land_risk(db, p) if role == "owner" else None
     ctx["land_label"] = LAND.label(LAND.RISK[ctx["land_level"]], g.lang) if ctx["land_level"] is not None else None
@@ -10843,7 +10844,7 @@ def purchases_page(project_id):
         db.commit()
         return back
     rows = db.execute("SELECT r.*, st.name AS step_name, u.name AS author FROM purchase_requests r LEFT JOIN steps st ON st.id = r.step_id "
-                      "JOIN users u ON u.id = r.user_id WHERE r.project_id = ? ORDER BY (r.status = 'livree'), r.id DESC", (project_id,)).fetchall()
+                      "JOIN users u ON u.id = r.user_id WHERE r.project_id = ? ORDER BY (r.status IN ('livree', 'refusee')), r.id DESC", (project_id,)).fetchall()
     steps = db.execute("SELECT id, name, status FROM steps WHERE project_id = ? ORDER BY position", (project_id,)).fetchall()
     cur = next((st for st in steps if st["status"] in ("en_cours", "attente")), None)
     totals = {"paid": sum(r["amount"] for r in rows if r["status"] in ("payee", "livree")),
@@ -13342,6 +13343,7 @@ def demo_cli(force):
         ENTRETIEN_MARCHE.demo(db, ago, (fr, pa, pb, cr, st))   # avenants, arrêt, sous-traitant, réception avec réserves, régie
         SHOTS.demo(db)
         IMAGEP.demo(db, ago)         # image du projet de la villa, avancement lu sur sa dernière photo
+        PARCOURS.demo(db)            # photos de la villa placées autour de la maison, avec leur direction
         db.execute("UPDATE users SET tour_done = 1")   # comptes de démonstration : déjà accueillis (la visite reste pour les vrais comptes)
         db.commit()
         db.close()
@@ -14352,6 +14354,14 @@ import photos_guide as SHOTS  # noqa: E402
 SHOTS.init(sys.modules[__name__])
 import fluide as FLUIDE  # noqa: E402
 FLUIDE.init(sys.modules[__name__])
+import parcours as PARCOURS  # noqa: E402
+PARCOURS.init(sys.modules[__name__])
+import argent as ARGENT  # noqa: E402
+ARGENT.init(sys.modules[__name__])
+import recits as RECITS  # noqa: E402
+RECITS.init(sys.modules[__name__])
+import vivant as VIVANT  # noqa: E402
+VIVANT.init(sys.modules[__name__])
 
 init_db()
 

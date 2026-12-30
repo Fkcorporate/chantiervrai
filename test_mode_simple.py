@@ -78,7 +78,7 @@ check(j["simple_mode"] is None and fn[-1]["key"] == "masquees" and fn[-1]["colla
       and sum(not g["collapsed"] for g in fn) == len(fn) - 1,
       "application : même tri, une seule famille repliée (« Fonctions masquées »), en dernier")
 n_core = len(labels(core))
-check(12 <= n_core <= 32, f"{n_core} fonctions visibles par défaut")       # 32 avec le budget des travaux et Aujourd'hui / Demain
+check(12 <= n_core <= 33, f"{n_core} fonctions visibles par défaut")       # 33 avec le budget, Aujourd'hui / Demain et l'argent du chantier
 for need in ("Preuves photo et vidéo", "Étapes et paiements", "Conversation du chantier", "Plan et réalité", "Plan de financement",
              "Intervenants et accès", "Inspection indépendante", "Demandes d'achat du chef", "Historique des paiements"):
     check(need in labels(core), f"essentiel visible : {need}")
