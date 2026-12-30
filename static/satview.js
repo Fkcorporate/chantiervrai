@@ -27,11 +27,13 @@
   var sources = C.sources.slice();
   var esri = sources.filter(function (s) { return s.id === 'esri'; })[0];
   var google = sources.filter(function (s) { return s.id === 'google'; })[0];
-  var base = google || esri;           // fond posé sous les images de drone et 30 cm
+  var mapbox = sources.filter(function (s) { return s.id === 'mapbox'; })[0];
+  var base = mapbox || google || esri;           // fond posé sous les images de drone et 30 cm
   var name = function (s) {
     if (s.group === 'drone') return T.drone + ' · ' + fmt(s.date) + (/assembl/i.test(s.note) ? ' (' + T.assembled + ')' : '');
     if (s.group === 'thr') return T.thr + ' · ' + fmt(s.date);
     if (s.group === 'google') return T.google;
+    if (s.group === 'mapbox') return T.mapbox || 'Mapbox';
     if (s.group === 'esri') return T.esri + (s.date ? ' · ' + fmt(s.date) : '');
     if (s.group === 'wayback') return T.esri_old + ' · ' + (s.date ? fmt(s.date) : s.release);
     return s.id;
@@ -43,7 +45,7 @@
     return '';
   };
   var tiles = function (s, pane) {
-    var attr = s.group === 'google' ? (s.copyright || 'Google') : 'Esri, Maxar, Earthstar Geographics';
+    var attr = s.group === 'google' ? (s.copyright || 'Google') : s.group === 'mapbox' ? '© Mapbox © Maxar' : 'Esri, Maxar, Earthstar Geographics';
     return L.tileLayer(s.url, {pane: pane, maxZoom: 22, maxNativeZoom: s.maxNative || 19, attribution: attr});
   };
   var build = function (s, pane) {           // une source -> calques Leaflet dans un volet

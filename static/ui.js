@@ -189,7 +189,7 @@
   var T = function (m, n) { var s = (window.CV_T && window.CV_T[m]) || m; return n == null ? s : s.replace('%(n)s', n); };
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
   function enhance(inp) {
-    if (inp.dataset.fz || inp.classList.contains('hidden') || inp.closest('.camera, .filezone')) return;
+    if (inp.dataset.fz || inp.classList.contains('hidden') || inp.closest('.camera, .filezone, .by-quote')) return;
     if (getComputedStyle(inp).display === 'none') return;
     inp.dataset.fz = '1';
     var zone = document.createElement('span');
@@ -575,4 +575,89 @@ document.addEventListener('submit', function (e) {
     document.body.insertBefore(b, document.body.firstChild);
     window.addEventListener('online', function () { location.reload(); });
   }
+})();
+
+// ===== Finitions : filtres de la frise des étapes, chiffres qui défilent, cartes qui suivent le doigt =====
+(function () {
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Frise des étapes : Toutes / À valider / En cours / Payées
+  document.querySelectorAll('.tl-flt').forEach(function (nav) {
+    var list = nav.nextElementSibling;
+    nav.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        nav.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        var f = b.dataset.f;
+        list.querySelectorAll('.tl-st').forEach(function (r) {
+          var st = r.dataset.st, show = !f || st === f || (f === 'paye' && st === 'versement');
+          r.hidden = !show;
+        });
+        list.querySelectorAll('.fam-grp').forEach(function (g) { g.hidden = !g.querySelector('.tl-st:not([hidden])'); });
+      });
+    });
+  });
+  // Chiffres qui défilent jusqu'à leur valeur, une fois, quand ils arrivent à l'écran
+  if (!reduce && 'IntersectionObserver' in window) {
+    var els = document.querySelectorAll('.ag-big, .fp-answers a > b, .ag-sum-b, .by-sum b, .ag-tile b');
+    var io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (e) {
+        if (!e.isIntersecting) return; io.unobserve(e.target);
+        var node = e.target.firstChild; if (!node || node.nodeType !== 3) return;
+        var m = node.nodeValue.match(/^(\D*)(\d[\d\u202f\u00a0 ]*(?:[,.]\d+)?)(.*)$/); if (!m) return;
+        var raw = m[2], dec = (raw.split(/[,.]/)[1] || '').length, sep = /[,]/.test(raw) ? ',' : '.';
+        var target = parseFloat(raw.replace(/[\u202f\u00a0 ]/g, '').replace(',', '.')); if (!(target > 0)) return;
+        var group = /[\u202f\u00a0 ]/.test(raw), t0 = null, D = 700;
+        function fmt(v) {
+          var s = v.toFixed(dec); if (sep === ',') s = s.replace('.', ',');
+          if (group) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+          return m[1] + s + m[3];
+        }
+        function step(now) {
+          if (t0 === null) t0 = now;
+          var k = Math.min(1, (now - t0) / D), ease = 1 - Math.pow(1 - k, 3);
+          node.nodeValue = fmt(target * ease);
+          if (k < 1) requestAnimationFrame(step); else node.nodeValue = m[1] + m[2] + m[3];
+        }
+        requestAnimationFrame(step);
+      });
+    }, { threshold: 0.4 });
+    els.forEach(function (el) { io.observe(el); });
+  }
+  // Demandes d'achat à décider : glisser à droite = accepter, à gauche = refuser (le formulaire s'ouvre, rien ne part seul)
+  var todos = document.querySelectorAll('.buy.by-todo'), hintDone = false;
+  todos.forEach(function (card) {
+    var acc = card.querySelector('input[name=action][value=paid]') || card.querySelector('input[name=action][value=accept]'), ref = card.querySelector('input[name=action][value=refuse]');
+    if (!acc && !ref) return;
+    if (!hintDone && acc && ref && matchMedia('(pointer: coarse)').matches) {
+      hintDone = true; var h = document.createElement('p'); h.className = 'by-swipe-hint';
+      h.textContent = (window.CV_T && CV_T['Glissez une demande : à droite pour accepter, à gauche pour refuser']) || 'Glissez une demande : à droite pour accepter, à gauche pour refuser';
+      card.parentNode.insertBefore(h, card);
+    }
+    var x0 = null, dx = 0, y0 = 0, horiz = null;
+    card.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('input, textarea, select, button, a, label')) return;
+      x0 = e.clientX; y0 = e.clientY; dx = 0; horiz = null; card.style.transition = 'none';
+    });
+    card.addEventListener('pointermove', function (e) {
+      if (x0 === null) return;
+      var mx = e.clientX - x0, my = e.clientY - y0;
+      if (horiz === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) horiz = Math.abs(mx) > Math.abs(my);
+      if (!horiz) return;
+      dx = mx; card.style.transform = 'translateX(' + dx * 0.6 + 'px) rotate(' + dx * 0.012 + 'deg)';
+      card.classList.toggle('sw-yes', dx > 70); card.classList.toggle('sw-no', dx < -70);
+    });
+    function end() {
+      if (x0 === null) return; x0 = null;
+      card.style.transition = 'transform .45s cubic-bezier(.2,1.6,.4,1)'; card.style.transform = '';
+      var f = dx > 70 ? acc : dx < -70 ? ref : null;
+      card.classList.remove('sw-yes', 'sw-no');
+      if (f) {
+        var form = f.form, btn = form.querySelector('button, [type=submit]');
+        form.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+        form.classList.add('sw-focus'); setTimeout(function () { form.classList.remove('sw-focus'); }, 1600);
+        var inp = form.querySelector('input:not([type=hidden]), textarea'); (inp || btn).focus({ preventScroll: true });
+        if (navigator.vibrate) navigator.vibrate(12);
+      }
+    }
+    card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+  });
 })();
