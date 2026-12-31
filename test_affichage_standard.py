@@ -40,7 +40,7 @@ def frame(f):
 
 frame("standard")
 h = page("/chantiers/1")
-check("Ce qui est fait sur le terrain, partie par partie" in h and "Voir le détail" in h and "corps d'état" not in h.split('class="card pgc"')[1][:2500],
+check(("points de retard sur le planning" in h or "Dans le planning" in h or "points d'avance" in h) and "Avancement sur le terrain" in h and "Voir le détail" in h and "corps d'état" not in h.split('class="card pgc"')[1][:2500],
       "accueil : la carte Avancement en mots simples")
 h = page("/chantiers/1?onglet=preuves")
 check("Réglage des preuves" in h and h.index("Photos prises dans l'application uniquement") > h.index('id="pv-list"'),
