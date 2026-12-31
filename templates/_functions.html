@@ -7,6 +7,7 @@
 <button type="button" class="dr-close" data-close aria-label="{{ _("Fermer") }}">{{ fni('close') }}</button>
 </div>
 <label class="dr-search"><span class="sr-only">{{ _("Rechercher une fonction") }}</span>{{ fni('search') }}<input type="search" id="fn-q" placeholder="{{ _("Rechercher : stock, paiement, plan…") }}" autocomplete="off" enterkeyhint="search"></label>
+{% if g.get('project_role') == 'owner' %}<a class="dr-all" href="{{ url_for('project', project_id=p.id, onglet='plus') }}">{{ fni('grid') if false else '' }}<span><b>{{ _("Tout le chantier sur une page") }}</b><small>{{ _("Esquisse, artisans, documents, réglages") }}</small></span><span aria-hidden="true">›</span></a>{% endif %}
 <nav class="dr-body" aria-label="{{ _("Fonctions du chantier") }}">
 {% for g in fn_groups %}
 <section class="dr-group{% if g.collapsed %} dr-more{% endif %}" data-group id="fn-g{{ loop.index }}"{% if g.collapsed %} data-collapsed{% endif %}>

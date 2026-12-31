@@ -17,7 +17,7 @@
 {% elif gc.can_edit %}
 <form class="adn-invite" method="post" action="{{ url_for('goal_upload', project_id=p.id) }}" enctype="multipart/form-data">{{ csrf() }}
 <input type="hidden" name="next" value="{{ url_for('project', project_id=p.id) }}">
-<label><input type="file" name="image" accept="image/*" hidden onchange="this.form.submit()">
+<label><input type="file" name="image" accept="image/*,application/pdf,.pdf" hidden onchange="this.form.submit()">
 <span class="adn-invite-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg></span>
 <span><b>{{ _("Ajoutez l'image du projet") }}</b><small>{{ _("Le rendu de l'architecte : vous la verrez chaque jour à côté du chantier") }}</small></span></label>
 </form>

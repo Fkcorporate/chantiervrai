@@ -10,7 +10,7 @@
 <span class="fm-n" id="fm-n">{{ fm.frames|length }} / {{ fm.frames|length }}</span></div>
 <div class="fm-scrub">
 <input type="range" id="fm-range" min="0" max="{{ fm.frames|length - 1 }}" value="{{ fm.frames|length - 1 }}" aria-label="{{ _("Parcourir le chantier, du premier jour à aujourd'hui") }}">
-<div class="fm-marks" aria-hidden="true">{% for m in fm.marks %}<span style="left:{{ (100 * m.i / [fm.frames|length - 1, 1]|max)|round(1) }}%">{{ m.step }}</span>{% endfor %}</div>
+<div class="fm-marks" aria-hidden="true">{% for m in fm.marks %}{% set x_ = (100 * m.i / [fm.frames|length - 1, 1]|max)|round(1) %}<span class="{{ 'r' if x_ > 55 }}" style="left:{{ x_ }}%">{{ m.step }}</span>{% endfor %}</div>
 </div>
 <p class="muted fm-lead">{% if fm.same %}{{ _("Les photos prises au même angle, du premier jour à aujourd'hui.") }}{% else %}{{ _("Toutes les photos vérifiées, du premier jour à aujourd'hui.") }}{% endif %} {{ _("Glissez pour remonter le temps.") }}</p>
 <div class="fm-acts">

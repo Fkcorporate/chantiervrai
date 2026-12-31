@@ -37,7 +37,7 @@
 {% if chips or hx.more %}<div class="h5-chips">{% for c in chips %}<a class="ohx-chip {{ c.level }}" href="{{ c.url }}">{{ c.text }}</a>{% endfor %}
 {% if hx.more %}<a class="h5-more" href="{{ url_for('decide_page') }}">{{ pl(hx.more, "+ %(k)s autre(s) à décider", k=hx.more) }} ›</a>{% endif %}</div>{% endif %}
 {% if hx.stories %}
-<div class="h5-st"><b>{{ _("La semaine du chantier") }}</b><span>{{ _("Touchez pour revivre") }}</span></div>
+<div class="h5-st"><b>{{ _("La semaine du chantier") }}</b><a href="{{ url_for('timeline_page', project_id=hp.id) }}">{{ _("Jour après jour") }} ›</a></div>
 <div class="h5-stories">
 {% for d in hx.stories %}<div class="h5-sto"><a class="h5-ring2{% if not d.fresh %} seen{% endif %}" href="{{ url_for('proof_photo', proof_id=d.ids[0]) }}" data-lb="j{{ d.day }}" aria-label="{{ d.label }} : {{ pl(d.ids|length, '%(k)s photo(s)', k=d.ids|length) }}"><img src="{{ url_for('proof_thumb', proof_id=d.ids[0]) }}" alt="" loading="lazy"></a>
 {% for pid_ in d.ids[1:12] %}<a href="{{ url_for('proof_photo', proof_id=pid_) }}" data-lb="j{{ d.day }}" hidden></a>{% endfor %}<span>{{ d.label }}</span></div>{% endfor %}
@@ -47,7 +47,7 @@
 </div>
 </section>
 <script>(function(){var k='cv_cur',c;try{c=localStorage.getItem(k)}catch(e){}function set(v){document.querySelectorAll('.cv-x').forEach(function(x){x.hidden=x.dataset.c!==v});document.querySelectorAll('[data-cur]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.cur===v?'true':'false')});try{localStorage.setItem(k,v)}catch(e){}}
-document.addEventListener('click',function(e){var b=e.target.closest('[data-cur]');if(b){e.preventDefault();set(b.dataset.cur)}});if(c==='eur')set('eur')})();</script>
+document.addEventListener('click',function(e){var b=e.target.closest('[data-cur]');if(b){e.preventDefault();set(b.dataset.cur)}});if(c==='eur'||(!c&&{{ 'true' if me and me.residence is defined and me['residence'] == 'diaspora' else 'false' }}))set('eur')})();</script>
 {% else %}
 <header class="oh-head">
 <span class="oh-date">{{ today_label }}</span>

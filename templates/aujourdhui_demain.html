@@ -27,7 +27,7 @@
 <p class="muted">{{ _("Le rendu 3D de votre architecte, ou la photo d'une maison terminée qui ressemble à la vôtre. Vous la verrez chaque jour à côté du chantier.") }}</p>
 {% if can_edit %}<form method="post" action="{{ url_for('goal_upload', project_id=p.id) }}" enctype="multipart/form-data" class="adn-up">{{ csrf() }}
 <input type="hidden" name="next" value="{{ url_for('today_tomorrow', project_id=p.id) }}">
-<label class="btn"><input type="file" name="image" accept="image/*" hidden onchange="this.form.submit()">{{ _("Choisir l'image") }}</label></form>
+<label class="btn"><input type="file" name="image" accept="image/*,application/pdf,.pdf" hidden onchange="this.form.submit()">{{ _("Choisir l'image") }}</label></form>
 {% else %}<p class="muted small">{{ _("Le propriétaire ou le chef de chantier peut l'ajouter.") }}</p>{% endif %}</div>
 </section>
 {% endif %}
@@ -68,7 +68,7 @@
 <form method="post" action="{{ url_for('goal_apply', project_id=p.id) }}">{{ csrf() }}<button class="btn ghost" type="submit">{{ _("Reprendre dans la maquette 3D") }}</button></form></div>{% endif %}
 <form method="post" action="{{ url_for('goal_upload', project_id=p.id) }}" enctype="multipart/form-data" class="adn-up">{{ csrf() }}
 <input type="hidden" name="next" value="{{ url_for('today_tomorrow', project_id=p.id) }}">
-<label class="btn ghost"><input type="file" name="image" accept="image/*" hidden onchange="this.form.submit()">{{ _("Remplacer l'image") }}</label></form>
+<label class="btn ghost"><input type="file" name="image" accept="image/*,application/pdf,.pdf" hidden onchange="this.form.submit()">{{ _("Remplacer l'image") }}</label></form>
 <form method="post" action="{{ url_for('goal_remove', project_id=p.id) }}">{{ csrf() }}<button class="btn ghost danger" type="submit">{{ _("Retirer l'image") }}</button></form>
 <p class="muted small">{{ _("Utilisez une image dont vous avez les droits : le rendu de votre architecte, ou votre propre photo.") }}</p>
 </details>

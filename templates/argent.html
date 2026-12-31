@@ -15,7 +15,7 @@
 <a class="ag-go" href="{{ dec.url }}#decision"><span class="k" aria-hidden="true">→</span>{{ _("Vérifier et payer %(w)s", w=dec.who) }}</a>{% endif %}
 </section>{% endif %}
 
-{% if fp.worst %}<a class="ag-alert" href="{{ url_for('financing', project_id=p.id) }}#mois"><span class="i" aria-hidden="true">!</span><span><b>{{ _("Il manquera jusqu'à %(a)s en %(m)s", a=ms(-fp.worst.balance), m=month_label(fp.worst.month)) }}</b>{% if fp.first_gap %}<small>{{ _("dès %(m)s, le solde passe sous zéro", m=month_label(fp.first_gap.month)) }}</small>{% endif %}</span><em>{{ _("Solutions") }} ›</em></a>
+{% if fp.worst %}<a class="ag-alert" href="{{ url_for('financing', project_id=p.id) }}#mois"><span class="i" aria-hidden="true">!</span><span><b>{{ _("Il vous manquera jusqu'à %(a)s FCFA en %(m)s", a=ms(-fp.worst.balance), m=month_label(fp.worst.month)) }}</b><small>{{ _("Le coût du chantier reste dans le budget. C'est l'argent prévu mois par mois qui ne suffit pas") }}{% if fp.first_gap %} {{ _("à partir de %(m)s", m=month_label(fp.first_gap.month)) }}{% endif %}.</small></span><em>{{ _("Solutions") }} ›</em></a>
 {% elif fp.shortfall %}<a class="ag-alert" href="{{ url_for('financing', project_id=p.id) }}#sources"><span class="i" aria-hidden="true">!</span><span><b>{{ _("Il manque %(a)s pour financer tout le chantier", a=ms(fp.shortfall)) }}</b></span><em>{{ _("Voir") }} ›</em></a>{% endif %}
 
 {% if ch %}<div class="ag-sec"><h2>{{ _("D'où vient, où va l'argent") }}</h2><a href="{{ url_for('financing', project_id=p.id) }}#mois">{{ _("Tous les mois") }} ›</a></div>

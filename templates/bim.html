@@ -62,7 +62,7 @@
 {% if can_edit %}
 <form method="post" enctype="multipart/form-data" class="card">{{ csrf() }}<input type="hidden" name="action" value="upload">
 <b>{{ _("Ajouter une version de la maquette") }}</b>
-<input type="file" name="file" accept=".ifc" required>
+<input type="file" name="file" accept=".ifc" required aria-label="{{ _("Fichier IFC") }}">
 <label>{{ _("Ce qui change") }}<input name="note" maxlength="300" placeholder="{{ _("Ajout d'une terrasse au 1er étage") }}"></label>
 <button class="btn">{{ _("Envoyer la maquette IFC") }}</button>
 </form>

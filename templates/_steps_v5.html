@@ -1,0 +1,112 @@
+{# Étapes et paiements, v5 : un résumé clair, « En ce moment », puis la frise par lot.
+   Une ligne par étape, l'information utile selon son état seulement : rien de répété, rien à 0 % inutile.
+   Variables : p, s, fams, smap, ok_by_step, checks_by_step, qual_by_step, insp_by_step, pv_by_step, schedule, finance, pc_ #}
+{% set svmap = steps_pct(p) %}
+{% set total_amt = s.steps|sum(attribute='amount') or 1 %}
+{% set ns = namespace(real=0, paid=0, decl=0, cur=0, payed=0) %}
+{% for fm in fams %}{% set ns.real = ns.real + fm.real * (fm.amount or 0) %}{% endfor %}
+{% for st in s.steps %}{% if st.status in ('paye', 'versement') %}{% set ns.paid = ns.paid + (st.amount or 0) %}{% set ns.payed = ns.payed + 1 %}{% elif st.status == 'declare' %}{% set ns.decl = ns.decl + 1 %}{% elif st.status == 'en_cours' %}{% set ns.cur = ns.cur + 1 %}{% endif %}{% endfor %}
+{% set real_pct = (ns.real / total_amt)|round|int %}
+{% set late_fams = fams|selectattr('tone', 'in', ['late', 'watch'])|list %}
+<div class="sx">
+<aside class="sx-side">
+{# ------------------------------------------------ Résumé #}
+<section class="sx-sum" aria-label="{{ _("Avancement du chantier") }}">
+<div class="sx-sum-top">
+<div class="sx-big"><b>{{ real_pct }}<small>%</small></b><span>{{ _("réalisé") }}</span></div>
+<div class="sx-money"><span>{{ _("Payé") }}</span><b>{{ compact(ns.paid) }}</b><small>{{ _("sur %(t)s FCFA", t=compact(total_amt)) }}</small></div>
+</div>
+{% if fams|length > 1 %}
+<div class="sx-bar" role="img" aria-label="{{ _("Avancement par lot") }}">{% for fm in fams %}<span class="sx-seg t-{{ fm.tone }}" style="flex:{{ [fm.amount or 1, 1]|max }}"><i style="width:{{ fm.real|round(1) }}%"></i></span>{% endfor %}</div>
+<ul class="sx-legend">{% for fm in fams %}<li><a href="#fam-{{ fm.key }}"><span class="sx-dot t-{{ fm.tone }}"></span><span class="sx-ln">{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b>{% if fm.tone in ('late', 'watch') %}<em>{{ _("en retard") }}</em>{% endif %}</a></li>{% endfor %}</ul>
+{% else %}
+<div class="sx-bar one"><span class="sx-seg t-ok" style="flex:1"><i style="width:{{ real_pct }}%"></i></span></div>
+{% endif %}
+<p class="sx-line">{% if ns.decl %}<span class="sx-chip warn">{{ pl(ns.decl, "%(k)s à valider", k=ns.decl) }}</span>{% endif %}{% if ns.cur %}<span class="sx-chip">{{ pl(ns.cur, "%(k)s en cours", k=ns.cur) }}</span>{% endif %}<span class="sx-chip ok">{{ pl(ns.payed, "%(k)s payée(s)", k=ns.payed) }}</span><span class="sx-chip grey">{{ _("%(k)s au total", k=s.steps|length) }}</span></p>
+</section>
+
+{# ------------------------------------------------ En ce moment (travaux en parallèle) #}
+{% set open_ = pc_.open %}
+{% if open_ or pc_.can_start %}
+<section class="sx-now" id="parallele" aria-labelledby="sx-now-h">
+<h2 id="sx-now-h">{{ _("En ce moment") }}{% if open_|length > 1 %}<small>{{ pl(open_|length, "%(k)s étapes menées en même temps", k=open_|length) }}</small>{% endif %}</h2>
+{% if open_ %}<div class="sx-now-list">
+{% for st in open_ %}{% set k = pc_.ok.get(st.id, 0) %}{% set ths = step_thumbs(st.id, 1) %}{% set sv = svmap.get(st.id) %}
+<a class="sx-now-it{% if st.status == 'declare' %} decl{% endif %}" href="{{ url_for('pay_screen', project_id=p.id, step_id=st.id) if st.status == 'declare' else url_for('step_page', project_id=p.id, step_id=st.id) }}">
+<span class="sx-now-img"{% if ths %} style="background-image:url('{{ ths[0] }}')"{% endif %}>{% if not ths %}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/></svg>{% endif %}</span>
+<span class="sx-now-t"><b>{{ st.name }}</b><small>{% if st.status == 'declare' %}{{ _("Terminée · à valider") }}{% elif k %}{{ pl(k, "%(k)s photo(s) vérifiée(s)", k=k) }}{% else %}{{ _("Pas encore de photo") }}{% endif %}</small>
+{% if sv and st.status == 'en_cours' %}<span class="sx-mini"><i style="width:{{ sv.real|round(1) }}%"></i></span>{% endif %}</span>
+</a>{% endfor %}
+</div>{% endif %}
+{% if pc_.can_start %}
+<details class="sx-start"><summary>{{ _("Démarrer une autre étape en même temps") }}</summary>
+<form method="post" action="{{ url_for('start_step_form', project_id=p.id) }}">{{ csrf() }}
+<input type="hidden" name="back" value="{{ request.path }}{{ '?onglet=' ~ request.args.get('onglet') if request.args.get('onglet') else '' }}">
+<select name="step_id" aria-label="{{ _("Étape à démarrer") }}">{% for st in pc_.startable %}<option value="{{ st.id }}">{{ st.name }}</option>{% endfor %}</select>
+<button class="btn ghost small" type="submit">{{ _("Démarrer") }}</button></form>
+<small>{{ _("Chaque étape garde ses photos et son paiement. Le chef est prévenu.") }}</small>
+</details>
+{% endif %}
+</section>
+{% endif %}
+</aside>
+
+<div class="sx-main">
+<nav class="sx-flt" aria-label="{{ _("Filtrer les étapes") }}">
+<button type="button" data-f="" aria-pressed="true">{{ _("Toutes") }}<em>{{ s.steps|length }}</em></button>
+{% if ns.decl %}<button type="button" data-f="declare" aria-pressed="false">{{ _("À valider") }}<em>{{ ns.decl }}</em></button>{% endif %}
+{% if ns.cur %}<button type="button" data-f="en_cours" aria-pressed="false">{{ _("En cours") }}<em>{{ ns.cur }}</em></button>{% endif %}
+<button type="button" data-f="attente" aria-pressed="false">{{ _("À venir") }}</button>
+{% if ns.payed %}<button type="button" data-f="paye" aria-pressed="false">{{ _("Payées") }}<em>{{ ns.payed }}</em></button>{% endif %}
+</nav>
+
+{% for fm in fams %}
+{% set fdone = fm.tone == 'done' %}
+<details class="sx-fam" id="fam-{{ fm.key }}"{% if not fdone %} open{% endif %}>
+<summary><span class="sx-fam-t"><b>{{ fm.name }}</b><small>{{ pl(fm['items']|length, "%(k)s étape(s)", k=fm['items']|length) }} · {{ compact(fm.amount) }} FCFA</small></span>
+<span class="sx-ring t-{{ fm.tone }}" style="--p:{{ fm.real|round|int }}"><b>{{ fm.real|round|int }}</b></span><span class="sx-chev" aria-hidden="true"></span></summary>
+<ol class="sx-list">
+{% for idx, r in fm['items'] %}{% set st = smap.get(r.st.id, r.st) %}
+{% set okc = ok_by_step.get(st.id, 0) %}{% set sv = svmap.get(st.id) %}{% set cs = checks_by_step.get(st.id) %}
+{% set qs = qual_by_step.get(st.id) %}{% set ins = insp_by_step.get(st.id) %}
+{% set live = st.status in ('en_cours', 'declare') %}
+<li class="sx-st st-{{ st.status }}" data-st="{{ 'paye' if st.status == 'versement' else st.status }}">
+<span class="sx-node" aria-hidden="true">{% if st.status in ('paye', 'versement') %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}{{ idx }}{% endif %}</span>
+{% if st.status == 'declare' %}
+{% set ths = step_thumbs(st.id, 3) %}
+<div class="sx-card decl">
+{% if ths %}<a class="sx-hero" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}" style="background-image:url('{{ ths[-1] }}')"><span>✓ {{ pl(okc, "%(k)s photo(s) vérifiée(s)", k=okc) }}</span></a>{% endif %}
+<div class="sx-row"><span class="sx-t"><b>{{ st.name }}</b><small>{{ _("Terminée, à vérifier et payer") }}</small></span><span class="sx-amt">{{ compact(st.amount) }}<small>FCFA</small></span></div>
+{% if (cs and cs.missing) or (qs and qs.issues) %}<div class="sx-tags">{% if cs and cs.missing %}<span class="sx-tag warn">{{ pl(cs.missing, "%(k)s contrôle(s) obligatoire(s) à faire", k=cs.missing) }}</span>{% endif %}{% if qs and qs.issues %}<span class="sx-tag bad">{{ pl(qs.issues, "%(k)s problème(s) probable(s)", k=qs.issues) }}</span>{% endif %}</div>{% endif %}
+<div class="sx-acts"><a class="btn" href="{{ url_for('pay_screen', project_id=p.id, step_id=st.id) }}">{{ _("Vérifier et payer") }}</a><a class="btn ghost" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}#refuser">{{ _("Refuser") }}</a></div>
+</div>
+{% else %}
+<a class="sx-card" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
+<div class="sx-row"><span class="sx-t"><b>{{ st.name }}</b>
+<small>{% if st.status in ('paye', 'versement') %}{{ _("Payée") if st.status == 'paye' else _("Validée · paiement en cours") }}{% if st.pay_ref %} · {{ _("réf.") }} {{ st.pay_ref }}{% endif %}
+{% elif st.status == 'en_cours' %}{{ _("En cours") }}{% if okc %} · {{ pl(okc, "%(k)s photo(s) vérifiée(s)", k=okc) }}{% endif %}{% if schedule.get(st.id) %} · {{ _("fin prévue %(d)s", d=d(schedule[st.id])) }}{% endif %}
+{% else %}{% if schedule.get(st.id) %}{{ _("Prévue jusqu'au %(d)s", d=d(schedule[st.id])) }}{% else %}{{ _("À venir") }}{% endif %}{% endif %}</small></span>
+<span class="sx-amt">{{ compact(st.amount) }}<small>FCFA</small></span></div>
+{% if st.status == 'en_cours' and sv %}<div class="sx-prog {{ sv.tone }}"><span><i style="width:{{ sv.real|round(1) }}%"></i>{% if sv.tone in ('late', 'watch') %}<u style="left:{{ sv.planned|round(1) }}%"></u>{% endif %}</span><b>{{ sv.real|round|int }} %</b>{% if sv.tone in ('late', 'watch') %}<em>{{ _("prévu %(p)s %%", p=sv.planned|round|int) }}</em>{% endif %}</div>{% endif %}
+{% if live and ((cs and cs.missing) or (qs and qs.issues) or (ins and ins.verdict == 'non_conforme')) %}<div class="sx-tags">
+{% if cs and cs.missing %}<span class="sx-tag warn">{{ pl(cs.missing, "%(k)s contrôle(s) obligatoire(s) à faire", k=cs.missing) }}</span>{% endif %}
+{% if qs and qs.issues %}<span class="sx-tag bad">{{ pl(qs.issues, "%(k)s problème(s) probable(s)", k=qs.issues) }}</span>{% endif %}
+{% if ins and ins.verdict == 'non_conforme' %}<span class="sx-tag bad">{{ _("Inspection : non conforme") }}</span>{% endif %}
+</div>{% elif not live and ins %}<div class="sx-tags"><span class="sx-tag {{ 'bad' if ins.verdict == 'non_conforme' else 'blue' }}">{{ _("Inspection :") }} {{ VERDICTS[ins.verdict] }}</span></div>{% endif %}
+</a>
+{% if pv_by_step.get(st.id) or (s.suivi and st.status in ('versement', 'paye')) %}<div class="sx-after">
+{% if pv_by_step.get(st.id) %}<a href="{{ url_for('document', doc_id=pv_by_step[st.id]) }}" target="_blank">{{ _("PV de réception") }}</a>{% endif %}
+{% if s.suivi and st.status in ('versement', 'paye') %}<a {% if st.status == 'versement' %}class="btn small" {% endif %}href="{{ url_for('pay_order', kind='etape', ref_id=st.id) }}">{{ _("Bon à payer : déclarer le paiement") if st.status == 'versement' else _("Bon à payer") }}</a>{% endif %}
+</div>{% endif %}
+{% endif %}
+</li>
+{% endfor %}
+</ol>
+</details>
+{% endfor %}
+</div>
+</div>
+<script>(function(){var nav=document.querySelector('.sx-flt');if(!nav)return;nav.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+nav.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});var f=b.dataset.f;
+document.querySelectorAll('.sx-st').forEach(function(r){r.hidden=!!f&&r.dataset.st!==f});
+document.querySelectorAll('.sx-fam').forEach(function(g){var any=g.querySelector('.sx-st:not([hidden])');g.hidden=!any;if(f&&any)g.open=true})})})();</script>

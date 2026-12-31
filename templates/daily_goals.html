@@ -59,10 +59,11 @@
 <form method="post" class="card og-close" id="clore">{{ csrf() }}<input type="hidden" name="jour" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="close">
 <h2>{{ _("Clore la journée") }}</h2>
 <p class="muted">{{ _("Pour chaque objectif : fait, fait en partie ou pas fait. Une photo vérifiée du jour le prouve.") }}</p>
+<div class="og-live" id="og-live" aria-live="polite"><span class="og-live-n"><b id="og-n">0</b><small>/{{ goals|length }}</small></span><span>{{ _("objectifs faits aujourd'hui") }}</span><em id="og-plus" aria-hidden="true">+1</em><span class="og-party" id="og-party" hidden>🎉 {{ _("Journée complète") }}</span></div>
 {% for gl in goals %}
 <fieldset class="og-g">
 <legend><b>{{ gl.label }}</b>{% if gl.qty %} <small class="muted">· {{ fmt_qty(gl.qty) }} {{ gl.unit or '' }}</small>{% endif %}</legend>
-<div class="og-seg" role="radiogroup">{% for k, v in RESULTS.items() %}<label class="og-r og-{{ k }}"><input type="radio" name="r{{ gl.id }}" value="{{ k }}" required><span>{{ v }}</span></label>{% endfor %}</div>
+<div class="og-seg" role="radiogroup">{% for k, v in RESULTS.items() %}<label class="og-r og-{{ k }}"><input type="radio" name="r{{ gl.id }}" value="{{ k }}" required><span>{% if k == 'fait' %}<svg class="og-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% endif %}{{ v }}</span></label>{% endfor %}</div>
 <div class="og-more">
 <label class="og-pct">{{ _("Fait à (%)") }}<input name="p{{ gl.id }}" type="number" min="1" max="99" inputmode="numeric" placeholder="50"></label>
 <label class="og-why">{{ _("Pourquoi pas fini") }}<input name="w{{ gl.id }}" maxlength="300" placeholder="{{ _('Pluie, matériaux pas livrés, ouvriers absents…') }}"></label>
@@ -82,4 +83,10 @@
 </form>
 {% endif %}
 {% endif %}
+<script>(function(){var live=document.getElementById('og-live');if(!live)return;var n=document.getElementById('og-n'),plus=document.getElementById('og-plus'),party=document.getElementById('og-party'),last=0,tot={{ goals|length }};
+function upd(){var c=document.querySelectorAll('.og-g input[value=fait]:checked').length;n.textContent=c;
+document.querySelectorAll('.og-g').forEach(function(f){var v=f.querySelector('input[type=radio]:checked');f.dataset.res=v?v.value:''});
+if(c>last){plus.classList.remove('go');void plus.offsetWidth;plus.classList.add('go');n.classList.remove('bump');void n.offsetWidth;n.classList.add('bump');try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
+party.hidden=!(tot&&c===tot);live.classList.toggle('full',tot&&c===tot);last=c}
+document.addEventListener('change',function(e){if(e.target.closest('.og-g')||e.target.closest('.og-sub-c'))upd()});upd()})();</script>
 {% endblock %}

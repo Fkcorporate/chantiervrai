@@ -38,7 +38,7 @@
 <h2>{{ _("1. Emprunteur") }}</h2>
 <div class="card">
 <div class="row"><span>{{ _("Nom") }}</span><b>{{ owner.name }}</b></div>
-<div class="row"><span>{{ _("Contact") }}</span><span>{{ owner.email }}{% if owner.phone %} · {{ owner.phone }}{% endif %}</span></div>
+<div class="row"><span>{{ _("Contact") }}</span><span class="ff-contact">{{ owner.email }}{% if owner.phone %} · {{ owner.phone }}{% endif %}</span></div>
 {% if profile %}
 {% if profile.country %}<div class="row"><span>{{ _("Pays de résidence") }}</span><span>{{ profile.country }}</span></div>{% endif %}
 {% if profile.employer %}<div class="row"><span>{{ _("Employeur") }}</span><span>{{ profile.employer }}</span></div>{% endif %}

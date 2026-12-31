@@ -34,6 +34,11 @@
 {% set ptabs = _tabs(p, [('accueil', _('Chantier'), 'home'), ('preuves', _('Preuves'), 'cam'), (_chat, _('Messages'), 'chat'), ('factures', _('Matériaux'), 'bill')], _cur, {_chat: chat_unread(p.id)})|trim %}
 {% endif %}
 {% endif %}
+{# Propriétaire : la même barre sur toutes ses pages, dans le même ordre (Accueil · Chantier · Décider · Preuves · Messages) #}
+{% set onav = owner_nav(p if (p is defined and p and p.owner_id is defined) else None) if me else None %}
+{% if onav %}{% set ptabs %}<nav class="tabs tabs-5 obar" aria-label="{{ _("Menu principal") }}"><div>
+{% for it in onav['items'] %}<a href="{{ it.url }}" class="{{ 'on' if it.on }}{{ ' ob-center' if it.center }}"{% if it.on %} aria-current="page"{% endif %} data-ob="{{ it.key }}">{% if it.center %}<span class="ob-disc">{{ _ico(it.icon) }}</span>{% else %}{{ _ico(it.icon) }}{% endif %}{{ it.label }}{% if it.badge %}<em class="tab-badge" aria-label="{{ _("%(n)s non lu(s)", n=it.badge) if it.key == 'chat' else _("%(n)s à voir", n=it.badge) }}">{{ it.badge if it.badge < 10 else '9+' }}</em>{% endif %}</a>
+{% endfor %}</div></nav>{% endset %}{% set ptabs = ptabs|trim %}{% endif %}
 {% macro theme_picker() %}<div class="theme-pick" role="group" aria-label="{{ _("Apparence") }}">{% for k, lab in (('ivoire', _("Ivoire")), ('blanc', _("Blanc")), ('nuit', _("Nuit"))) %}<button type="button" data-theme="{{ k }}" aria-pressed="{{ 'true' if THEME == k else 'false' }}"><i class="sw-{{ k }}"></i>{{ lab }}</button>{% endfor %}</div>{% endmacro %}
 {% set QA = quick_actions(me) if me else [] %}
 <body class="theme-{{ THEME }} {% if me %}has-app{% endif %}{% if ptabs %} has-ptabs{% endif %} {% block bodyclass %}{% endblock %}">
