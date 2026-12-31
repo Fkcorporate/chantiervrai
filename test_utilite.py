@@ -105,14 +105,14 @@ def url_for_home_in_drawer(h):
 h = html(own.get(f"/chantiers/{pid}?onglet=valider"))
 check('class="dv-watch"' in h and h.count('class="card alert"') == 0, "« À valider » : les points à surveiller regroupés dans une seule liste")
 check("(s)" not in re.sub(r"<script.*?</script>", "", h, flags=re.S), "accueil : pluriels accordés (« 1 preuve refusée », pas « 1 preuve(s) refusée(s) »)")
-check('class="appbar"' in h and 'class="tabs tabs-5"' in h and 'class="bottombar"' not in h and 'onglet=plus' in h
+check('class="appbar"' in h and 'class="tabs tabs-5' in h and 'class="bottombar"' not in h and 'onglet=plus' in h
       and 'class="dr-foot' in h and url_for_home_in_drawer(h),
       "chantier du propriétaire sur téléphone : barre du haut (retour, alertes), onglets Accueil · Preuves · À valider · Messages · Plus")
 h_home = html(own.get("/"))
-bb = re.search(r'<nav class="bottombar".*?</nav>', h_home, re.S).group(0)
-check(len(re.findall(r"<a href=", bb)) == 3 and "bb-plus" in bb and "bb-more" in bb and 'class="on" aria-current="page"' in bb
-      and "Mon chantier" in bb and "Paiements" in bb and "Carte" not in bb and "Assistant" not in bb,
-      "accueil sur téléphone : Accueil · Mon chantier · ＋ · Paiements · Plus, onglet actif signalé")
+bb = re.search(r'<nav class="tabs tabs-5 obar".*?</nav>', h_home, re.S).group(0)
+check(len(re.findall(r"<a href=", bb)) == 5 and 'class="on" aria-current="page" data-ob="home"' in bb and "ob-center" in bb
+      and "Carte" not in bb and "Assistant" not in bb and "Paiements" in h_home.split('id="nav-sheet"')[1],
+      "accueil sur téléphone : Accueil · Chantier · Décider · Preuves · Messages, onglet actif signalé ; Paiements dans le menu")
 check('<dialog class="sheet" id="nav-sheet"' in h_home and "Déconnexion" in h_home.split('id="nav-sheet"')[1],
       "panneau « Plus » : compte, autres rubriques, langue, déconnexion")
 h_chef = html(chef.get("/"))

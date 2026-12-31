@@ -1,7 +1,7 @@
 """Espace pro, fiche de prise en charge, photo obligatoire, contestation, esquisses, comparaison juste.
 Lancement : python3 test_pro_parcours.py
 """
-import os, re, sys, tempfile
+import html, os, re, sys, tempfile
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
@@ -195,11 +195,16 @@ data = dict(csrf=tok(owner, "/chantiers/nouveau"), name="Maison sans plan", addr
                                                                                               "setback": j["setback"], "warning": j["warning"]}))
 for i, (n, a, d_) in enumerate(A.DEFAULT_STEPS):
     data[f"step_name_{i}"], data[f"step_amount_{i}"], data[f"step_days_{i}"] = n, str(a), str(d_)
-data["plan_docs"] = [(io.BytesIO(b"%PDF-1.4 plan"), "plan-rdc.pdf"), (io.BytesIO(b"ISO-10303-21;"), "maquette.ifc")]
+data["plan_docs"] = [(io.BytesIO(b"%PDF-1.4 plan"), "plan-rdc.pdf"), (io.BytesIO(A.IFC.sample(3, name="Maison test").encode()), "maquette.ifc")]
 r = owner.post("/chantiers/nouveau", data=data, content_type="multipart/form-data")
 check(r.status_code in (302, 303), "chantier créé")
 npid = int(re.search(r"/chantiers/(\d+)", r.headers["Location"]).group(1))
 check(s.execute("SELECT COUNT(*) FROM documents WHERE project_id = ? AND category = 'Plan'", (npid,)).fetchone()[0] == 2, "les plans de l'architecte (PDF et IFC) rangés dans le dossier")
+bm = s.execute("SELECT summary FROM bim_models WHERE project_id = ?", (npid,)).fetchone()
+check(bm and len(json.loads(bm[0])["storeys"]) >= 3, "la maquette IFC déposée à la création est lue comme maquette numérique")
+h = owner.get(f"/chantiers/{npid}/forme").get_data(as_text=True)
+mm = json.loads(html.unescape(re.search(r"data-m3d='([^']+)'", h).group(1)))
+check(mm.get("ifc_version") == 1 and mm["floors"] == 3 and mm["source"] == "ifc", "la 3D du chantier se construit d'après la maquette IFC (R+2 : 3 niveaux, la toiture n'est pas un étage)")
 check(s.execute("SELECT intake_required FROM projects WHERE id = ?", (npid,)).fetchone()[0] == 1, "le nouveau chantier exige la fiche de prise en charge")
 h = owner.get(f"/chantiers/{npid}/esquisse").get_data(as_text=True)
 check("<svg" in h and v["title"] in h and "architecte" in h, "l'esquisse retenue est gardée avec le projet")

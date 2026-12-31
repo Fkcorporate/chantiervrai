@@ -234,6 +234,34 @@ def api():
     return jsonify(generate(request.form))
 
 
+def _ifc_to_bim(db, pid, raw, original):
+    """Une maquette IFC déposée à la création devient la version 1 de la maquette numérique : la 3D en lit les niveaux et les pièces."""
+    if len(raw) > getattr(M, "BIM_MAX", 80 * 1024 * 1024):
+        return False
+    try:
+        summary = M.IFC.parse(raw)
+    except Exception:
+        M.log(pid, M.L("Maquette IFC illisible : gardée dans le dossier, non lue pour la 3D"), db)
+        return False
+    os.makedirs(M.BIM_DIR, exist_ok=True)
+    version = (db.execute("SELECT MAX(version) FROM bim_models WHERE project_id = ?", (pid,)).fetchone()[0] or 0) + 1
+    name = f"{secrets.token_hex(12)}.ifc"
+    with open(os.path.join(M.BIM_DIR, name), "wb") as fh:
+        fh.write(raw)
+    db.execute("INSERT INTO bim_models (project_id, user_id, version, filename, original_name, summary, note, created_at) "
+               "VALUES (?,?,?,?,?,?,?,?)", (pid, M.current_user()["id"], version, name, original[:150],
+                                            json.dumps(summary, ensure_ascii=False), M._("Déposée à la création du chantier"), M.now_iso()))
+    steps = db.execute("SELECT id, name FROM steps WHERE project_id = ? ORDER BY position", (pid,)).fetchall()
+    for stry in summary.get("storeys", []):
+        words = set(M.MAT.plain(stry["name"]).replace("-", " ").split()) - {"de", "du", "la", "le", "niveau"}
+        match = next((st for st in steps if words & set(M.MAT.plain(st["name"]).replace("-", " ").split())), None)
+        if match:
+            db.execute("INSERT INTO bim_storeys (project_id, storey, step_id) VALUES (?,?,?) ON CONFLICT (project_id, storey) DO NOTHING",
+                       (pid, stry["name"], match["id"]))
+    M.log(pid, M.L("Maquette numérique version %(v)s lue : %(n)s niveau(x)", v=version, n=len(summary.get("storeys", []))), db)
+    return True
+
+
 def _wrap_create(view):
     def wrapped(*a, **kw):
         resp = view(*a, **kw)
@@ -264,6 +292,8 @@ def _wrap_create(view):
                        "VALUES (?,?,?,?,?,?,?,?,0,?)", (pid, M.current_user()["id"], "Plan", fl.filename[:150], name, fl.filename[:150],
                                                        hashlib.sha256(raw).hexdigest(), len(raw), M.now_iso()))
             n += 1
+            if ext == "ifc":
+                _ifc_to_bim(db, pid, raw, fl.filename)
         if n:
             M.log(pid, M.L("%(n)s plan(s) de l'architecte déposé(s) à la création", n=n), db)
         # L'esquisse choisie, gardée avec le projet

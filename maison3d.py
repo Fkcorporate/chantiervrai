@@ -158,7 +158,8 @@ def ifc_info(summary):
     rooms = [[{"name": x["name"], "area": x.get("area")} for x in s.get("spaces", [])] for s in sts]
     roofs = summary.get("totals", {}).get("Toiture", 0)
     # un dernier « niveau » sans pièces au-dessus des autres est souvent la toiture : on ne le compte pas comme un étage
-    if len(sts) > 1 and not rooms[-1] and any(rooms[:-1]) and not sts[-1].get("counts", {}).get("Murs"):
+    # (sans murs ni pièces, c'est le niveau de la toiture, même quand la maquette ne décrit aucune pièce)
+    if len(sts) > 1 and not rooms[-1] and not sts[-1].get("counts", {}).get("Murs"):
         sts, rooms = sts[:-1], rooms[:-1]
     return {"floors": max(1, min(len(sts), 8)), "fh": fh, "rooms": rooms if any(rooms) else None, "has_roof": bool(roofs)}
 

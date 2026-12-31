@@ -63,9 +63,9 @@ check('class="fp-answers' in h and "Avancement" in h and "versés sur" in h
 check('class="fp-hero"' in h and h.index('class="fp-hero"') < h.index('fp-answers'), "la dernière photo vérifiée en tête, la synthèse par-dessus")
 check('class="actionbar"' not in h and h.count('class="post decision"') <= 1, "une seule carte de décision, plus de barre collante en double")
 nav = h.split('<nav class="tabs')[1].split("</nav>")[0]
-check(all(x in nav for x in ("onglet=accueil", "onglet=preuves", "onglet=valider", f"{P}/conversation", "onglet=plus"))
-      and "onglet=vues" not in nav,
-      "onglets : Accueil, Preuves, À valider, Messages, Plus (Vues et Dossier passent dans le panneau)")
+check(all(x in nav for x in ('href="/"', "onglet=preuves", "/decider", f"{P}/conversation")) and "onglet=vues" not in nav
+      and "onglet=plus" in h,
+      "onglets : Accueil, Chantier, Décider, Preuves, Messages ; tout le chantier reste dans le panneau du haut")
 check("Tous mes chantiers" in h and h.count('class="dr-foot') == 1 and "Académie" not in h.split('id="fn-drawer"')[1].split("</dialog>")[0],
       "le panneau ne parle que du chantier : une sortie « Tous mes chantiers »")
 check("Fonctions masquées" in h and "data-collapsed" in h and "/compte/fonctions" in h,

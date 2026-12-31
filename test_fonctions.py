@@ -55,13 +55,13 @@ own = web(AMI)
 
 print("Onglets du propriétaire")
 h = own.get(P).get_data(as_text=True)
-tabs = h.split('class="tabs tabs-5"')[1].split("</nav>")[0]
-order = [tabs.index(x) for x in (">Accueil<", ">Preuves<", "onglet=valider", "/conversation", "onglet=plus")]
-check(order == sorted(order), "Accueil · Preuves · À valider · Messages · Plus, dans cet ordre")
+tabs = h.split('class="tabs tabs-5 obar"')[1].split("</nav>")[0]
+order = [tabs.index(x) for x in ('data-ob="home"', 'data-ob="site"', 'data-ob="decide"', 'data-ob="proofs"', 'data-ob="chat"')]
+check(order == sorted(order), "Accueil · Chantier · Décider · Preuves · Messages, dans cet ordre (la même barre partout)")
 with A.app.test_request_context():
     from flask import g as _g
     n_dec = A.pending_decisions(vid)
-badge = re.search(r'aria-label="(\d+) à valider">(\d+)</em>', tabs)
+badge = re.search(r'aria-label="(\d+) à voir">(\d+)</em>', tabs)
 check(n_dec >= 1 and badge and int(badge.group(1)) >= n_dec,   # + ce qui attend côté béton et qualité, pour ce propriétaire
       f"pastille « À valider » : {badge and badge.group(1)} décision(s) en attente")
 check("bb-plus" not in tabs and 'class="tabs-fn"' not in tabs, "ni bouton « + » ni « Toutes les fonctions » en double dans la barre")
@@ -78,7 +78,7 @@ check(full.count('class="post') >= 4 and "Argent suivi" in full and "Accueil du 
 
 print("À valider")
 hv = own.get(P + "?onglet=valider").get_data(as_text=True)
-check("À valider" in hv and "attendent votre accord" in hv and hv.count('class="dv"') == int(badge.group(1)), "une carte par décision (béton et qualité compris), avec le total en attente")
+check("À valider" in hv and "attendent votre accord" in hv and n_dec <= hv.count('class="dv"') <= int(badge.group(1)), "une carte par décision (béton et qualité compris), avec le total en attente")
 buy = s.execute("SELECT id FROM purchase_requests WHERE project_id = ? AND status = 'demande' ORDER BY id LIMIT 1", (vid,)).fetchone()
 if buy:
     tk = csrf(own, P + "?onglet=valider")

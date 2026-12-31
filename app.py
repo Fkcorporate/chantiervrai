@@ -14448,6 +14448,9 @@ import espace_pro as ESPACE_PRO  # noqa: E402
 ESPACE_PRO.init(sys.modules[__name__])
 import esquisse as ESQUISSE  # noqa: E402
 ESQUISSE.init(sys.modules[__name__])
+# Décider : une seule pile pour tout ce qui attend le propriétaire, et sa barre du bas, la même partout
+import decider as DECIDER  # noqa: E402
+DECIDER.init(sys.modules[__name__])
 
 init_db()
 
@@ -14455,3 +14458,6 @@ init_db()
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),
             debug=os.environ.get("FLASK_DEBUG") == "1")
+# Contrôle du déploiement : le serveur dit au démarrage s'il lui manque des fichiers de la livraison
+import deploy_check as DEPLOY  # noqa: E402
+DEPLOY.init(sys.modules[__name__])

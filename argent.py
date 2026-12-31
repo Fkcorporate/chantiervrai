@@ -28,6 +28,20 @@ def money_short(n):
     return ("−" if neg else "") + txt
 
 
+def cash_gap(p):
+    """Le pire mois de trésorerie du plan de financement, ou None : pour dire « budget tenu, mais argent prévu insuffisant »."""
+    key = "_cash_gap_%s" % p["id"]
+    if key in g:
+        return g.get(key)
+    try:
+        _s, _r, _pr, pl, _d = M.fin_state(M.get_db(), p)
+        w = (pl or {}).get("worst")
+    except Exception:
+        w = None
+    setattr(g, key, w)
+    return w
+
+
 def _thumb(db, kind, ref_id):
     if kind == "etape":
         r = db.execute("SELECT id FROM proofs WHERE step_id = ? AND ok = 1 AND (kind IS NULL OR kind = 'photo') ORDER BY id DESC LIMIT 1",
@@ -147,4 +161,4 @@ def init(module):
     app = M.app
     app.add_url_rule("/chantiers/<int:project_id>/argent", "argent_page", M.login_required(page))
     app.jinja_env.globals.update(argent_chart=chart, argent_receipts=lambda p, dues: receipts(M.get_db(), p, dues),
-                                 month_name=lambda k: M.FIN.month_label(k, g.lang), ms=money_short)
+                                 month_name=lambda k: M.FIN.month_label(k, g.lang), ms=money_short, cash_gap=cash_gap)

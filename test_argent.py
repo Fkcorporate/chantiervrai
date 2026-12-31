@@ -46,7 +46,7 @@ with A.app.test_request_context():
 h = owner.get(f"/chantiers/{pid}/argent").get_data(as_text=True)
 check('class="ag-wal"' in h and "Reste à payer" in h and "10 M" in h, "le reste à payer en grand")
 check("Vérifier et payer Koffi" in h and "Dalle basse" in h, "le prochain paiement, prouvé par photos")
-check("Il manquera jusqu" in h and "2,95 M" in h, "le manque d'argent à venir, au plus bas")
+check("Il vous manquera jusqu" in h and "2,95 M" in h and "reste dans le budget" in h, "le manque d'argent à venir, au plus bas")
 check('class="cc-line"' in h, "la courbe du solde mois par mois")
 check(h.count('class="ag-tile"') == 5, "les 5 tuiles du détail")
 check(h.count('<details class="rc ') == 4, "les 4 derniers paiements en reçus")

@@ -111,7 +111,7 @@ check("Dites ce qu'il faut reprendre" in html(post(own, BET, dict(action="refuse
       "refus sans motif impossible")
 vals = html(own.get(f"/chantiers/{pid}?onglet=valider"))
 check("Ferraillage à vérifier : Semelles" in vals, "la demande apparaît dans « À valider »")
-check("à prendre" in html(own.get("/")) and "Ferraillage à vérifier : Semelles" in html(own.get("/")), "et sur l'accueil, en tête, avec le nom du chantier")
+check("À décider" in html(own.get("/")) and "Ferraillage à vérifier : Semelles" in html(own.get("/decider")), "et dans la pile « À décider » de l'accueil, avec le nom du chantier")
 h = html(post(own, BET, dict(action="valider_arret", pour_id=po["id"]), hub))
 check("Cochez chaque point" in h and last_pour()["status"] == "arret",
       "à distance, le propriétaire doit cocher les 4 points vus sur les photos")

@@ -76,9 +76,9 @@ check("maison3d.js" in h, "le moteur 3D est chargé")
 
 # 4. Menu du propriétaire
 hh = own.get("/").get_data(as_text=True)
-bb = re.search(r'<nav class="bottombar".*?</nav>', hh, re.S).group(0)
-check(["Accueil", "Mon chantier", "Paiements"] == re.findall(r'</span><span>([^<]+)</span></a>', bb) and "bb-plus" in bb,
-      "menu du bas : Accueil · Mon chantier · ＋ · Paiements · Plus")
+bb = re.search(r'<nav class="tabs tabs-5 obar".*?</nav>', hh, re.S).group(0)
+check(re.findall(r'data-ob="(\w+)"', bb) == ["home", "site", "decide", "proofs", "chat"] and 'class="bottombar"' not in hh,
+      "menu du bas : Accueil · Chantier · Décider · Preuves · Messages, le reste dans le menu du haut")
 sheet = hh.split('id="nav-sheet"')[1].split("</dialog>")[0]
 check("Carte" in sheet and "Assistant" in sheet and "Aide" in sheet, "Carte, Assistant et Aide restent dans « Plus »")
 r = own.get("/mon-chantier")

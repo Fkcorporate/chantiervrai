@@ -133,7 +133,7 @@ assert one("SELECT COUNT(*) FROM notifications WHERE title LIKE '%Stock bas%'")[
 post(chef, sp, dict(action="sortie", material="Ciment", qty="8", step_id=st1["id"]), sp)          # 12 restants <= 15
 assert one("SELECT COUNT(*) FROM notifications WHERE title LIKE '%Stock bas%' AND channel='app'")[0] == 3   # proprio, finance, chef
 h = html(own.get(sp))
-assert "Stock bas : à recommander" in h and "BL 4512" in h
+assert "stock bas (" in h and "à recommander" in h and "BL 4512" in h
 post(chef, sp, dict(action="inventaire", material="Ciment", qty="9"), sp)           # il en manque 3
 assert one("SELECT qty FROM stock_moves WHERE kind='inventaire'")[0] == -3
 assert one("SELECT COUNT(*) FROM notifications WHERE title LIKE '%Écart d%inventaire%' AND channel='app'")[0] >= 1
