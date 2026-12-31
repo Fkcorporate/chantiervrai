@@ -54,6 +54,10 @@
   }
   function approve(card) {
     flush();
+    if (!RM && !card.classList.contains('stamp-ok')) {      // le tampon « C'est bon » se pose, puis la carte s'envole
+      card.classList.add('stamp-ok'); haptic(10);
+      setTimeout(function () { card.classList.remove('stamp-ok'); approve(card); }, 420); return;
+    }
     fly(card, 1); haptic(12);
     var p = { card: card };
     p.timer = setTimeout(function () { if (pending === p) flush(); }, 5000);
@@ -127,6 +131,7 @@
 
   if (acts) acts.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'), top = deck.querySelector('.dz-card.top'); if (!b || !top) return;
+    b.classList.remove('rip'); void b.offsetWidth; b.classList.add('rip');
     if (b.dataset.act === 'ok') approve(top); else contest(top);
   });
   document.addEventListener('keydown', function (e) {

@@ -268,7 +268,16 @@
       if (!dragging) return; dragging = false; track.classList.remove('is-dragging');
       if (x >= max * 0.92) {
         place(max); track.classList.add('is-done'); knob.innerHTML = CHECK;
-        if (form.requestSubmit) form.requestSubmit(btn); else btn.click();
+        // Arrivé au bout : la piste devient verte, une coche se dessine, des paillettes dorées éclatent
+        var lab = track.querySelector('.sp-label'); lab.textContent = btn.dataset.done || (window.CV_T && CV_T['Paiement envoyé']) || 'Paiement envoyé';
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          var cf = document.createElement('span'); cf.className = 'sp-conf'; cf.setAttribute('aria-hidden', 'true');
+          for (var k = 0; k < 14; k++) { var q = document.createElement('i'); q.style.setProperty('--x', (Math.random() * 100) + '%'); q.style.setProperty('--r', (Math.random() * 360) + 'deg');
+            q.style.setProperty('--d', (Math.random() * 0.25) + 's'); q.style.background = ['#E8CB97', '#F1DBAE', '#4ADE80', '#FFFFFF'][k % 4]; cf.appendChild(q); }
+          track.appendChild(cf);
+        }
+        if (navigator.vibrate) navigator.vibrate([12, 50, 18]);
+        setTimeout(function () { if (form.requestSubmit) form.requestSubmit(btn); else btn.click(); }, 650);
       } else reset();
     }
     knob.addEventListener('pointerup', end);
@@ -680,3 +689,79 @@ document.addEventListener('submit', function (e) {
     f.dataset.confirmed = '1';
   }
 }, true);
+
+
+/* ============================================================ Boutons animés
+   - data-hold : maintenir 1 s pour valider (un anneau doré fait le tour ; lâcher avant annule)
+   - formulaires POST : le bouton se resserre en cercle qui tourne pendant l'envoi (plus de double envoi)
+   - tirer vers le bas pour actualiser, sur téléphone */
+(function () {
+  'use strict';
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function T(k) { return (window.CV_T && CV_T[k]) || k; }
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  /* Maintenir pour valider */
+  document.querySelectorAll('button[data-hold]').forEach(function (btn) {
+    if (btn.dataset.holdReady) return; btn.dataset.holdReady = '1';
+    var form = btn.form; if (!form) return;
+    var label = btn.innerHTML, ms = +btn.dataset.hold || 1000, t = null, raf = 0, t0 = 0, done = false;
+    btn.classList.add('hold-btn');
+    btn.innerHTML = '<span class="hb-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="hb-p" cx="22" cy="22" r="19"/></svg>' +
+      '<svg class="hb-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span class="hb-l">' + label + '</span>';
+    var lab = btn.querySelector('.hb-l'), hint = btn.dataset.holdHint || T('Maintenez pour déclarer');
+    btn.setAttribute('aria-label', (btn.textContent || '').trim() + ' · ' + hint);
+    function prog() { var k = Math.min(1, (performance.now() - t0) / ms); btn.style.setProperty('--k', k); if (k < 1) raf = requestAnimationFrame(prog); }
+    function start(e) {
+      if (done || btn.disabled) return; e.preventDefault();
+      t0 = performance.now(); btn.classList.add('holding'); lab.textContent = T('Encore un instant…'); buzz(8);
+      raf = requestAnimationFrame(prog);
+      t = setTimeout(function () {
+        done = true; btn.classList.remove('holding'); btn.classList.add('held'); btn.style.setProperty('--k', 1);
+        lab.textContent = btn.dataset.holdDone || T('Déclarée'); buzz([14, 60, 20]);
+        setTimeout(function () { if (form.requestSubmit) form.requestSubmit(); else form.submit(); }, 520);
+      }, ms);
+    }
+    function stop() { if (done) return; clearTimeout(t); cancelAnimationFrame(raf); btn.classList.remove('holding'); btn.style.setProperty('--k', 0); lab.innerHTML = label; }
+    btn.addEventListener('pointerdown', start);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, stop); });
+    btn.addEventListener('click', function (e) { if (!done) { e.preventDefault(); if (!btn.classList.contains('holding')) { btn.classList.add('hb-nudge'); lab.textContent = hint; setTimeout(function () { btn.classList.remove('hb-nudge'); lab.innerHTML = label; }, 1400); } } });
+    btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e); });
+    btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') stop(); });
+  });
+
+  /* Le bouton qui se transforme pendant l'envoi */
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (!f || (f.method || '').toLowerCase() !== 'post' || f.dataset.noMorph !== undefined || e.defaultPrevented) return;
+    var b = e.submitter || f.querySelector('button[type=submit],button:not([type])');
+    if (!b || b.classList.contains('sr-pay') || b.classList.contains('hold-btn') || b.classList.contains('morphing') || f.target === '_blank') return;
+    if (!b.classList.contains('btn') || b.closest('.sheet,dialog,.dz-sheet')) return;
+    var w = b.offsetWidth, h = b.offsetHeight;
+    b.style.width = w + 'px'; b.classList.add('morphing');
+    if (!RM) requestAnimationFrame(function () { b.style.width = h + 'px'; });
+    b.dataset.label = b.innerHTML; b.innerHTML = '<span class="mb-spin" aria-hidden="true"></span><span class="sr-only">' + T('Envoi…') + '</span>';
+    setTimeout(function () { b.disabled = true; }, 0);
+    setTimeout(function () {         // si la page ne change pas (fichier, erreur réseau), on rend le bouton
+      if (!document.body.contains(b)) return; b.disabled = false; b.classList.remove('morphing'); b.style.width = ''; b.innerHTML = b.dataset.label;
+    }, 12000);
+  }, false);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) document.querySelectorAll('.morphing').forEach(function (b) { b.disabled = false; b.classList.remove('morphing'); b.style.width = ''; if (b.dataset.label) b.innerHTML = b.dataset.label; }); });
+
+  /* Tirer vers le bas pour actualiser (téléphone, en haut de page) */
+  if (!('ontouchstart' in window) || document.body.classList.contains('no-ptr')) return;
+  var y0 = null, dy = 0, ptr = document.createElement('div'); ptr.className = 'ptr'; ptr.setAttribute('aria-hidden', 'true');
+  ptr.innerHTML = '<span class="ptr-brick"><i></i><i></i><i></i></span>'; document.body.appendChild(ptr);
+  document.addEventListener('touchstart', function (e) {
+    if (window.scrollY > 0 || e.touches.length > 1 || e.target.closest('input,textarea,select,canvas,.lb,.dz-deck,.tl5-stage,[data-m3d],dialog')) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0);
+    if (dy > 6 && window.scrollY <= 0) { var k = Math.min(1, dy / 110); ptr.style.setProperty('--k', k); ptr.classList.add('on'); ptr.classList.toggle('ready', k >= 1); }
+  }, { passive: true });
+  document.addEventListener('touchend', function () {
+    if (y0 === null) return; y0 = null;
+    if (ptr.classList.contains('ready')) { ptr.classList.add('go'); buzz(10); setTimeout(function () { location.reload(); }, 380); }
+    else { ptr.classList.remove('on', 'ready'); ptr.style.setProperty('--k', 0); }
+  }, { passive: true });
+})();

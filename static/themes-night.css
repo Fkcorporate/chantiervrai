@@ -1219,3 +1219,49 @@ body.theme-nuit .py-verdict.ok{background:#11271C;color:#74DBA8}
 body.theme-nuit .py-verdict.wait{background:#101B16;color:#F3A188}
 body.theme-nuit .py-verdict.wait b{color:#F3A188}
 body.theme-nuit .py-complex{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-dot{background:#11271C;color:#ECE8DD}
+body.theme-nuit .sx-dot.t-done{background:#11271C;color:#ECE8DD}
+body.theme-nuit .sx-chip.warn{background:#251F14;color:#74DBA8}
+body.theme-nuit .sx-now{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-now-it{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-now-it.decl{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-now-img{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-mini{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-start{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .sx-flt button{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-fam{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-st::before{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-node{background:#101B16;color:#93A69D}
+body.theme-nuit a.sx-card:hover{background:#101B16;color:#ECE8DD}
+body.theme-nuit a.sx-card:active{background:#101B16;color:#ECE8DD}
+body.theme-nuit .st-attente .sx-t b{color:#74DBA8}
+body.theme-nuit .st-en_cours .sx-card{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sx-card.decl{background:#101B16;color:#ECE8DD}
+body.theme-nuit .st-paye .sx-t small{color:#74DBA8}
+body.theme-nuit .st-attente .sx-amt{color:#74DBA8}
+body.theme-nuit .sx-prog>span{background:#11271C;color:#ECE8DD}
+body.theme-nuit .sx-prog em{color:#F3A188}
+body.theme-nuit .sx-tag{background:#101B16;color:#74DBA8}
+body.theme-nuit .sx-tag.warn{background:#251F14;color:#F3A188}
+body.theme-nuit .sx-tag.bad{background:#2A1912;color:#F3A188}
+body.theme-nuit .sx-tag.blue{background:#14202E;color:#A4C6F4}
+body.theme-nuit .rg-opt{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .rg-ic{background:#101B16;color:#E3C48E}
+body.theme-nuit .rg-opt::after{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .rg-others{background:#101B16;color:#ECE8DD}
+body.theme-nuit .rg-others a{border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .slide-pay.is-done .sp-knob{background:#101B16;color:#74DBA8}
+body.theme-nuit .lb-burst i{background:#251F14;color:#ECE8DD}
+body.theme-nuit .lb-burst i:nth-child(odd){background:#11271C;color:#ECE8DD}
+body.theme-nuit .lb-mrow [data-c]{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .og-g[data-res=fait] legend b{color:#74DBA8}
+body.theme-nuit .og-g[data-res=fait]{background:#101B16;color:#ECE8DD}
+body.theme-nuit .tl5-steps a.on{background:#251F14;color:#74DBA8}
+body.theme-nuit .tl5-bar{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .tl5-track input::-webkit-slider-thumb{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .tl5-track input::-moz-range-thumb{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .m3d-full .m3d-view{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .m3d-full .m3d-view button[aria-pressed=true]{background:#251F14;color:#74DBA8}
+body.theme-nuit .m3d-chips i.d{background:#101B16;color:#ECE8DD}
+body.theme-nuit .m3d-fx button[aria-pressed=true],body.theme-nuit .m3d-fx button[aria-expanded=true]{background:#251F14;color:#74DBA8}
+body.theme-nuit .m3d-full .m3d-time{border-color:rgba(255,255,255,.1)}

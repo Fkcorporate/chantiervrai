@@ -315,7 +315,7 @@
       if (S('peinture')) box(X + cp + 0.15, base, ZF, X + cu0 - 0.55, yC, ZF + 0.07, MAT.wood, S('peinture'));   // bardage bois près de l'entrée
     })();
     PK = null;
-    if (inside) {
+    if (inside && cut >= 0) {                 // cut = -1 : vue « Fondations », rien au-dessus de la dalle basse
       var y0r = base + 0.08 + cut * fh;
       rooms(m, cut).forEach(function (r) {
         flat(r.x0 + 0.06, r.z0 + 0.06, r.x1 - 0.06, r.z1 - 0.06, y0r + 0.02, MAT.room, 'done', { room: r.n });
@@ -620,7 +620,8 @@
       if (auto && now - idle > 2500) { yaw += 0.0026; dirty = true; }
       var W = cv.width, H = cv.height;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-      var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      var yv = yaw + tiltY, pv = Math.max(0.1, Math.min(1.3, pitch + tiltP));      // relief : le téléphone penché fait bouger la maison
+      var cy = Math.cos(yv), sy = Math.sin(yv), cp = Math.cos(pv), sp = Math.sin(pv);
       var vx3 = sy * cp, vy3 = sp, vz3 = cy * cp;
       var R = span * (opt.inside ? 0.86 : 1.08) / zoom, foc = Math.min(W * 1.05, H * 1.4), lift = isRoad ? 0.6 : (m.floors * m.fh) * 0.35;
       function pr(v) {
@@ -742,6 +743,23 @@
     function loop() { if (!raf) raf = requestAnimationFrame(draw); }
     function refresh() { build(); hasCur = !RM && polys.some(function (p) { return p.st === 'cur'; }); loop(); }
 
+    // Relief : en penchant le téléphone, la maison bouge doucement (gyroscope, sauf « réduire les animations »)
+    var tiltY = 0, tiltP = 0, tilt0 = null, tiltAsked = false;
+    function onTilt(e) {
+      if (e.gamma == null || drag) return;
+      if (!tilt0) tilt0 = { g: e.gamma, b: e.beta };
+      var gy = Math.max(-25, Math.min(25, e.gamma - tilt0.g)), bt = Math.max(-25, Math.min(25, e.beta - tilt0.b));
+      tiltY += (gy * 0.012 - tiltY) * 0.25; tiltP += (-bt * 0.006 - tiltP) * 0.25; loop();
+    }
+    function askTilt(cb) {
+      if (tiltAsked || !window.DeviceOrientationEvent) { if (cb) cb(!!tiltAsked); return; } tiltAsked = true;
+      try {
+        if (typeof DeviceOrientationEvent.requestPermission === 'function')      // iPhone : il faut le demander après un toucher
+          DeviceOrientationEvent.requestPermission().then(function (r) { var ok = r === 'granted'; if (ok) window.addEventListener('deviceorientation', onTilt); else tiltAsked = false; if (cb) cb(ok); }).catch(function () { tiltAsked = false; if (cb) cb(false); });
+        else { window.addEventListener('deviceorientation', onTilt); if (cb) cb(true); }
+      } catch (er) { tiltAsked = false; if (cb) cb(false); }
+    }
+    function stopTilt() { window.removeEventListener('deviceorientation', onTilt); tiltAsked = false; tilt0 = null; tiltY = tiltP = 0; loop(); }
     // Manipulation au doigt et à la souris
     var drag = null, pinch = null;
     cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, yaw: yaw, pitch: pitch, x0: e.clientX, y0: e.clientY }; cv.setPointerCapture(e.pointerId); idle = performance.now() + 4000; auto = false; });
@@ -752,7 +770,12 @@
       loop();
     });
     cv.addEventListener('pointerup', function (e) {
-      if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6 && !pinch) showPart(pick(e.clientX, e.clientY));    // un simple toucher : la partie et son étape
+      if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6 && !pinch) {
+        var fsb = el.querySelector('.m3d-fs');
+        if (fsb && el.classList.contains('m3d-card') && !el.classList.contains('m3d-full')) fsb.click();   // sur la carte : un toucher ouvre en grand
+        else showPart(pick(e.clientX, e.clientY));                                                      // en grand : la partie et son étape
+      }
+      if (!el.classList.contains('m3d-used')) { el.classList.add('m3d-used'); try { localStorage.setItem('cv_m3d_seen', '1'); } catch (er) {} }
       drag = null;
     });
     cv.addEventListener('wheel', function (e) { if (!el.classList.contains('m3d-full')) return; e.preventDefault(); zoom = Math.max(0.7, Math.min(2.6, zoom * (e.deltaY < 0 ? 1.08 : 0.92))); loop(); }, { passive: false });
@@ -781,6 +804,7 @@
       },
       setState: function (st) { forced = st; refresh(); },
       setInside: function (on, f) { opt.inside = on; opt.floor = f; refresh(); },
+      tilt: function (on, cb) { if (on) askTilt(cb); else { stopTilt(); if (cb) cb(false); } },
       setModel: function (nm) {
         var was = isRoad; m = nm; isRoad = m.type === 'route';
         span = isRoad ? roadGeo(m).span : Math.max(m.w + 12, m.d + 14 + (m.style === 'moderne' ? 4 : 0), (m.floors * m.fh + 3) * 1.6);
@@ -843,16 +867,28 @@
     if (seg) seg.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-      var f = b.dataset.floor;
+      var f = b.dataset.floor, cvs = el.querySelector('canvas');
+      if (cvs && !RM) { cvs.classList.remove('m3d-swap'); void cvs.offsetWidth; cvs.classList.add('m3d-swap'); }
       v.setInside(f !== undefined && f !== '', f === undefined || f === '' ? null : +f);
+      if (navigator.vibrate) try { navigator.vibrate(5); } catch (er) {}
       el.classList.toggle('m3d-in', f !== undefined && f !== '');
     });
+    try { if (localStorage.getItem('cv_m3d_seen')) el.classList.add('m3d-used'); } catch (er) {}
+    var tb = el.querySelector('.m3d-tilt');
+    if (tb) { if (RM || !window.DeviceOrientationEvent || !('ontouchstart' in window)) tb.hidden = true;
+      tb.addEventListener('click', function () { var on = tb.getAttribute('aria-pressed') !== 'true';
+        v.tilt(on, function (ok) { tb.setAttribute('aria-pressed', ok ? 'true' : 'false'); }); }); }
+    var mb = el.querySelector('.m3d-more');
+    if (mb) mb.addEventListener('click', function () { var on = !el.classList.contains('m3d-showmore'); el.classList.toggle('m3d-showmore', on); mb.setAttribute('aria-expanded', on ? 'true' : 'false'); });
     var full = el.querySelector('.m3d-fs');
     if (full) full.addEventListener('click', function () {
-      el.classList.toggle('m3d-full'); document.body.classList.toggle('m3d-lock', el.classList.contains('m3d-full'));
-      full.setAttribute('aria-pressed', el.classList.contains('m3d-full') ? 'true' : 'false');
+      el.classList.toggle('m3d-full'); var on = el.classList.contains('m3d-full'); document.body.classList.toggle('m3d-lock', on);
+      full.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on) { el.classList.add('m3d-fhint-on'); clearTimeout(el._fh); el._fh = setTimeout(function () { el.classList.remove('m3d-fhint-on'); }, 3800); }
+      else { el.classList.remove('m3d-showmore', 'm3d-fhint-on'); if (mb) mb.setAttribute('aria-expanded', 'false'); }
       setTimeout(v.redraw, 30);
     });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && full && el.classList.contains('m3d-full')) full.click(); });
   }
   function esquisse(o) {
     // o : {type, levels, surface, roof, pool, fence} venant du formulaire de création
@@ -868,7 +904,8 @@
     var seg = el.querySelector('.m3d-view'); if (!seg) return;
     var cur = seg.querySelector('[aria-pressed=true]'), keep = cur ? cur.dataset.floor : '';
     seg.innerHTML = '<button type="button" aria-pressed="' + (keep === '' ? 'true' : 'false') + '" data-floor="">' + T.ext + '</button>';
-    for (var f = 0; f < m.floors; f++) seg.innerHTML += '<button type="button" aria-pressed="' + (keep === String(f) ? 'true' : 'false') + '" data-floor="' + f + '">' + (f === 0 ? T.rdc : T.lvl.replace('__N__', f)) + '</button>';
+    for (var f = m.floors - 1; f >= 0; f--) seg.innerHTML += '<button type="button" aria-pressed="' + (keep === String(f) ? 'true' : 'false') + '" data-floor="' + f + '">' + (f === 0 ? T.rdc : T.lvl.replace('__N__', f)) + '</button>';
+    if (T.fond) seg.innerHTML += '<button type="button" aria-pressed="' + (keep === '-1' ? 'true' : 'false') + '" data-floor="-1">' + T.fond + '</button>';
   }
   /* ------------------------------------------------------------ Maquette sur mesure (atelier) */
   function withCustom(m, data) {
