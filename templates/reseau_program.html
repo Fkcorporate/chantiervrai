@@ -57,14 +57,14 @@
 <div class="grid3"><label>{{ _("Région") }}<input name="region" maxlength="60"></label><label>{{ _("Revêtement") }}<select name="surface">{% for k, v in SURFACES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
 <label>{{ _("Marché") }}<select name="contract_id"><option value="">–</option>{% for x in contracts %}<option value="{{ x.c.id }}">{{ x.c.ref }}</option>{% endfor %}</select></label></div>
 <div class="grid2"><label>{{ _("PK de début") }}<input name="pk_from" required placeholder="0+000"></label><label>{{ _("PK de fin") }}<input name="pk_to" required placeholder="12+500"></label></div>
-<div class="grid2"><label>{{ _("Début : latitude, longitude") }}<span class="er-ll"><input name="lat_a" inputmode="decimal" placeholder="7.672"><input name="lng_a" inputmode="decimal" placeholder="-5.580"></span></label>
-<label>{{ _("Fin : latitude, longitude") }}<span class="er-ll"><input name="lat_b" inputmode="decimal" placeholder="7.760"><input name="lng_b" inputmode="decimal" placeholder="-5.500"></span></label></div>
+<div class="grid2"><label>{{ _("Début : latitude, longitude") }}<span class="er-ll"><input name="lat_a" inputmode="decimal" placeholder="7.672"><input name="lng_a" aria-label="{{ _("Longitude") }}" inputmode="decimal" placeholder="-5.580"></span></label>
+<label>{{ _("Fin : latitude, longitude") }}<span class="er-ll"><input name="lat_b" inputmode="decimal" placeholder="7.760"><input name="lng_b" aria-label="{{ _("Longitude") }}" inputmode="decimal" placeholder="-5.500"></span></label></div>
 <label>{{ _("État actuel") }}<select name="state"><option value="">{{ _("Pas encore noté") }}</option>{% for k, v in STATES.items() %}<option value="{{ k }}">{{ k }} · {{ v }}</option>{% endfor %}</select></label>
 <button class="btn" type="submit">{{ _("Ajouter") }}</button></form></details>
 <details class="er-new"><summary>{{ _("Importer des tronçons (fichier CSV)") }}</summary>
 <form method="post" enctype="multipart/form-data" class="stack">{{ csrf() }}<input type="hidden" name="action" value="import"><input type="hidden" name="anchor" value="#troncons">
 <p class="muted small">{{ _("Une ligne par tronçon, séparée par des points-virgules : code ; nom ; région ; revetue ou terre ; PK début ; PK fin ; latitude début ; longitude début ; latitude fin ; longitude fin ; référence du marché.") }}</p>
-<input type="file" name="csv" accept=".csv,text/csv" required><button class="btn ghost" type="submit">{{ _("Importer") }}</button></form></details>
+<input type="file" name="csv" accept=".csv,text/csv" required aria-label="{{ _("Fichier CSV") }}"><button class="btn ghost" type="submit">{{ _("Importer") }}</button></form></details>
 </div>{% endif %}
 </section>
 

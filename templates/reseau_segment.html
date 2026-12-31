@@ -24,7 +24,7 @@
 <section class="card er-list"><div class="er-h"><b>{{ _("État du tronçon") }}</b></div>
 {% if role in ('controle', 'gestionnaire', 'moad') %}<form method="post" enctype="multipart/form-data" class="er-state">{{ csrf() }}<input type="hidden" name="action" value="state">
 <div class="er-seg5" role="radiogroup">{% for k, v in STATES.items() %}<label class="st-{{ k }}"><input type="radio" name="state" value="{{ k }}"{% if s.state == k %} checked{% endif %}><span>{{ k }}</span><small>{{ v }}</small></label>{% endfor %}</div>
-<input name="note" maxlength="300" placeholder="{{ _('Constat : ornières, nids-de-poule, fossés bouchés…') }}"><input type="file" name="photo" accept="image/*" capture="environment" multiple>
+<input name="note" aria-label="{{ _("Constat") }}" maxlength="300" placeholder="{{ _('Constat : ornières, nids-de-poule, fossés bouchés…') }}"><input type="file" name="photo" aria-label="{{ _("Photos") }}" accept="image/*" capture="environment" multiple>
 <button class="btn small" type="submit">{{ _("Noter l'état") }}</button></form>{% endif %}
 <ul>{% for x in states %}<li class="er-li"><span><span class="st-pill st-{{ x.state }}">{{ x.state }} · {{ STATES.get(x.state) }}</span> {{ x.note or '' }}<small>{{ d(x.created_at) }}{% if x.who %} · {{ x.who }}{% endif %}</small></span></li>{% endfor %}</ul>
 </section>
@@ -45,7 +45,7 @@
   var el = document.getElementById('er-map'); if (!window.L || !el) return;
   var a = [{{ s.lat_a }}, {{ s.lng_a }}], b = [{{ s.lat_b }}, {{ s.lng_b }}];
   var map = L.map(el, {scrollWheelZoom: false}).setView(a, 12);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Esri, Maxar'}).addTo(map);
+  L.tileLayer({{ sat_tiles_url()|tojson }}, {maxZoom: 19, attribution: {{ sat_credit()|tojson }}, maxNativeZoom: {{ sat_max() }}}).addTo(map);
   L.polyline([a, b], {color: '#E7C98E', weight: 7}).addTo(map);
   {{ photos|map('er_ph_json')|list|tojson }}.forEach(function (p) { if (p.lat) L.circleMarker([p.lat, p.lng], {radius: 5, color: '#fff', weight: 2, fillColor: p.ok ? '#1F7A4D' : '#B4361F', fillOpacity: 1}).addTo(map); });
   map.fitBounds([a, b], {padding: [30, 30]});

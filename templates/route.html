@@ -90,8 +90,8 @@
   if (!window.L || !el) { if (el) el.classList.add('rd-nomap'); return; }
   var pts = {{ pts|tojson }}, secs = {{ sec_state|tojson }}, photos = {{ proofs|tojson }}, colors = {{ TRADE_COLORS|tojson }};
   var map = L.map(el, {scrollWheelZoom: false}).setView([{{ p.lat }}, {{ p.lng }}], 13);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-              {maxZoom: 20, attribution: 'Esri, Maxar, Earthstar'}).addTo(map);
+  L.tileLayer({{ sat_tiles_url()|tojson }},
+              {maxZoom: 20, attribution: {{ sat_credit()|tojson }}, maxNativeZoom: {{ sat_max() }}}).addTo(map);
   var colorOf = function (t) { return t === 'r_chau' ? '#9AA39E' : (t === 'r_terr' ? '#8A6A3B' : (t ? (colors[t] || '#9AA39E') : '#F4F1EA')); };
   if (pts.length >= 2) {
     L.polyline(pts, {color: '#0C2A1E', weight: 11, opacity: .55}).addTo(map);
