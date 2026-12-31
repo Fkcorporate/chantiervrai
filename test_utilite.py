@@ -57,7 +57,7 @@ check(len(small) < len(full) / 2 and max(Image.open(io.BytesIO(small)).size) == 
 check(f"/photos/{pr['id']}/vignette" in html(own.get(f"/chantiers/{pid}?onglet=preuves")), "les cartes de preuve chargent la vignette")
 check(A.app.test_client().get(f"/photos/{pr['id']}/vignette").status_code in (302, 401, 403), "vignette protégée")
 
-check("en attente de la validation du propriétaire" in html(chef.get(f"/chantiers/{pid}")), "le chef voit que l'étape attend le propriétaire")
+check("en attente du propriétaire" in html(chef.get(f"/chantiers/{pid}")), "le chef voit que l'étape attend le propriétaire")
 
 h = html(own.get(f"/chantiers/{pid}"))
 check('class="actionbar"' not in h and 'class="post decision"' not in h and 'onglet=valider' in h.split('fp-answers')[1][:1500],

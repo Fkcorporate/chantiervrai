@@ -278,8 +278,11 @@ def trust(pr_id):
     r = db.execute("SELECT pr.*, s.name AS step_name FROM proofs pr JOIN steps s ON s.id = pr.step_id WHERE pr.id = ?", (pr_id,)).fetchone()
     if not r:
         return "{}"
-    p = db.execute("SELECT * FROM projects WHERE id = ?", (r["project_id"],)).fetchone()
-    s = site(p)
+    cache = g.setdefault("_trust_site", {})            # une page de preuves : le chantier et sa parcelle lus une seule fois
+    if r["project_id"] not in cache:
+        p0 = db.execute("SELECT * FROM projects WHERE id = ?", (r["project_id"],)).fetchone()
+        cache[r["project_id"]] = (p0, site(p0))
+    p, s = cache[r["project_id"]]
     out = {"ok": bool(r["ok"])}
     ps = pos(r)
     if s and ps:

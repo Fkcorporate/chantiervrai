@@ -62,7 +62,7 @@ with A.app.test_request_context():
 check(hm["style"] == "moderne" and hm["roof"] == "dalle", "maquette : style moderne, toit-terrasse")
 check(hm.get("goal") and hm.get("photo") and "dalle0" in hm["photo"]["cur"], "maquette : objectif et « vu sur la photo »")
 h = H.unescape(owner.get(f"/chantiers/{pid}").get_data(as_text=True))
-check("adn-card" in h and "Vu sur la photo du" in h and "m3d-goal" in h, "accueil : carte Aujourd'hui / Demain et bascule de la maquette")
+check("adn-card" in h and "Ce que l'IA voit le" in h and "m3d-goal" in h, "accueil : carte Aujourd'hui / Demain et bascule de la maquette")
 r = owner.get(f"/chantiers/{pid}/image-projet/fichier")
 check(r.status_code == 200 and r.mimetype == "image/jpeg", "image du projet servie au propriétaire")
 check(other.get(f"/chantiers/{pid}/image-projet/fichier").status_code in (403, 404), "image du projet refusée hors du chantier")

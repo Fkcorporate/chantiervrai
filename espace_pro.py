@@ -411,11 +411,32 @@ def demo(db, ago):
                     "Gaines posées avant le coulage comme prévu, travail propre.", ago(10)))
 
 
+def _wrap_register(view):
+    """Inscription particulier : on garde où vit la personne (diaspora ou sur place) pour lui parler juste (euros, décalage, preuves)."""
+    def wrapped(*a, **kw):
+        resp = view(*a, **kw)
+        try:
+            if request.method == "POST" and getattr(resp, "status_code", 200) in (302, 303):
+                res = request.form.get("residence")
+                email = (request.form.get("email") or "").strip().lower()
+                if res in ("diaspora", "local") and email:
+                    db = M.get_db()
+                    db.execute("UPDATE users SET residence = ? WHERE lower(email) = ? AND residence IS NULL", (res, email))
+                    db.commit()
+        except Exception:
+            pass
+        return resp
+    wrapped.__name__ = view.__name__
+    return wrapped
+
+
 def init(module):
     global M, _
     M = module
     _ = M._
     M.SCHEMA += SCHEMA
+    M.MIGRATIONS.setdefault("users", []).append(("residence", "TEXT"))
+    M.app.view_functions["register"] = _wrap_register(M.app.view_functions["register"])
     M.MEMBER_ROLES.setdefault("artisan", "artisan")
     M.MEMBER_ACCESS.setdefault("artisan", "intervenant")
     M.MEMBER_RIGHTS.setdefault("artisan", set())

@@ -271,8 +271,9 @@ check(kanga.get(PU).status_code == 404, "Kanga n'est pas dans le programme 2027"
 
 print("Inscription d'un gestionnaire de réseau")
 anon = A.app.test_client()
-h = anon.get("/inscription").get_data(as_text=True)
-check("Gestionnaire de réseau routier" in h, "profil proposé à l'inscription")
+h = anon.get("/inscription?role=reseau").get_data(as_text=True)
+check("Gestionnaire de réseau routier" in h and "role=reseau" in anon.get("/pro/inscription").get_data(as_text=True),
+      "profil proposé à l'inscription, depuis l'Espace pro")
 tok = re.search(r'name="csrf" value="([^"]+)"', h).group(1)
 r = anon.post("/inscription", data={"csrf": tok, "name": "Agence test", "email": "agence.test@exemple.ci", "password": "Un-Mot-De-Passe-2026!", "role": "reseau", "terms": "1"})
 u = one("SELECT * FROM users WHERE email = 'agence.test@exemple.ci'")

@@ -171,17 +171,28 @@ def goal_upload(project_id):
         abort(403)
     f = request.files.get("image")
     if not f or not f.filename:
-        flash(_("Choisissez l'image du projet (JPEG ou PNG)."), "err")
+        flash(_("Choisissez l'image du projet (JPEG, PNG ou PDF)."), "err")
         return _back(project_id)
     raw = f.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         flash(_("Image trop lourde (15 Mo maximum)."), "err")
         return _back(project_id)
+    if raw[:5] == b"%PDF-":
+        # Vue de l'architecte en PDF : on prend la première page comme image du projet
+        try:
+            from services import plan_export
+            img = plan_export.pdf_page_to_image(raw, 0, max_side=2000)
+        except Exception:
+            img = None
+        if img is None:
+            flash(_("Ce PDF ne se lit pas. Envoyez la vue de la maison en JPEG, en PNG ou en PDF d'une page."), "err")
+            return _back(project_id)
+        buf = io.BytesIO(); img.save(buf, "JPEG", quality=90); raw = buf.getvalue()
     try:
         img = Image.open(io.BytesIO(raw))
         img.load()
     except (UnidentifiedImageError, OSError, ValueError):
-        flash(_("Ce fichier n'est pas une image lisible. Envoyez un JPEG ou un PNG."), "err")
+        flash(_("Ce fichier n'est pas une image lisible. Envoyez un JPEG, un PNG ou un PDF."), "err")
         return _back(project_id)
     name = M.save_image(img, GOAL_DIR, max_side=2000, prefix=f"goal{project_id}_")
     old = _col(p, "goal_image")

@@ -143,7 +143,7 @@ INSP_STATUS = {"demandee": "Demandée", "acceptee": "Acceptée", "refusee": "Ref
 VERDICTS = {"conforme": "Conforme", "reserves": "Conforme avec réserves", "non_conforme": "Non conforme"}
 # Textes du script de capture (static/chef.js), traduits et transmis a la page
 JS_STRINGS = [
-    "Même prise, la dernière fois", "Touchez pour arrêter", "Glissez une demande : à droite pour accepter, à gauche pour refuser", "Carte indisponible sans connexion. Le reste de la page fonctionne.", "Contestée par le propriétaire", "Contester cette photo", "Sur la parcelle", "Même endroit que la dernière fois", "Téléphone droit", "Photo prise automatiquement", "vers le nord", "vers le nord-est", "vers l'est", "vers le sud-est", "vers le sud", "vers le sud-ouest", "vers l'ouest", "vers le nord-ouest", "Vous êtes au bon endroit", "Tournez-vous %(d)s, comme la dernière fois", "Avancez de %(n)s m %(d)s", "pour reprendre le même angle que la dernière fois", "Le cercle vert : là où la photo a été prise la dernière fois", "Prochaine photo", "GPS imprécis (%(a)s m) : attendez à découvert", "Hors de la parcelle · GPS précis à %(a)s m", "Sur la parcelle · GPS précis à %(a)s m", "Sans réseau : version gardée sur le téléphone", "Repère",
+    "Même prise, la dernière fois", "Touchez pour arrêter", "Glissez une demande : à droite pour accepter, à gauche pour refuser", "Carte indisponible sans connexion. Le reste de la page fonctionne.", "Contestée par le propriétaire", "Contester cette photo", "Entourer un défaut", "C'est bon", "Approuvée", "Glissez vers le haut pour la fiche", "Effacer", "Un mot pour le chef (facultatif)", "Annuler", "Envoyer au chef", "Entourez ce qui ne va pas", "Dessinez sur la photo pour montrer le défaut.", "Défaut entouré sur la photo", "Voir le défaut entouré", "Pas de réseau : réessayez", "Maintenez pour déclarer", "Encore un instant…", "Déclarée", "Fait", "Paiement envoyé", "Envoi…", "Sur la parcelle", "Même endroit que la dernière fois", "Téléphone droit", "Photo prise automatiquement", "vers le nord", "vers le nord-est", "vers l'est", "vers le sud-est", "vers le sud", "vers le sud-ouest", "vers l'ouest", "vers le nord-ouest", "Vous êtes au bon endroit", "Tournez-vous %(d)s, comme la dernière fois", "Avancez de %(n)s m %(d)s", "pour reprendre le même angle que la dernière fois", "Le cercle vert : là où la photo a été prise la dernière fois", "Prochaine photo", "GPS imprécis (%(a)s m) : attendez à découvert", "Hors de la parcelle · GPS précis à %(a)s m", "Sur la parcelle · GPS précis à %(a)s m", "Sans réseau : version gardée sur le téléphone", "Repère",
     "Choisir un fichier", "Choisir des fichiers", "Aucun fichier choisi", "%(n)s fichiers choisis", "Changer",
     "Afficher le mot de passe", "Masquer le mot de passe",
     "Hors ligne : vos photos prises dans l'application sont gardées et partiront au retour du réseau.",
@@ -13279,7 +13279,7 @@ def demo_cli(force):
         QUALITE.mark_checks(db, st[2], insp, _("Point d'arrêt validé avant coulage"))   # ferraillage vu avant le coulage
         # Fiche du projet, parcelle, architecte, maquette IFC en deux versions, capteurs
         parcel = [[5.35228, -3.88942], [5.35229, -3.88898], [5.35192, -3.88896], [5.35191, -3.88941]]
-        db.execute("UPDATE projects SET building_type = 'immeuble', levels = 1, surface_land = 600, surface_floor = 240, "
+        db.execute("UPDATE projects SET building_type = 'maison', levels = 1, rooms = 4, bathrooms = 3, surface_land = 600, surface_floor = 240, "
                    "land_title = 'ACD n° 2019-0457', land_ref = 'Lot 24, îlot 7', commune = 'Bingerville', "
                    "permit_ref = 'PC 0812/2026', parcel = ? WHERE id = ?", (json.dumps(parcel), pid))
         arch = user("Yao Kouassi", "architecte@demo.fondarox.ci", "pro", "07 11 22 33 44")
@@ -14452,12 +14452,17 @@ ESQUISSE.init(sys.modules[__name__])
 import decider as DECIDER  # noqa: E402
 DECIDER.init(sys.modules[__name__])
 
+# Gestes : entourer un défaut, approuver d'un double toucher, faire défiler le chantier jour après jour
+import gestes as GESTES  # noqa: E402
+GESTES.init(sys.modules[__name__])
 init_db()
+
+
+# Contrôle du déploiement : le serveur dit au démarrage s'il lui manque des fichiers de la livraison
+import deploy_check as DEPLOY  # noqa: E402
+DEPLOY.init(sys.modules[__name__])
 
 
 if __name__ == "__main__":
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),
             debug=os.environ.get("FLASK_DEBUG") == "1")
-# Contrôle du déploiement : le serveur dit au démarrage s'il lui manque des fichiers de la livraison
-import deploy_check as DEPLOY  # noqa: E402
-DEPLOY.init(sys.modules[__name__])

@@ -67,4 +67,27 @@ r = own.post(f"/chantiers/1/etapes/{st['id']}/valider", data={"csrf": t, "pay_re
 after = s.execute("SELECT status FROM steps WHERE id = ?", (st["id"],)).fetchone()[0]
 check(after in ("versement", "paye") or "Validation impossible" in r.get_data(as_text=True),
       f"glisser jusqu'au bout envoie la validation (statut : {after})")
+# Étapes et paiements v5
+h = own.get("/chantiers/1?onglet=etapes").get_data(as_text=True)
+check('class="sx"' in h and 'class="sx-sum"' in h and "réalisé" in h, "étapes : un seul résumé clair (réalisé, payé)")
+check("validé 0 %" not in h and "FCFA ·" not in h, "plus de « validé 0 % · prévu 0 % » ni de montant répété")
+check(h.count('class="sx-st ') == s.execute("SELECT COUNT(*) FROM steps WHERE project_id = 1").fetchone()[0], "une ligne par étape")
+check('class="sx-flt"' in h and 'data-f="attente"' in h, "filtres : Toutes, À valider, En cours, À venir, Payées")
+check("Validée · paiement en cours" in h or "Vérifier et payer" in h, "l'étape validée se lit d'un coup d'œil")
+check("Contrôles 0/" not in h, "pas de compteur de contrôles sur les étapes à venir")
+# Inscription : particulier d'abord, les pros à part
+pub = A.app.test_client()
+r = pub.get("/inscription").get_data(as_text=True)
+check('name="residence" value="diaspora"' in r and 'value="local"' in r and 'type="hidden" name="role" value="proprio"' in r,
+      "inscription : « Vous faites construire » à l'étranger (diaspora) ou en Côte d'Ivoire")
+check('value="chef"' not in r and 'value="fournisseur"' not in r and "/pro/inscription" in r, "les profils pro ne sont plus mêlés : lien vers l'Espace pro")
+r = pub.get("/inscription?role=chef").get_data(as_text=True)
+check('value="chef"' in r and 'value="fournisseur"' not in r and 'name="residence"' not in r, "invitation d'un chef : seul son profil s'affiche")
+t = re.search(r'name="csrf" value="([^"]+)"', pub.get("/inscription").get_data(as_text=True)).group(1)
+r = pub.post("/inscription", data=dict(csrf=t, role="proprio", residence="diaspora", name="Awa Test", email="awa.diaspora@x.fr",
+                                       password="Paris-Abidjan-2026", phone="0600000000", terms="1"))
+check(r.status_code in (302, 303) and s.execute("SELECT residence FROM users WHERE email = 'awa.diaspora@x.fr'").fetchone()[0] == "diaspora",
+      "le choix diaspora est gardé avec le compte")
+pro = A.app.test_client().get("/pro/inscription").get_data(as_text=True)
+check("role=inspecteur" in pro and "role=reseau" in pro, "l'Espace pro mène aussi aux inspecteurs, ingénieurs et maîtres d'ouvrage publics")
 print(f"\n{ok} vérifications OK")

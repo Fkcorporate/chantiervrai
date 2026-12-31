@@ -162,7 +162,7 @@ post(chef, f"/chantiers/{pid}/etapes/{st1['id']}/declarer", {}, f"/chantiers/{pi
 assert one("SELECT status FROM steps WHERE id=?", st1["id"])[0] == "declare"
 assert one("SELECT COUNT(*) FROM notifications WHERE user_id=? AND title LIKE '%Contrôle demandé%' AND channel='app'", ctrl_id)[0] == 1
 etapes = f"/chantiers/{pid}?onglet=etapes"
-assert "Vérifier avant de payer" in html(own.get(etapes)) and "obligatoire à faire" in html(own.get(etapes))
+assert "Vérifier et payer" in html(own.get(etapes)) and "obligatoires à faire" in html(own.get(etapes))
 h = html(post(own, f"/chantiers/{pid}/etapes/{st1['id']}/valider", {}, etapes))
 assert "Validation impossible : 2 contrôles obligatoires manquants" in h, h[:3000]
 assert one("SELECT status FROM steps WHERE id=?", st1["id"])[0] == "declare"

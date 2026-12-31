@@ -67,7 +67,7 @@ own = login("aminata@demo.fondarox.ci")
 pid = s.execute("SELECT p.id FROM projects p JOIN users u ON u.id = p.owner_id WHERE u.email = 'aminata@demo.fondarox.ci' ORDER BY p.id").fetchone()[0]
 h = own.get(f"/chantiers/{pid}").get_data(as_text=True)
 mm = re.search(r"class=\"m3d m3d-card[^\"]*\" data-m3d='([^']+)'", h)
-check(mm is not None and 'class="m3d-range"' in h and "Plan RDC" in h, "page du chantier : maquette 3D avec curseur dans le temps et plan des pièces")
+check(mm is not None and 'class="m3d-range"' in h and 'data-floor="0"' in h and 'data-floor="-1"' in h and "Fondations" in h, "page du chantier : maquette 3D avec curseur dans le temps et plan des pièces")
 data = json.loads(H.unescape(mm.group(1)))
 real = {r["id"]: r["status"] for r in s.execute("SELECT id, status FROM steps WHERE project_id = ?", (pid,)).fetchall()}
 check(all((x["s"] == "done") == (real[x["id"]] in ("versement", "paye")) for x in data["steps"]),

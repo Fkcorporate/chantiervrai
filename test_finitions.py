@@ -36,16 +36,15 @@ pid = s.execute("SELECT id FROM projects WHERE name = 'Villa R+1 à Bingerville'
 
 # 1. Frise des étapes
 h = owner.get(f"/chantiers/{pid}?onglet=etapes").get_data(as_text=True)
-check('class="ag-flt tl-flt"' in h, "filtres de la frise")
+check('class="sx-flt"' in h, "filtres de la frise")
 for f in ('data-f=""', 'data-f="declare"', 'data-f="en_cours"', 'data-f="paye"'):
     check(f in h, "filtre " + f)
 n_steps = s.execute("SELECT COUNT(*) FROM steps WHERE project_id = ?", (pid,)).fetchone()[0]
-check(h.count('class="step tl-st st-') == n_steps, "une ligne de frise par étape")
-check(h.count('class="tl-dot"') == n_steps, "un point par étape")
-check('class="tl-hero"' in h and "view-transition-name:step-" in h, "photo en grand pour l'étape à valider, avec transition")
-check('class="tl-ths"' in h, "vignettes des étapes payées")
-check(h.count('class="tl-amt"') == n_steps, "montant sur chaque étape")
-check('name="action"' in h or "Valider l" in h, "les boutons valider / refuser restent")
+check(h.count('class="sx-st st-') == n_steps, "une ligne de frise par étape")
+check(h.count('class="sx-node"') == n_steps, "un point par étape")
+check('class="sx-hero"' in h, "photo en grand pour l'étape à valider")
+check(h.count('class="sx-amt"') == n_steps, "montant sur chaque étape, une seule fois")
+check("Vérifier et payer" in h and "#refuser" in h, "les boutons payer / refuser restent")
 with A.app.test_request_context():
     st = s.execute("SELECT id FROM steps WHERE project_id = ? AND status = 'paye' ORDER BY position LIMIT 1", (pid,)).fetchone()
     th = A.app.jinja_env.globals["step_thumbs"](st[0], 3)
@@ -76,8 +75,9 @@ check(s.execute("SELECT COUNT(*) FROM quality_reviews WHERE project_id = ?", (pi
 # 4. Inscription
 c = A.app.test_client()
 h = c.get("/inscription").get_data(as_text=True)
-for v in ("proprio", "chef", "reseau", "inspecteur", "fournisseur", "pro"):
-    check(f'name="role" value="{v}"' in h, "profil " + v)
+check('name="role" value="proprio"' in h and 'name="residence"' in h, "particulier : diaspora ou sur place")
+for v in ("chef", "reseau", "inspecteur", "fournisseur", "pro"):
+    check(f'name="role" value="{v}"' in c.get(f"/inscription?role={v}").get_data(as_text=True), "profil pro par son lien : " + v)
 css = open(os.path.join(BASE, "static", "style.css"), encoding="utf-8").read()
 check(".auth-page .auth-side{background:linear-gradient" in css and "objectif-villa.jpg" in css, "photo plein cadre à l'inscription")
 check(os.path.exists(os.path.join(BASE, "static", "demo", "objectif-villa.jpg")), "la photo existe")
@@ -95,7 +95,7 @@ dec = s.execute("SELECT id FROM steps WHERE project_id = ? AND status = 'declare
 h = owner.get(f"/chantiers/{pid}/etapes/{dec}").get_data(as_text=True)
 check("view-transition-name:step-" in h, "transition vers la page de l'étape")
 sw = open(os.path.join(BASE, "static", "sw.js"), encoding="utf-8").read()
-check("fondarox-v51" in sw, "cache du téléphone renouvelé")
+check("fondarox-v55" in sw, "cache du téléphone renouvelé")
 
 # 6. Anglais
 import json

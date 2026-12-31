@@ -160,7 +160,7 @@ check(post(ami, SS, {"action": "update"}, SU).status_code == 403 and post(awa, S
 code, h = page(ami, SU)
 check('id="sous-etapes"' in h and f'name="q{mu["id"]}"' not in h and "Sous-étapes" in h, "le propriétaire voit le détail, replié, sans rien modifier")
 code, h = page(ami, f"/chantiers/{villa['id']}?onglet=etapes")
-check('class="st-prog' in h, "barre et % sur chaque étape, côté propriétaire")
+check('class="sx-prog' in h, "barre et % sur l'étape en cours, côté propriétaire")
 val = one("SELECT * FROM steps WHERE project_id = ? AND status IN ('versement', 'paye') ORDER BY position", villa["id"])
 if val:
     code, h = page(kof, f"/chantiers/{villa['id']}/etapes/{val['id']}")
