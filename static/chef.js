@@ -142,7 +142,7 @@
     form.classList.add('has-shot');
     paintFor();
     var rv = field('cap-review');
-    if (rv) setTimeout(function () { rv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    if (rv && window.matchMedia('(min-width: 1000px)').matches) setTimeout(function () { rv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
   }
   function paintFor() {
     var f = field('cap-for'); if (!f) return;
@@ -317,8 +317,15 @@
     if (shot && modes) { var b = modes.querySelector('button[data-v="' + shot + '"]'); if (b) pickMode(b, false); }
     resetShot(); openCamera('photo');
   };
+  var POUR_KEYS = ['beton'];
   document.querySelectorAll('[data-shoot]').forEach(function (b) {
-    b.addEventListener('click', function (e) { e.preventDefault(); window.CV_openCamera(b.dataset.shoot || null); });
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      // Avant la photo du béton coulé : les aciers sont-ils contrôlés ? (une dalle coulée sur un ferraillage faux est à casser)
+      var pg = document.querySelector('[data-pour-confirm]');
+      if (pg && POUR_KEYS.indexOf(b.dataset.shoot) >= 0 && !window.confirm(pg.dataset.pourConfirm)) return;
+      window.CV_openCamera(b.dataset.shoot || null);
+    });
   });
   var retake = field('retake');
   if (retake) retake.addEventListener('click', function () { var m = camMode; resetShot(); openCamera(m); });

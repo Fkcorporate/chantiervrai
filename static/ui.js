@@ -246,7 +246,7 @@
   document.querySelectorAll('main button[data-slide]').forEach(function (btn) {
     var form = btn.form; if (!form) return;
     var track = document.createElement('div');
-    track.className = 'slide-pay' + (btn.disabled ? ' is-disabled' : '');
+    track.className = 'slide-pay' + (btn.disabled ? ' is-disabled' : '') + (btn.classList.contains('pv-anyway') ? ' is-anyway' : '');
     track.setAttribute('aria-hidden', 'true');
     track.innerHTML = '<span class="sp-fill"></span><span class="sp-label"></span><span class="sp-knob">' + ARROW + '</span>';
     track.querySelector('.sp-label').textContent = btn.dataset.slide;
@@ -661,3 +661,22 @@ document.addEventListener('submit', function (e) {
     card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
   });
 })();
+
+// Carte : si la bibliothèque de carte n'a pas pu se charger (hors ligne, réseau coupé), le dire au lieu d'un cadre vide
+window.addEventListener('load', function () {
+  if (typeof window.L !== 'undefined') return;
+  var t = (window.CV_T && CV_T['Carte indisponible sans connexion. Le reste de la page fonctionne.']) || 'Carte indisponible sans connexion. Le reste de la page fonctionne.';
+  document.querySelectorAll('#map, [id$="-map"], [id^="map-"], .map-box, [data-map]').forEach(function (el) {
+    if (el.children.length || el.closest('[hidden]')) return;
+    el.classList.add('map-off'); el.textContent = t;
+  });
+});
+
+// Formulaires à confirmer (ex. déclarer une étape incomplète) : une question claire avant d'envoyer
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if (f && f.dataset && f.dataset.confirm && !f.dataset.confirmed) {
+    if (!window.confirm(f.dataset.confirm)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    f.dataset.confirmed = '1';
+  }
+}, true);
