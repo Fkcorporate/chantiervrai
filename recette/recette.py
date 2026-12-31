@@ -76,8 +76,8 @@ def scenario(srv):
         page = b.new_page(viewport={"width": 1280, "height": 900}, locale="fr-FR")
         t0 = time.time(); clicks = 0
         page.goto(base + "/inscription")
-        page.click("label.role-card:has(input[value=proprio])"); clicks += 1     # carte du rôle, comme un vrai utilisateur
-        assert page.is_checked("input[name=role][value=proprio]")
+        page.click("label.rg-opt:has(input[value=diaspora])"); clicks += 1     # « Vous vivez à l'étranger », comme un vrai utilisateur de la diaspora
+        assert page.is_checked("input[name=residence][value=diaspora]") and page.locator("input[name=role][value=proprio]").count() == 1
         page.fill("input[name=name]", "Aminata Koné"); page.fill("input[name=email]", "aminata@exemple.fr")
         page.fill("input[name=phone]", "+33 6 12 34 56 78"); page.fill("input[name=password]", PW)
         page.check("input[name=terms]"); clicks += 1
