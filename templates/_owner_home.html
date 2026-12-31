@@ -1,30 +1,90 @@
 {# Accueil du propriétaire (téléphone) : ce qui demande son attention, puis son chantier en grand, puis le reste.
    Une seule information par endroit : le statut en haut, l'avancement et l'argent dans la carte du chantier. #}
-{% set qin = quality_inbox(cards) if cards else [] %}
-{% set n_decl = cards|map(attribute=1)|map(attribute='to_validate')|sum %}
 {% set first = (me.name or '').split(' ')[0] %}
 <div class="oh">
+{% set hx = home_hero(cards) if cards else None %}
+{% if hx %}{% set hp = hx.p %}
+{# ---------------------------------------------------------------- v5 : le chantier en plein écran #}
+<section class="h5" aria-label="{{ hp.name }}">
+<a class="h5-hero" href="{{ url_for('project', project_id=hp.id) }}">
+{% if hx.photo %}<img src="{{ url_for('proof_photo', proof_id=hx.photo.id) }}" alt="" decoding="async" fetchpriority="high">
+{% elif goal_of(hp) %}<img src="{{ goal_of(hp).url }}" alt="" decoding="async">{% endif %}
+<span class="h5-hello">{{ greeting }}{% if first %}, {{ first }}{% endif %}</span>
+<span class="h5-txt">
+{% if hx.photo %}<span class="h5-live{% if hx.days is not none and hx.days < 1 %} on{% endif %}"><i></i>{% if hx.days is not none and hx.days < 1 %}{{ _("En direct") }}{% else %}{{ _("Dernière photo") }}{% endif %} · {{ _("vérifiée") }} {{ ago(hx.photo.created_at) }}</span>{% endif %}
+<b class="h5-name">{{ hp.name }}</b>
+<span class="h5-sub">{{ hx.sub }}</span>
+</span>
+<span class="h5-ring" style="--p:{{ hx.pct }}" role="img" aria-label="{{ _("Avancement validé") }} {{ hx.pct }} %"><b>{{ hx.pct }}<small>%</small></b><small>{{ _("validé") }}</small></span>
+</a>
+<div class="h5-sheet">
+<span class="h5-grab" aria-hidden="true"></span>
+{% set dc = hx.decision %}
+{% if dc %}
+<a class="h5-dec" href="{{ dc.url }}">
+<span class="h5-th">{% if dc.img %}<img src="{{ url_for('proof_thumb', proof_id=dc.img) }}" alt="" loading="eager">{% else %}{{ icon(dc.icon or 'check') }}{% endif %}</span>
+<span class="h5-dt"><small>{{ _("La décision du jour") }}</small><b>{{ dc.title }}</b>
+<span>{% if dc.amount %}<span class="cv-x" data-c="xof">{{ compact(dc.amount) }} FCFA</span><span class="cv-x" data-c="eur" hidden>≈ {{ fcfa(eur(dc.amount)) }} €</span> · {% endif %}{{ dc.sub }}</span></span>
+<span class="h5-go" aria-hidden="true">›</span>
+</a>
+{% if dc.amount %}<span class="h5-cur" role="group" aria-label="{{ _("Devise d'affichage") }}"><button type="button" data-cur="xof" aria-pressed="true">FCFA</button><button type="button" data-cur="eur" aria-pressed="false">€</button></span>{% endif %}
+{% else %}
+<div class="h5-calm"><span class="h5-ok" aria-hidden="true">✓</span><span><b>{{ _("Tout avance") }}</b><small>{{ _("Rien à décider. Vous serez prévenu dès qu'une étape est terminée.") }}</small></span></div>
+{% endif %}
+{% set pu = home_pulse(cards) %}
+{% set chips = (pu.chips if pu else [])|list %}
+{% if pu and pu.level == 'warn' and not dc %}{% set chips = [{'level': 'warn', 'text': pu.sub, 'url': pu.url}] + chips %}{% endif %}
+{% if chips or hx.more %}<div class="h5-chips">{% for c in chips %}<a class="ohx-chip {{ c.level }}" href="{{ c.url }}">{{ c.text }}</a>{% endfor %}
+{% if hx.more %}<a class="h5-more" href="{{ url_for('decide_page') }}">{{ pl(hx.more, "+ %(k)s autre(s) à décider", k=hx.more) }} ›</a>{% endif %}</div>{% endif %}
+{% if hx.stories %}
+<div class="h5-st"><b>{{ _("La semaine du chantier") }}</b><span>{{ _("Touchez pour revivre") }}</span></div>
+<div class="h5-stories">
+{% for d in hx.stories %}<div class="h5-sto"><a class="h5-ring2{% if not d.fresh %} seen{% endif %}" href="{{ url_for('proof_photo', proof_id=d.ids[0]) }}" data-lb="j{{ d.day }}" aria-label="{{ d.label }} : {{ pl(d.ids|length, '%(k)s photo(s)', k=d.ids|length) }}"><img src="{{ url_for('proof_thumb', proof_id=d.ids[0]) }}" alt="" loading="lazy"></a>
+{% for pid_ in d.ids[1:12] %}<a href="{{ url_for('proof_photo', proof_id=pid_) }}" data-lb="j{{ d.day }}" hidden></a>{% endfor %}<span>{{ d.label }}</span></div>{% endfor %}
+{% if goal_of(hp) %}<div class="h5-sto"><a class="h5-ring2 seen goal" href="{{ goal_of(hp).page }}"><img src="{{ goal_of(hp).url }}" alt="" loading="lazy"></a><span>{{ _("Objectif") }}</span></div>{% endif %}
+</div>
+{% endif %}
+</div>
+</section>
+<script>(function(){var k='cv_cur',c;try{c=localStorage.getItem(k)}catch(e){}function set(v){document.querySelectorAll('.cv-x').forEach(function(x){x.hidden=x.dataset.c!==v});document.querySelectorAll('[data-cur]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.cur===v?'true':'false')});try{localStorage.setItem(k,v)}catch(e){}}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-cur]');if(b){e.preventDefault();set(b.dataset.cur)}});if(c==='eur')set('eur')})();</script>
+{% else %}
 <header class="oh-head">
 <span class="oh-date">{{ today_label }}</span>
 <h1 class="oh-hello">{{ greeting }}{% if first %}, <span>{{ first }}</span>{% endif %}</h1>
 </header>
 
-{% if cards %}
-{% set n_todo = portfolio.decisions if portfolio and portfolio.decisions is defined else n_decl + (qin|length) %}
-{% if n_todo %}
-<a class="oh-status hot" href="{{ url_for('project', project_id=portfolio.decide_at, onglet='valider') if portfolio and portfolio.decide_at else url_for('project', project_id=cards[0][0].id, onglet='valider') }}"><span class="oh-dot" aria-hidden="true"></span><span>{{ _("%(n)s décision(s) à prendre", n=n_todo) }}<span class="muted oh-st-sub">{{ _("Touchez pour les voir, de la plus urgente à la moins urgente.") }}</span></span></a>
-<div class="decide-list">
-{% for p, s, pred in cards %}{% for st in s.steps if st.status == 'declare' %}
-<a class="decide-card" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
-<span class="decide-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></span>
-<span class="decide-txt"><span class="decide-kicker">{{ _("Votre décision") }}</span><b>{{ _("%(name)s terminée", name=st.name)|nb }}</b><span class="muted">{{ p.name|nb }}</span></span>
-<span class="decide-amt">{{ compact(st.amount) }}<small>FCFA</small></span>
+{% endif %}
+{# ---------------------------------------------------------------- « Est-ce que ça va ? » #}
+{% set pu = home_pulse(cards) if (cards and not hx) else None %}
+{% if pu %}
+<section class="ohx-pulse {{ pu.level }}" aria-live="polite">
+<span class="ohx-beacon" aria-hidden="true"><i></i></span>
+<div class="ohx-pulse-t"><b>{{ pu.title }}</b><span>{{ pu.sub }}</span>
+{% if pu.chips %}<span class="ohx-chips">{% for c in pu.chips %}<a class="ohx-chip {{ c.level }}" href="{{ c.url }}">{{ c.text }}</a>{% endfor %}</span>{% endif %}</div>
+{% if pu.cta %}<a class="ohx-cta" href="{{ pu.url }}">{{ pu.cta }}{% if pu.n and pu.level != 'warn' %}<em>{{ pu.n if pu.n < 10 else '9+' }}</em>{% endif %}</a>{% endif %}
+</section>
+{# La photo du jour, en grand : le chantier tel qu'il est #}
+{% if pu.photo %}{% set ph = pu.photo %}
+<a class="ohx-photo" href="{{ url_for('project', project_id=ph.project_id, onglet='preuves') }}" aria-label="{{ _("Voir les preuves du chantier") }}">
+<img src="{{ url_for('proof_thumb', proof_id=ph.id) }}" alt="" loading="eager" decoding="async">
+<span class="ohx-ph-top"><span class="ohx-live{% if ph.days is not none and ph.days < 1 %} on{% endif %}">{% if ph.days is not none and ph.days < 1 %}{{ _("Aujourd'hui") }}{% else %}{{ _("Dernière photo") }}{% endif %}</span><span>{{ ago(ph.created_at) }}</span></span>
+<span class="ohx-ph-txt"><small>{{ ph.project }}</small><b>{{ ph.step }}</b><span>{{ _("Photo vérifiée sur place · position et heure contrôlées") }}</span></span>
 </a>
-{% endfor %}{% endfor %}
-</div>
-{% if qin %}{% from "_beton_macros.html" import todo_list with context %}{{ todo_list(qin, show_project=True) }}{% endif %}
-{% else %}
-<p class="oh-status calm"><span class="oh-dot" aria-hidden="true"></span><span>{{ _("Rien à décider aujourd'hui") }}<span class="muted oh-st-sub">{{ _("Vous serez prévenu dès qu'une étape est terminée.") }}</span></span></p>
+{% endif %}
+{# Aperçu de la pile « Décider » #}
+{% set dk = decide_deck() %}
+{% if dk %}
+<a class="ohx-deck" href="{{ url_for('decide_page') }}" aria-label="{{ _("Ouvrir les %(n)s décision(s)", n=dk|length) }}">
+<span class="ohx-deck-head"><b>{{ _("À décider") }}</b><span class="muted">{{ pl(dk|length, "%(k)s carte(s) · glissez pour décider", k=dk|length) }}</span><span class="ohx-go" aria-hidden="true">›</span></span>
+<span class="ohx-stack">
+{% for c in dk[:3]|reverse %}<span class="ohx-sc k{{ loop.revindex }}">{% if loop.last %}
+{% if c.img %}<img src="{{ url_for('proof_thumb', proof_id=c.img) }}" alt="" loading="lazy">{% else %}<span class="ohx-sc-ic" aria-hidden="true">{{ icon(c.icon or 'check') }}</span>{% endif %}
+<span class="ohx-sc-t"><small>{{ c.kicker }}</small><b>{{ c.title }}</b><span class="muted">{{ c.project }}</span></span>
+{% if c.amount %}<span class="ohx-sc-a">{{ compact(c.amount) }}<small>FCFA</small></span>{% endif %}
+{% endif %}</span>{% endfor %}
+</span>
+</a>
 {% endif %}
 {% endif %}
 
@@ -33,7 +93,7 @@
 <div class="oh-sec"><h2>{{ _("Votre chantier") if cards|length == 1 else _("Vos chantiers") }}</h2>{% if cards|length > 1 %}<span class="muted">{{ cards|length }}</span>{% endif %}</div>
 <section id="chantiers" class="oh-projects{% if cards|length == 1 %} single{% endif %}" aria-label="{{ _("Vos chantiers") }}">
 {% for p, s, pred in cards %}
-{% set m = ohome.get(p.id, {}) %}{% set cov = covers.get(p.id) %}{% set tt = trusts.get(p.id) %}
+{% set m = ohome.get(p.id, {}) %}{% set cov = covers.get(p.id) if not (((pu and pu.photo and pu.photo.project_id == p.id) or (hx and hx.p.id == p.id and hx.photo)) and house_model(p)) else None %}{% set tt = trusts.get(p.id) %}
 <article class="oh-card">
 <a class="oh-cover" href="{{ url_for('project', project_id=p.id) }}" aria-label="{{ _("Ouvrir le chantier") }} {{ p.name }}">
 {% set hm = house_model(p) if not cov else None %}
@@ -46,7 +106,7 @@
 </svg></span>{% endif %}
 <span class="oh-chip{% if s.to_validate and p.id in deciders %} hot{% elif pred and pred.delay > 7 and not pred.done %} warn{% endif %}">
 {% if s.to_validate and p.id in deciders %}{{ _("Étape à valider") }}{% elif s.to_validate %}{{ _("En attente de validation") }}{% elif pred and pred.delay > 7 and not pred.done %}{{ _("Retard prévu") }} {{ pred.delay }} {{ _("j") }}{% elif pred and pred.done %}{{ _("Terminé") }}{% elif not s.proofs_total %}{{ _("Démarrage") }}{% else %}{{ _("Dans les temps") }}{% endif %}</span>
-{% if tt and tt.score is not none %}<span class="oh-score" title="{{ _("Note du chantier") }}"><b>{{ tt.score }}</b><small>/100</small></span>{% endif %}
+{% if tt and tt.score is not none %}<span class="oh-score" title="{{ _("Confiance : photos vérifiées, délais, contrôles et paiements de ce chantier") }}"><small class="oh-score-k">{{ _("Confiance") }}</small><b>{{ tt.score }}</b><small>/100</small></span>{% endif %}
 <span class="oh-cover-txt"><b>{{ p.name }}</b>{% if p.address %}<small>{{ p.address }}</small>{% endif %}{% if hm and not cov %}<small class="oh-cov-at">{{ _("Maquette 3D · construite au fil des étapes validées") }}</small>{% endif %}{% if cov %}<small class="oh-cov-at">{{ _("Photo vérifiée") }} · {{ ago(covers.get('at' ~ p.id)) }}</small>{% endif %}</span>
 </a>
 <div class="oh-body">

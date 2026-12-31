@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block bodyclass %}{% if me and me.role == 'proprio' and not pro %}oh-page{% else %}{% if portfolio %}home-dark-ok{% endif %}{% if portfolio and THEME != 'blanc' %} top-dark night{% endif %}{% endif %}{% endblock %}
+{% block bodyclass %}{% if me and me.role == 'proprio' and not pro %}oh-page{% if cards %} top-photo h5-page{% endif %}{% else %}{% if portfolio %}home-dark-ok{% endif %}{% if portfolio and THEME != 'blanc' %} top-dark night{% endif %}{% endif %}{% endblock %}
 {% from "_macros.html" import risk_pill, csrf, icon with context %}
 {% block content %}
 {% if me.role == 'inspecteur' %}

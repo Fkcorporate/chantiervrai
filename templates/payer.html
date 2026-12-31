@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, icon with context %}
+{% block title %}{{ _("Payer") }} · {{ st.name }}{% endblock %}
+{% block bodyclass %}py-page top-photo{% endblock %}
+{% block content %}
+{% set q = step_quality(p, st) %}{% set adv = step_advance(st) %}
+{% set net = [q.net - adv, 0]|max %}
+{% set pv = pay_verdict(p, st, shots_for(st)) %}
+{% set complex = finance or blocking or insp or q.gate %}
+<div class="py">
+<div class="py-bg" aria-hidden="true">{% if proofs %}<img src="{{ url_for('proof_photo', proof_id=proofs[0].id) }}" alt="" decoding="async">{% endif %}</div>
+<section class="py-sheet" aria-labelledby="py-h">
+<span class="py-grab" aria-hidden="true"></span>
+<span class="py-k">{{ _("Étape %(i)s sur %(n)s", i=idx, n=n) }} · {{ p.name }}</span>
+<h1 id="py-h">{{ st.name }}</h1>
+<span class="py-lab">{{ _("À payer maintenant") }}</span>
+<div class="py-amt" data-fcfa="{{ net }}"><b>{{ fcfa(net) }}</b><span>FCFA</span></div>
+<p class="py-eur">≈ {{ fcfa(eur(net)) }} €{% if payee %} · {{ _("net versé à %(n)s", n=payee.name) }}{% endif %}</p>
+
+{% if q.retention or q.penalty or adv %}
+<div class="py-lines">
+<div><span>{{ _("Montant de l'étape") }}</span><b>{{ fcfa(st.amount) }}</b></div>
+{% if q.retention %}<div><span>{{ _("Retenue de garantie, rendue à la fin") }}</span><b>− {{ fcfa(q.retention) }}</b></div>{% endif %}
+{% if q.penalty %}<div><span>{{ _("Pénalités de retard") }}</span><b>− {{ fcfa(q.penalty) }}</b></div>{% endif %}
+{% if adv %}<div><span>{{ _("Avance déjà versée") }}</span><b>− {{ fcfa(adv) }}</b></div>{% endif %}
+<div class="tot"><span>{{ _("Versé maintenant") }}</span><b>{{ fcfa(net) }}</b></div>
+</div>
+{% endif %}
+
+<a class="py-proofs" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
+<span class="py-strip">{% for pr in proofs[:4] %}<img src="{{ url_for('proof_thumb', proof_id=pr.id) }}" alt="" loading="lazy">{% endfor %}</span>
+<span><b>{{ pl(proofs|length, "%(k)s photo(s) prise(s) sur place", k=proofs|length) }}</b><small>{{ _("Position et heure vérifiées · voir en grand") }}</small></span><span aria-hidden="true">›</span>
+</a>
+
+<ul class="py-chk">
+{% for title, state, lines, summary in verification[:6] %}
+<li class="{{ state }}"><i aria-hidden="true">{{ '✓' if state == 'ok' else '!' }}</i><span><b>{{ title }}</b><small>{{ summary }}</small></span><span class="sr-only">{{ {'ok': _('Vérifié'), 'warn': _('À regarder'), 'bad': _('Bloquant')}[state] }}</span></li>
+{% endfor %}
+</ul>
+
+<div class="py-verdict {{ pv.level }}" role="status"><b>{{ pv.title }}</b>{% if pv.why %}<span>{{ pv.why[0] }}</span>{% endif %}
+{% if pv.level == 'wait' %}<span>{{ _("Le chef est prévenu. Vous pouvez payer quand même.") }}</span>{% endif %}</div>
+
+{% if complex %}
+<div class="py-complex">
+<b>{{ _("Ce paiement demande une étape de plus") }}</b>
+<span>{% if finance %}{{ _("Le circuit à deux signatures s'applique : l'approbation se fait sur la page de l'étape.") }}
+{% elif insp %}{{ _("Une inspection indépendante conforme est exigée avant de payer cette étape.") }}
+{% elif blocking %}{{ _("%(n)s contrôle(s) obligatoire(s) reste(nt) à faire.", n=blocking|length) }}
+{% else %}{{ q.gate[0] }}{% endif %}</span>
+<a class="btn" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}#decision">{{ _("Continuer sur la page de l'étape") }}</a>
+</div>
+{% else %}
+<form method="post" action="{{ url_for('validate_step', project_id=p.id, step_id=st.id) }}" class="py-form">{{ csrf() }}
+{% if p.pay_mode == 'manuel' %}<details class="py-ref"><summary>{{ _("Ajouter la référence Mobile Money (facultatif)") }}</summary><input name="pay_ref" autocomplete="off" inputmode="text" placeholder="{{ _("Ex. MP241231.1452.A12345") }}"></details>{% endif %}
+<button class="btn py-go" id="py-go" data-slide="{{ _("Glisser pour payer quand même") if pv.level == 'wait' else _("Glisser pour payer") }}">{{ _("Payer %(a)s FCFA", a=fcfa(net)) }}</button>
+</form>
+{% endif %}
+<div class="py-foot"><a href="{{ url_for('decide_page') }}">{{ _("Plus tard") }}</a><a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}#refuser">{{ _("Refuser l'étape") }}</a></div>
+</section>
+</div>
+{% endblock %}

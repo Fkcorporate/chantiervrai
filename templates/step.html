@@ -46,7 +46,7 @@
 <button class="btn{{ ' pv-anyway' if pv.level == 'wait' }}" id="dec-go" data-slide="{% if finance and me.id not in finance %}{{ _("Glisser pour approuver") }}{% elif pv.level == 'wait' %}{{ _("Valider quand même") if s.suivi else _("Payer quand même") }}{% elif s.suivi %}{{ _("Glisser pour valider") }}{% else %}{{ _("Glisser pour payer") }}{% endif %} {{ fcfa(net_) }} FCFA"{% if missing or mine or q.gate %} disabled{% endif %}>{% if finance and me.id not in finance %}{{ _("Approuver l'étape") }}{% elif s.sequestre %}{{ _("Valider et verser") }} {{ fcfa(st.amount) }} FCFA{% elif s.suivi %}{{ _("Valider l'étape : vous payez ensuite le chef vous-même") }}{% else %}{{ _("Valider l'étape et confirmer le paiement") }}{% endif %}</button>
 {% if mine %}<span class="muted">{{ _("Vous avez déjà approuvé cette étape.") }}</span>{% elif missing %}<span class="muted">{{ missing|length }} {{ pl(missing|length, "contrôle(s) obligatoire(s) à faire avant de payer.") }} <a href="#controles">{{ _("Voir les contrôles") }}</a></span>{% endif %}
 </form>
-<details class="card"><summary><b>{{ _("Refuser l'étape") }}</b></summary>
+<details class="card" id="refuser"><summary><b>{{ _("Refuser l'étape") }}</b></summary>
 <form method="post" action="{{ url_for('refuse_step', project_id=p.id, step_id=st.id) }}" class="stack">{{ csrf() }}
 <label>{{ _("Motif du refus") }}<input name="motif" placeholder="{{ _("Ex. dalle non visible sur les photos") }}"></label>
 <button class="btn ghost" type="submit">{{ _("Refuser et renvoyer au chantier") }}</button>

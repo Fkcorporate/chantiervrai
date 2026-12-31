@@ -1170,3 +1170,52 @@ body.theme-nuit .esq-plans figcaption{color:#74DBA8}
 body.theme-nuit .esq-card ul{color:#74DBA8}
 body.theme-nuit .esq-advice{background:#101B16;color:#ECE8DD}
 body.theme-nuit .esq-warn{background:#251F14;color:#F3A188}
+body.theme-nuit .obar a.ob-center{color:#74DBA8}
+body.theme-nuit .obar .ob-disc svg{color:#74DBA8}
+body.theme-nuit .dr-all{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ohx-pulse{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ohx-chip{background:#2A1912;color:#F3A188}
+body.theme-nuit .ohx-live::before{background:#251F14;color:#ECE8DD}
+body.theme-nuit .ohx-live.on::before{background:#11271C;color:#ECE8DD}
+body.theme-nuit .ohx-sc{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ohx-sc-ic{background:#101B16;color:#E3C48E}
+body.theme-nuit .ohx-sc-t small{color:#E3C48E}
+body.theme-nuit .dz-sec span{background:#101B16;color:#E3C48E}
+body.theme-nuit .dz-pay{background:#101B16;color:#ECE8DD}
+body.theme-nuit .dz-pay-b small{color:#E3C48E}
+body.theme-nuit .dz-verdict.ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .dz-verdict.wait{background:#2A1912;color:#F3A188}
+body.theme-nuit .dz-card{background:#101B16;color:#ECE8DD}
+body.theme-nuit .dz-card-b small{color:#E3C48E}
+body.theme-nuit .dz-deck-end{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .dz-act svg{background:#101B16;color:#ECE8DD}
+body.theme-nuit .dz-link{background:#101B16;color:#ECE8DD}
+body.theme-nuit .dz-link-ic{background:#101B16;color:#E3C48E}
+body.theme-nuit .dz-empty{background:#101B16;color:#ECE8DD}
+body.theme-nuit .dz-reasons button{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit dialog.dz-sheet{background:#101B16;color:#ECE8DD}
+body.theme-nuit .h5-live{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .h5-live i{background:#251F14;color:#ECE8DD}
+body.theme-nuit .h5-live.on i{background:#11271C;color:#ECE8DD}
+body.theme-nuit .h5-sheet{background:#101B16;color:#ECE8DD}
+body.theme-nuit .h5-grab{background:#101B16;color:#ECE8DD}
+body.theme-nuit .h5-cur{background:#101B16;color:#ECE8DD}
+body.theme-nuit .h5-cur button{color:#74DBA8}
+body.theme-nuit .h5-cur button[aria-pressed=true]{background:#101B16;color:#ECE8DD}
+body.theme-nuit .h5-calm{background:#101B16;color:#ECE8DD}
+body.theme-nuit .h5-ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .h5-sto{color:#74DBA8}
+body.theme-nuit .h5-ring2.seen{background:#101B16;color:#ECE8DD}
+body.theme-nuit .h5-ring2 img{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .py-sheet{background:#101B16;color:#ECE8DD}
+body.theme-nuit .py-grab{background:#101B16;color:#ECE8DD}
+body.theme-nuit .py-k{color:#E3C48E}
+body.theme-nuit .py-lines{background:#101B16;color:#ECE8DD}
+body.theme-nuit .py-lines div{border-bottom-color:rgba(255,255,255,.1)}
+body.theme-nuit .py-lines div span{color:#74DBA8}
+body.theme-nuit .py-proofs{background:#101B16;color:#ECE8DD}
+body.theme-nuit .py-strip img{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .py-verdict.ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .py-verdict.wait{background:#101B16;color:#F3A188}
+body.theme-nuit .py-verdict.wait b{color:#F3A188}
+body.theme-nuit .py-complex{background:#101B16;color:#ECE8DD}

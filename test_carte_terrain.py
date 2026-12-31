@@ -116,7 +116,8 @@ n_dec = 0
 for (pid_,) in s.execute("SELECT id FROM projects WHERE owner_id = (SELECT id FROM users WHERE email = 'aminata@demo.fondarox.ci')"):
     m = re.search(r"<b>(\d+) décision", own.get(f"/chantiers/{pid_}?onglet=valider").get_data(as_text=True))
     n_dec += int(m.group(1)) if m else 0
-check(f"{n_dec} décisions" in h and "À décider" in h, "accueil : le même nombre de décisions que le badge « À valider »")
+bd = re.search(r'data-ob="decide">.*?<em class="tab-badge"[^>]*>(\d+)', h, re.S)
+check(bd and int(bd.group(1)) >= n_dec and "À décider" in h, "accueil : le badge « Décider » compte au moins toutes les décisions « À valider »")
 check(own.get(f"/chantiers/{vid}?onglet=nimporte").status_code == 200 and "Dernières nouvelles" in own.get(f"/chantiers/{vid}?onglet=nimporte").get_data(as_text=True),
       "un onglet inconnu ouvre l'accueil du chantier, pas une page vide")
 chef = web("koffi@demo.fondarox.ci")
@@ -147,7 +148,7 @@ check('data-tour' not in own.get("/").get_data(as_text=True), "« Passer » : el
 s.execute("UPDATE users SET tour_done = 0 WHERE email = 'koffi@demo.fondarox.ci'"); s.commit()
 check("Une photo, c&#39;est une preuve" in chef.get("/").get_data(as_text=True), "le chef a sa propre visite")
 h = own.get("/").get_data(as_text=True)
-check(h.index("decide-list") < h.index('id="chantiers"') < h.index('class="oh-wealth"'),
+check(h.index("h5-hero") < h.index("h5-dec") < h.index('id="chantiers"') < h.index('class="oh-wealth"'),
       "accueil propriétaire : décisions d'abord, chantiers ensuite, l'argent après")
 check("Note des chantiers" in h and "Confiance moyenne" not in h, "mots simples en affichage Standard")
 st = s.execute("SELECT id FROM steps WHERE project_id = ? AND status = 'declare'", (vid,)).fetchone()
