@@ -1298,3 +1298,24 @@ body.theme-nuit .ask-box{background:#101B16;color:#74DBA8}
 body.theme-nuit .ask-grip{background:#101B16;color:#ECE8DD}
 body.theme-nuit .ask-m{color:#74DBA8}
 body.theme-nuit .ask-no{background:#101B16;color:#74DBA8}
+body.theme-nuit .sp6-amt i{color:#74DBA8}
+body.theme-nuit .sp6-tl u{background:#251F14;color:#ECE8DD}
+body.theme-nuit .step6 .stp-bar{background:#101B16;color:#ECE8DD}
+body.theme-nuit .stp-dates{color:#74DBA8}
+body.theme-nuit .stp-today{background:#101B16;color:#74DBA8}
+body.theme-nuit .step6 .sp-src{background:#101B16;color:#ECE8DD}
+body.theme-nuit .sst-stack i{background:#101B16;color:#ECE8DD}
+body.theme-nuit .step6 .sst-list li{background:#101B16;color:#ECE8DD}
+body.theme-nuit .step6 .sst-list li.done{background:#11271C;color:#ECE8DD}
+body.theme-nuit .step6 .sst-list li.going{background:#101B16;color:#ECE8DD}
+body.theme-nuit .step6 .sst-c input[type=checkbox]{background:#101B16;color:#ECE8DD}
+body.theme-nuit .step6 .sst-c input[type=checkbox]:checked::after{border-bottom-color:rgba(255,255,255,.1)}
+body.theme-nuit .step6 .sst-dot{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .step6 .sst-list li.done .sst-dot::after{border-bottom-color:rgba(255,255,255,.1)}
+body.theme-nuit .sst-w{background:#101B16;color:#74DBA8}
+body.theme-nuit .step6 .sst-p .pg-bar{background:#101B16;color:#ECE8DD}
+body.theme-nuit .step6 .st-more>summary{background:#101B16;color:#ECE8DD}
+body.theme-nuit .step6 .q-sug-row{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ctl-ic{background:#101B16;color:#93A69D}
+body.theme-nuit .ctl-req .ctl-ic{background:#251F14;color:#F3A188}
+body.theme-nuit .vf-seg i{background:#101B16;color:#ECE8DD}

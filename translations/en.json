@@ -8169,5 +8169,6 @@
  "Étape %(i)s": "Step %(i)s",
  "Étape envoyée": "Step sent",
  "à prendre maintenant": "take it now",
- "Avant d'envoyer": "Before sending"
+ "Avant d'envoyer": "Before sending",
+ "Prévu à ce jour : %(n)s %%": "Planned by today: %(n)s %%"
 }

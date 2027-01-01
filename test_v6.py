@@ -110,4 +110,15 @@ check(own.get("/chantiers/1?onglet=etapes").headers.get("Content-Encoding") is N
 ui = own.get("/static/ui.js").get_data(as_text=True)
 check("window.cvAsk" in ui and "cv-hold-reset" in ui and "window.confirm(f.dataset.confirm)" not in ui, "question avant d'envoyer dans un panneau Fondarox, bouton maintenu remis à zéro si on annule")
 
+print("Page d'une étape, nouvelle présentation")
+pro, chef2 = login("promoteur@demo.fondarox.ci"), chef
+st35 = s.execute("SELECT id, project_id FROM steps WHERE status = 'en_cours' AND project_id = 4 ORDER BY position LIMIT 1").fetchone()
+for who, c in (("propriétaire", pro), ("chef", chef2)):
+    h = H(c.get(f"/chantiers/{st35['project_id']}/etapes/{st35['id']}"))
+    check('class="sp6 sp6-en_cours"' in h and 'class="sp6-ring"' in h and 'class="sp6-time"' in h and "step6" in h, f"{who} : en-tête avec anneau d'avancement et dates")
+    check('class="sst-stack"' in h and 'class="sst-w"' in h, f"{who} : sous-étapes avec la barre des poids")
+    check('class="stp-dates"' in h and 'class="vf-seg"' in h or 'class="stp-dates"' in h, f"{who} : dates sous la barre d'avancement")
+h = H(pro.get(f"/chantiers/{st35['project_id']}/etapes/{st35['id']}"))
+check('card alert ctl-block' in h and 'class="card ctl ctl-a_faire ctl-req"' in h, "contrôles : paiement bloqué mis en avant, chaque contrôle avec son état")
+
 print(f"\n{ok} vérifications : v6 OK")

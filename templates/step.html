@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf with context %}
 {% block title %}{{ st.name }} · {{ p.name }}{% endblock %}
-{% block bodyclass %}{% if role == 'owner' and step_proofs %}top-photo st-imm-page{% endif %}{% endblock %}
+{% block bodyclass %}step6{% if role == 'owner' and step_proofs %} top-photo st-imm-page{% endif %}{% endblock %}
 {% block content %}
 {% set decide_first = role == 'owner' and st.status == 'declare' %}
 {# Chef, et propriétaire en affichage Standard : l'essentiel en haut, le reste replié dans « Détails de l'étape » #}
@@ -53,8 +53,8 @@
 </form></details>
 {% endif %}
 {% set vok = verification|selectattr(1, 'equalto', 'ok')|list %}
-{% if simple and early %}<details class="card verif-fold" id="verif"><summary><span class="vf-t"><b>{{ _("Ce qui sera vérifié avant de payer") }}</b><small>{{ _("%(a)s point(s) sur %(n)s déjà au vert, le reste se vérifie quand le chef déclare l'étape terminée.", a=vok|length, n=verification|length) }}</small></span></summary>
-{% elif simple %}<details class="card verif-fold" id="verif"{% if verification|selectattr(1, 'equalto', 'bad')|list %} open{% endif %}><summary><span class="vf-t"><b>{{ _("Vérification avant paiement") }}</b><small>{{ _("%(a)s point(s) sur %(n)s au vert", a=vok|length, n=verification|length) }}</small></span></summary>
+{% if simple and early %}<details class="card verif-fold" id="verif"><summary><span class="vf-t"><b>{{ _("Ce qui sera vérifié avant de payer") }}</b><small>{{ _("%(a)s point(s) sur %(n)s déjà au vert, le reste se vérifie quand le chef déclare l'étape terminée.", a=vok|length, n=verification|length) }}</small></span><span class="vf-seg" aria-hidden="true">{% for t_, st_, l_, s_ in verification %}<i class="v-{{ st_ }}" style="--k:{{ loop.index0 }}"></i>{% endfor %}</span></summary>
+{% elif simple %}<details class="card verif-fold" id="verif"{% if verification|selectattr(1, 'equalto', 'bad')|list %} open{% endif %}><summary><span class="vf-t"><b>{{ _("Vérification avant paiement") }}</b><small>{{ _("%(a)s point(s) sur %(n)s au vert", a=vok|length, n=verification|length) }}</small></span><span class="vf-seg" aria-hidden="true">{% for t_, st_, l_, s_ in verification %}<i class="v-{{ st_ }}" style="--k:{{ loop.index0 }}"></i>{% endfor %}</span></summary>
 <div class="verif-list">{% else %}<h2 id="verif">{{ _("Vérification avant paiement") }}</h2>
 <div class="card verif-list">{% endif %}
 {% set STATE_LABEL = {'ok': _('Vérifié'), 'warn': _('À regarder'), 'bad': _('Bloquant')} %}
@@ -85,9 +85,22 @@
 {% if step_proofs|length > 1 %}<span class="st-imm-n">{{ pl(step_proofs|length, "%(k)s photo(s) vérifiée(s)", k=step_proofs|length) }}</span>{% endif %}
 <div class="st-imm-body"><span class="st-imm-k">{{ STATUS[st.status] }}</span><h1 id="st-h1">{{ st.name }}</h1><span class="st-imm-amt">{{ fcfa(st.amount) }} <small>FCFA</small></span></div>
 </section>
-{% else %}<a class="backlink" href="{{ url_for('project', project_id=p.id, onglet='etapes' if role == 'owner' else None) }}">← {{ p.name }}</a>
-<h1>{{ st.name }}</h1>{% endif %}
-<div class="row{% if role == 'owner' and step_proofs %} st-imm-row{% endif %}"><span class="muted">{{ fcfa(st.amount) }} FCFA{% if st.declared_at %} · {{ _("déclarée le") }} {{ d(st.declared_at) }}{% endif %}</span><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
+{% else %}{% set sb0 = step_block(p, st) %}{% set ids0 = steps_pct(p).keys()|list %}{% set idx0 = ids0.index(st.id) + 1 if st.id in ids0 else None %}
+<section class="sp6{{ ' sp6-' ~ st.status }}" aria-label="{{ st.name }}">
+<a class="sp6-back" href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>{{ p.name }}</a>
+<div class="sp6-top"><div class="sp6-tx"><span class="sp6-k">{% if idx0 %}{{ _("Étape %(i)s sur %(n)s", i=idx0, n=ids0|length) }} · {% endif %}{{ STATUS[st.status] }}</span>
+<h1>{{ st.name }}</h1>
+<span class="sp6-amt"><b>{{ fcfa(st.amount) }}</b> FCFA <i>≈ {{ fcfa(eur(st.amount)) }} €</i></span></div>
+{% if sb0 %}<span class="sp6-ring" style="--p:{{ sb0.real|round|int }}" role="img" aria-label="{{ _("%(n)s %% réalisé", n=sb0.real|round|int) }}"><b data-count="{{ sb0.real|round|int }}">{{ sb0.real|round|int }}</b><small>%</small></span>{% endif %}</div>
+{% if sb0 %}<div class="sp6-time"><span>{{ sb0.start.strftime('%d/%m') }}</span><span class="sp6-tl"><i style="--w:{{ sb0.real|round(1) }}%"></i>{% if sb0.tone != 'done' and st.status in ('attente', 'en_cours') %}<u style="left:{{ [[sb0.planned, 0]|max, 100]|min|round(1) }}%" title="{{ _("Prévu à ce jour : %(n)s %%", n=sb0.planned|round|int) }}"></u>{% endif %}</span><span>{{ sb0.end.strftime('%d/%m') }}</span></div>{% endif %}
+{% set ck_ok = checks|selectattr('status', 'equalto', 'conforme')|list|length %}{% set sub0 = substeps_block(p, st) %}
+<div class="sp6-chips">
+<span><small>{{ _("Photos") }}</small><b>{{ step_proofs|length }}</b></span>
+{% if sub0 %}<span><small>{{ _("Sous-étapes") }}</small><b>{{ sub0.done }} / {{ sub0.n }}</b></span>{% endif %}
+{% if checks %}<span class="{{ 'wa' if checks|selectattr('required')|rejectattr('status', 'equalto', 'conforme')|list else '' }}"><small>{{ _("Contrôles") }}</small><b>{{ ck_ok }} / {{ checks|length }}</b></span>{% endif %}
+</div>
+</section>{% endif %}
+<div class="row{% if role == 'owner' and step_proofs %} st-imm-row{% else %} sp6-row{% endif %}"><span class="muted">{{ fcfa(st.amount) }} FCFA{% if st.declared_at %} · {{ _("déclarée le") }} {{ d(st.declared_at) }}{% endif %}</span><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
 {% if st.status == 'declare' and st.declared_at and p.pay_mode != 'sequestre' and p.auto_validate and auto_validate_on %}<div class="card alert"><b>{{ _("Réponse attendue du propriétaire") }}</b><span class="muted">{{ _("Sans validation ni refus sous %(n)s jours après la déclaration, l'étape est validée automatiquement et le bon à payer est émis, si tous les contrôles obligatoires sont faits. Le propriétaire peut ouvrir un litige à tout moment.", n=AUTO_VALIDATE_DAYS) }}</span></div>{% endif %}
 {% if p.require_inspection and is_critical(st.name) and st.status in ('en_cours', 'declare') %}<div class="card alert"><b>{{ _("Inspection indépendante exigée") }}</b><span class="muted">{{ _("Étape critique : elle ne peut être validée qu'après un rapport d'inspection conforme.") }}</span>{% if role == 'owner' %}<a class="btn small" href="{{ url_for('project', project_id=p.id, onglet='dossier', _anchor='inspections') }}">{{ _("Commander l'inspection") }}</a>{% endif %}</div>{% endif %}
 {% if st.auto_validated %}<div class="card"><span class="tag amber">{{ _("Validée automatiquement faute de réponse du propriétaire") }}</span></div>{% endif %}
@@ -108,7 +121,7 @@
 </section>{% endif %}
 {% if decide_first %}{{ verif_block }}{% endif %}
 {% set sb = step_block(p, st) %}{% if sb %}{% include "_step_progress.html" %}{% endif %}
-{% if fold %}<details class="st-more" id="st-more"><summary><span><b>{{ _("Détails de l'étape") }}</b><small>{% if decide_first %}{{ _("Maquette 3D, béton, qualité, contrôles techniques") }}{% else %}{{ _("Maquette 3D, béton, qualité, contrôles techniques, vérification avant paiement") }}{% endif %}</small></span></summary>{% endif %}
+{% if fold %}<details class="st-more" id="st-more"><summary><span class="stm-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span><b>{{ _("Détails de l'étape") }}</b><small>{% if decide_first %}{{ _("Maquette 3D, béton, qualité, contrôles techniques") }}{% else %}{{ _("Maquette 3D, béton, qualité, contrôles techniques, vérification avant paiement") }}{% endif %}</small></span></summary>{% endif %}
 {% set sp3 = step_parts(p, st) %}{% if sp3 %}
 <section class="card st-m3d" id="m3d-part">
 <div class="st-m3d-h"><span class="st-m3d-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span>
@@ -134,7 +147,7 @@
 {% endif %}
 {% set missing = checks|selectattr('required')|rejectattr('status', 'equalto', 'conforme')|list %}
 {% if missing and simple and st.status == 'attente' %}<p class="muted ctl-info">{{ pl(missing|length, "%(k)s contrôle(s) obligatoire(s) avant de payer cette étape, fait(s) par un contrôleur habilité.", k=missing|length) }}{% if not controllers %} <a href="{{ url_for('project', project_id=p.id, onglet='dossier') }}#inspections">{{ _("Réserver un inspecteur") }}</a>{% endif %}</p>
-{% elif missing and st.status not in ('paye', 'versement') %}<div class="card alert"><b>{{ _("Paiement bloqué tant que les contrôles obligatoires ne sont pas conformes") }}</b><span class="muted">{{ missing|length }} {{ pl(missing|length, "contrôle(s) à faire par un contrôleur habilité.") }}{% if not controllers %} {{ _("Aucun contrôleur sur ce chantier : réservez un inspecteur ou ajoutez votre bureau de contrôle dans le dossier.") }}{% endif %}</span>
+{% elif missing and st.status not in ('paye', 'versement') %}<div class="card alert ctl-block"><b>{{ _("Paiement bloqué tant que les contrôles obligatoires ne sont pas conformes") }}</b><span class="muted">{{ missing|length }} {{ pl(missing|length, "contrôle(s) à faire par un contrôleur habilité.") }}{% if not controllers %} {{ _("Aucun contrôleur sur ce chantier : réservez un inspecteur ou ajoutez votre bureau de contrôle dans le dossier.") }}{% endif %}</span>
 {% if st.status == 'declare' and is_main_owner and p.kind != 'public' and not finance %}
 <details><summary>{{ _("Valider quand même, sans ces contrôles") }}</summary>
 <form method="post" action="{{ url_for('validate_step', project_id=p.id, step_id=st.id) }}" class="stack">{{ csrf() }}<input type="hidden" name="override" value="1">
@@ -145,8 +158,8 @@
 {% endif %}
 </div>{% endif %}
 {% for c in checks %}
-<div class="card">
-<div class="row"><b>{{ c.name|tr }}</b><span class="tag {{ 'bad' if c.status == 'non_conforme' else ('blue' if c.status == 'conforme' else 'amber' if c.required else 'grey') }}">{{ CHECK_STATUS[c.status] }}</span></div>
+<div class="card ctl ctl-{{ c.status }}{{ ' ctl-req' if c.required }}" style="--k:{{ loop.index0 }}">
+<div class="row"><span class="ctl-ic" aria-hidden="true">{% if c.status == 'conforme' %}✓{% elif c.status == 'non_conforme' %}!{% else %}{{ loop.index }}{% endif %}</span><b>{{ c.name|tr }}</b><span class="tag {{ 'bad' if c.status == 'non_conforme' else ('blue' if c.status == 'conforme' else 'amber' if c.required else 'grey') }}">{{ CHECK_STATUS[c.status] }}</span></div>
 <span class="muted">{{ _("Obligatoire avant paiement") if c.required else (_("Rendu facultatif par le propriétaire") if c.made_optional else _("Facultatif")) }}{% if c.kind == 'essai' %} · {{ _("essai, minimum") }} {{ c.min_value|qte }} {{ unit_pl(c.unit or '', c.min_value) }}{% endif %}</span>
 {% if c.checked_at %}<span>{% if c.value is not none %}<b>{{ c.value|qte }} {{ unit_pl(c.unit or '', c.value) }}</b> · {% endif %}{{ c.checker or _("Contrôle enregistré") }}, {{ dts(c.checked_at) }}{% if c.note %} : {{ c.note }}{% endif %}{% if c.doc_id %} · <a href="{{ url_for('document', doc_id=c.doc_id) }}" target="_blank">{{ _("rapport") }}</a>{% endif %}</span>{% endif %}
 {% if can_check and st.status not in ('paye', 'versement') %}
