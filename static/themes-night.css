@@ -1265,3 +1265,36 @@ body.theme-nuit .m3d-full .m3d-view button[aria-pressed=true]{background:#251F14
 body.theme-nuit .m3d-chips i.d{background:#101B16;color:#ECE8DD}
 body.theme-nuit .m3d-fx button[aria-pressed=true],body.theme-nuit .m3d-fx button[aria-expanded=true]{background:#251F14;color:#74DBA8}
 body.theme-nuit .m3d-full .m3d-time{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .sx-flt button.warn:not([disabled]) em{color:#E3C48E}
+body.theme-nuit .fz{background:#101B16;color:#ECE8DD}
+body.theme-nuit .fz-bar{background:#101B16;color:#ECE8DD}
+body.theme-nuit .fz-leg span::before{background:#101B16;color:#ECE8DD}
+body.theme-nuit .fz-dot{background:#101B16;color:#93A69D}
+body.theme-nuit .fz-dec .fz-t{color:#E3C48E}
+body.theme-nuit .fz-cur .fz-t{color:#74DBA8}
+body.theme-nuit .cn .fz{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .cn .fz-cur .fz-dot{background:#251F14;color:#74DBA8}
+body.theme-nuit .cn-sh{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .cn-sh.next{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .ch6 .shoot-big{background:#101B16;color:#74DBA8}
+body.theme-nuit .cst-kp>div{background:#101B16;color:#ECE8DD}
+body.theme-nuit .cst-g{background:#101B16;color:#ECE8DD}
+body.theme-nuit .cst-g h2{color:#74DBA8}
+body.theme-nuit .cst-g h2 span{background:#101B16;color:#74DBA8}
+body.theme-nuit .cst-row:active{background:#101B16;color:#ECE8DD}
+body.theme-nuit .cst-n{background:#101B16;color:#93A69D}
+body.theme-nuit .st-paye .cst-n,body.theme-nuit .st-versement .cst-n{background:#11271C;color:#74DBA8}
+body.theme-nuit .cst-en_cours .cst-row{background:#101B16;color:#ECE8DD}
+body.theme-nuit .cst-declare .cst-row{background:#101B16;color:#ECE8DD}
+body.theme-nuit .cst-t b em.ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .cst-t b em.wa{background:#251F14;color:#E3C48E}
+body.theme-nuit .cst-mini{background:#11271C;color:#ECE8DD}
+body.theme-nuit .st-attente .cst-t b{color:#74DBA8}
+body.theme-nuit .sent-tl .tw i{color:#74DBA8}
+body.theme-nuit .sent-b1{background:#251F14;color:#74DBA8}
+body.theme-nuit .sent-conf i{background:#251F14;color:#ECE8DD}
+body.theme-nuit .sent-conf i:nth-child(4n){background:#101B16;color:#ECE8DD}
+body.theme-nuit .ask-box{background:#101B16;color:#74DBA8}
+body.theme-nuit .ask-grip{background:#101B16;color:#ECE8DD}
+body.theme-nuit .ask-m{color:#74DBA8}
+body.theme-nuit .ask-no{background:#101B16;color:#74DBA8}

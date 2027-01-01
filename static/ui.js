@@ -682,11 +682,35 @@ window.addEventListener('load', function () {
 });
 
 // Formulaires à confirmer (ex. déclarer une étape incomplète) : une question claire avant d'envoyer
+// v6 : la question s'ouvre dans un panneau Fondarox qui glisse du bas, au lieu de la fenêtre grise du téléphone.
+window.cvAsk = function (msg, cb, okLabel) {
+  function T(k) { return (window.CV_T && CV_T[k]) || k; }
+  var d = document.createElement('dialog');
+  d.className = 'ask';
+  d.innerHTML = '<form method="dialog" class="ask-box"><span class="ask-grip" aria-hidden="true"></span><b class="ask-t"></b><p class="ask-m"></p>' +
+    '<div class="ask-b"><button value="no" class="ask-no" type="submit"></button><button value="ok" class="ask-ok" type="submit"></button></div></form>';
+  d.querySelector('.ask-t').textContent = T("Avant d'envoyer");
+  d.querySelector('.ask-m').textContent = msg;
+  d.querySelector('.ask-no').textContent = T('Annuler');
+  d.querySelector('.ask-ok').textContent = okLabel || T('Continuer');
+  document.body.appendChild(d);
+  var answered = false;
+  function done(ok) { if (answered) return; answered = true; d.classList.add('ask-out'); setTimeout(function () { try { d.close(); } catch (e) {} d.remove(); }, 200); cb(ok); }
+  d.addEventListener('close', function () { done(d.returnValue === 'ok'); });
+  d.addEventListener('click', function (e) { if (e.target === d) done(false); });
+  if (typeof d.showModal === 'function') { d.showModal(); d.querySelector('.ask-ok').focus(); }
+  else { d.remove(); cb(window.confirm(msg)); }
+  try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+};
 document.addEventListener('submit', function (e) {
   var f = e.target;
   if (f && f.dataset && f.dataset.confirm && !f.dataset.confirmed) {
-    if (!window.confirm(f.dataset.confirm)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    f.dataset.confirmed = '1';
+    e.preventDefault(); e.stopImmediatePropagation();
+    var sub = e.submitter;
+    window.cvAsk(f.dataset.confirm, function (ok) {
+      if (ok) { f.dataset.confirmed = '1'; if (f.requestSubmit) f.requestSubmit(sub && sub.form === f ? sub : undefined); else f.submit(); }
+      else f.querySelectorAll('.hold-btn').forEach(function (b) { b.dispatchEvent(new Event('cv-hold-reset')); });
+    });
   }
 }, true);
 
@@ -723,6 +747,7 @@ document.addEventListener('submit', function (e) {
       }, ms);
     }
     function stop() { if (done) return; clearTimeout(t); cancelAnimationFrame(raf); btn.classList.remove('holding'); btn.style.setProperty('--k', 0); lab.innerHTML = label; }
+    btn.addEventListener('cv-hold-reset', function () { done = false; btn.classList.remove('held', 'holding'); btn.style.setProperty('--k', 0); lab.innerHTML = label; });
     btn.addEventListener('pointerdown', start);
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, stop); });
     btn.addEventListener('click', function (e) { if (!done) { e.preventDefault(); if (!btn.classList.contains('holding')) { btn.classList.add('hb-nudge'); lab.textContent = hint; setTimeout(function () { btn.classList.remove('hb-nudge'); lab.innerHTML = label; }, 1400); } } });
@@ -764,4 +789,24 @@ document.addEventListener('submit', function (e) {
     if (ptr.classList.contains('ready')) { ptr.classList.add('go'); buzz(10); setTimeout(function () { location.reload(); }, 380); }
     else { ptr.classList.remove('on', 'ready'); ptr.style.setProperty('--k', 0); }
   }, { passive: true });
+})();
+
+/* v6 : les pourcentages défilent jusqu'à leur valeur à l'ouverture (sans animation si « mouvement réduit ») */
+(function () {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var els = Array.prototype.slice.call(document.querySelectorAll('[data-count]')).filter(function (e) {
+    var v = parseInt(e.dataset.count, 10); return !isNaN(v) && v > 0 && v <= 1000 && e.firstChild && e.firstChild.nodeType === 3 && e.firstChild.nodeValue.trim() === String(v);
+  });
+  if (!els.length) return;
+  els.forEach(function (e) {
+    var v = parseInt(e.dataset.count, 10), t0 = null, node = e.firstChild;
+    node.nodeValue = '0';
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var k = Math.min(1, (t - t0) / 900), ease = 1 - Math.pow(1 - k, 3);
+      node.nodeValue = String(Math.round(v * ease));
+      if (k < 1) requestAnimationFrame(step);
+    }
+    setTimeout(function () { requestAnimationFrame(step); }, 150);
+  });
 })();

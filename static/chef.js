@@ -323,7 +323,11 @@
       e.preventDefault();
       // Avant la photo du béton coulé : les aciers sont-ils contrôlés ? (une dalle coulée sur un ferraillage faux est à casser)
       var pg = document.querySelector('[data-pour-confirm]');
-      if (pg && POUR_KEYS.indexOf(b.dataset.shoot) >= 0 && !window.confirm(pg.dataset.pourConfirm)) return;
+      if (pg && POUR_KEYS.indexOf(b.dataset.shoot) >= 0) {
+        var go = function (ok) { if (ok) window.CV_openCamera(b.dataset.shoot || null); };
+        if (window.cvAsk) window.cvAsk(pg.dataset.pourConfirm, go); else go(window.confirm(pg.dataset.pourConfirm));
+        return;
+      }
       window.CV_openCamera(b.dataset.shoot || null);
     });
   });
