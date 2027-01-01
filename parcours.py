@@ -275,7 +275,16 @@ def cone(pin, r=46):
 # --------------------------------------------------------------------------
 def trust(pr_id):
     db = M.get_db()
-    r = db.execute("SELECT pr.*, s.name AS step_name FROM proofs pr JOIN steps s ON s.id = pr.step_id WHERE pr.id = ?", (pr_id,)).fetchone()
+    rows = g.setdefault("_trust_rows", {})             # toutes les photos du chantier et leurs lectures, lues une fois par page
+    if pr_id not in rows:
+        pj = db.execute("SELECT project_id FROM proofs WHERE id = ?", (pr_id,)).fetchone()
+        if pj is not None:
+            for x in db.execute("SELECT pr.*, s.name AS step_name FROM proofs pr JOIN steps s ON s.id = pr.step_id WHERE pr.project_id = ?", (pj[0],)):
+                rows[x["id"]] = x
+            notes = g.setdefault("_trust_notes", {})
+            for x in db.execute("SELECT proof_id, note FROM photo_reads WHERE proof_id IN (SELECT id FROM proofs WHERE project_id = ?) ORDER BY id", (pj[0],)):
+                notes[x["proof_id"]] = x["note"]
+    r = rows.get(pr_id)
     if not r:
         return "{}"
     cache = g.setdefault("_trust_site", {})            # une page de preuves : le chantier et sa parcelle lus une seule fois
@@ -311,9 +320,9 @@ def trust(pr_id):
         if prev:
             out["prev"] = url_for("proof_photo", proof_id=prev["id"])
             out["prev_at"] = M.format_d(prev["created_at"])
-    rd = db.execute("SELECT note FROM photo_reads WHERE proof_id = ? ORDER BY id DESC LIMIT 1", (r["id"],)).fetchone()
-    if rd and rd["note"]:
-        out["ai"] = rd["note"]
+    note = g.get("_trust_notes", {}).get(r["id"])
+    if note:
+        out["ai"] = note
     try:
         if r["contested_at"]:
             out["contested"] = r["contest_reason"] or ""

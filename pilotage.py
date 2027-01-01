@@ -552,7 +552,26 @@ def schedule(p, steps):
 
 
 def steps_view(d, p):
-    """Toutes les étapes avec leur % réel, leur % prévu à ce jour, leur écart et leurs dates prévues."""
+    """Toutes les étapes avec leur % réel, leur % prévu à ce jour, leur écart et leurs dates prévues.
+    Gardé le temps d'une page : la frise, la liste et la carte du chef le demandent plusieurs fois."""
+    try:
+        from flask import g, has_request_context
+        if has_request_context() and request_method() == "GET":
+            cache = g.setdefault("_steps_view", {})
+            if p["id"] not in cache:
+                cache[p["id"]] = _steps_view(d, p)
+            return cache[p["id"]]
+    except RuntimeError:
+        pass
+    return _steps_view(d, p)
+
+
+def request_method():
+    from flask import request
+    return request.method
+
+
+def _steps_view(d, p):
     steps = d.execute("SELECT * FROM steps WHERE project_id = ? ORDER BY position", (p["id"],)).fetchall()
     sch = schedule(p, steps)
     t = today()

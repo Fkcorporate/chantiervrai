@@ -143,6 +143,11 @@ def page():
     year = M.to_int(request.args.get("annee"), None) or date.today().year
     pf = M.to_int(request.args.get("programme"), None)
     D = data(d, user, year, pf)
+    if not request.args.get("annee") and not D["k"].get("certified") and not D["k"].get("rej_n"):
+        # début janvier : l'année qui commence est encore vide, on montre l'année écoulée
+        D1 = data(d, user, year - 1, pf)
+        if D1["k"].get("certified") or D1["k"].get("rej_n"):
+            year, D = year - 1, D1
     if not any(r in BUDGET_ROLES for r, _cs in D["ms"].values()):
         abort(403)
     years = sorted({p["year"] for p in d.execute("SELECT year FROM road_programs") if p["year"]} | {date.today().year}, reverse=True)

@@ -129,7 +129,13 @@ def _trust_plus(orig):
             return raw
         try:
             db = M.get_db()
-            r = db.execute("SELECT id, created_at, contested_at, owner_ok_at FROM proofs WHERE id = ?", (pr_id,)).fetchone()
+            cache = g.setdefault("_trustp", {})
+            if pr_id not in cache:               # une requête par chantier et par page, pas une par photo
+                pj = db.execute("SELECT project_id FROM proofs WHERE id = ?", (pr_id,)).fetchone()
+                if pj is not None:
+                    for x in db.execute("SELECT id, created_at, contested_at, owner_ok_at FROM proofs WHERE project_id = ?", (pj[0],)):
+                        cache[x["id"]] = x
+            r = cache.get(pr_id)
             if r is not None:
                 if r["contested_at"]:
                     mk = last_mark(pr_id)

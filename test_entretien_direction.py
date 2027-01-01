@@ -98,11 +98,13 @@ check("Synthèse direction et calcul du gain" not in hh, "pas de lien pour la PM
 
 print("Chiffres de l'année")
 user = one("SELECT * FROM users WHERE email = 'fonds.routier@demo.fondarox.ci'")
+# l'année des contrôles de la démo (le 1er janvier, elle est encore sur l'année écoulée)
+YR = int(s.execute("SELECT MAX(substr(controlled_at, 1, 4)) FROM maint_works WHERE status = 'rejete'").fetchone()[0] or date.today().year)
 with A.app.test_request_context():
-    D = ED.data(s, user, date.today().year)
+    D = ED.data(s, user, YR)
 K = D["k"]
 rej = s.execute("SELECT SUM(w.qty * b.price) FROM maint_works w JOIN maint_bq b ON b.id = w.bq_id WHERE w.status = 'rejete' AND substr(w.controlled_at, 1, 4) = ?",
-                (str(date.today().year),)).fetchone()[0] or 0
+                (str(YR),)).fetchone()[0] or 0
 check(abs(K["rej_value"] - rej) < 1 and K["rej_n"] >= 3, "la valeur refusée au contrôle est celle des interventions rejetées de l'année")
 check(K["protected"] == K["rej_value"] + K["penalties"] + K["sla_amount"], "le total protégé additionne refus, pénalités et retenues d'urgence")
 check(0 < K["rej_rate"] < 0.2, "la part refusée est mesurée sur la valeur contrôlée")
