@@ -121,4 +121,16 @@ for who, c in (("propriétaire", pro), ("chef", chef2)):
 h = H(pro.get(f"/chantiers/{st35['project_id']}/etapes/{st35['id']}"))
 check('card alert ctl-block' in h and 'class="card ctl ctl-a_faire ctl-req"' in h, "contrôles : paiement bloqué mis en avant, chaque contrôle avec son état")
 
+print("Page d'accueil v7")
+anon = A.app.test_client()
+h = H(anon.get("/"))
+check('class="nv-pro" href="/pro"' in h and 'class="nv-sheet-pro" href="/pro"' in h, "Espace pro visible dans la barre (téléphone et ordinateur) et dans le menu")
+check('id="nv-burger"' in h and 'aria-controls="nv-sheet"' in h, "menu du téléphone")
+check('id="tarifs"' in h and "15 000" in h and "45 000" in h and "Sur devis" in h and "Le plus choisi" in h, "tarifs affichés (FCFA et €)")
+check('class="sticky7"' in h and 'href="/pro"' in h.split('class="sticky7"')[1], "barre d'action en bas du téléphone : créer un compte, Pro")
+check("produit7.css" in h and "produit7.js" in h and "data-rv" in h, "nouvelle page, apparitions au défilement")
+check("Je suis un professionnel" in h and "Je fais construire" in h, "choix particulier / professionnel dès l'ouverture")
+en = H(anon.get("/produit?lang=en"))
+check("Pay only for what is built." in en and "Pricing" in en and "Most popular" in en, "page en anglais")
+
 print(f"\n{ok} vérifications : v6 OK")

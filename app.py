@@ -2974,8 +2974,12 @@ def user_projects(user, db=None):
 @app.route("/produit")
 def product():
     """Page de presentation du produit (visiteurs)."""
+    pp = plan_prices()
+    plans = [dict(k=k, label=_(v["label"]), sites=v["sites"], pitch=_(v["pitch"]),
+                  price=pp.get(k, v["price"]) if isinstance(pp.get(k, v["price"]), (int, float, type(None))) else v["price"])
+             for k, v in BILL.PLANS.items() if k != "inspection"]
     return render_template("product.html", contact=env("CONTACT_EMAIL"), store_android=env("ANDROID_STORE_URL"),
-                           store_ios=env("IOS_STORE_URL"))
+                           store_ios=env("IOS_STORE_URL"), plans=plans, insp_price=inspection_prices()[0])
 
 
 def last_photo(db, project_id):

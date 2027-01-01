@@ -8,7 +8,7 @@
 <meta property="og:title" content="Fondarox">
 <meta property="og:description" content="{{ _("Faites construire au pays. Payez seulement ce qui est bâti.") }}">
 <meta property="og:image" content="{{ url_for('static', filename='produit/villa-soir.jpg', _external=True) }}">
-<meta name="theme-color" content="#06140F">
+<meta name="theme-color" content="#050D09">
 <link rel="manifest" href="{{ url_for('manifest') }}">
 <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
 <link rel="alternate" hreflang="fr" href="{{ url_for('product', lang='fr', _external=True) }}">
@@ -16,105 +16,167 @@
 <link rel="preload" href="{{ url_for('static', filename='fonts/InterDisplay-ExtraBold.woff') }}" as="font" type="font/woff" crossorigin>
 <link rel="preload" as="image" href="{{ url_for('static', filename='produit/accueil-poster.jpg') }}" media="(min-width:761px)">
 <link rel="preload" as="image" href="{{ url_for('static', filename='produit/accueil-poster-mobile.jpg') }}" media="(max-width:760px)">
-<link rel="stylesheet" href="{{ asset('produit.css') }}">
+<link rel="stylesheet" href="{{ asset('produit7.css') }}">
 </head>
-<body>
+<body class="p7">
 <a class="skip" href="#contenu">{{ _("Aller au contenu") }}</a>
-<header class="bar" id="bar">
-  <div class="in">
-    <a class="logo" href="{{ url_for('product') }}"><span class="logo-m" aria-hidden="true"></span>Fondarox</a>
-    <nav aria-label="{{ _("Menu principal") }}">
+
+{# ============================================================ Barre : une seule, nette, avec l'Espace pro visible partout #}
+<header class="nv" id="nv">
+  <div class="nv-in">
+    <a class="nv-logo" href="{{ url_for('product') }}" aria-label="Fondarox"><span class="nv-mark" aria-hidden="true"></span>Fondarox</a>
+    <nav class="nv-links" aria-label="{{ _("Menu principal") }}">
       <a href="#fonctionnement">{{ _("Comment ça marche") }}</a>
-      <a href="#demain">{{ _("Aujourd'hui / Demain") }}</a>
+      <a href="#fonctions">{{ _("Fonctions") }}</a>
+      <a href="#tarifs">{{ _("Tarifs") }}</a>
       <a href="#pour-qui">{{ _("Pour qui") }}</a>
       <a href="{{ url_for('academy') }}">{{ _("Académie du BTP") }}</a>
-      <a href="{{ url_for('pro_page') }}" class="nav-pro">{{ _("Espace pro") }}</a>
-      {% for code, name in LANGS.items() %}{% if code != lang %}<a href="?lang={{ code }}" hreflang="{{ code }}" lang="{{ code }}">{{ name }}</a>{% endif %}{% endfor %}
     </nav>
-    <div class="acts">
-      {% if me %}<a class="b b-line" href="{{ url_for('home') }}">{{ _("Mes chantiers") }}</a>
-      {% else %}<a class="b b-line b-hide-s" href="{{ url_for('login') }}">{{ _("Se connecter") }}</a>
-      <a class="b b-gold" href="{{ url_for('register') }}">{{ _("Créer un compte") }}</a>{% endif %}
+    <div class="nv-acts">
+      {% for code, name in LANGS.items() %}{% if code != lang %}<a class="nv-lang" href="?lang={{ code }}" hreflang="{{ code }}" lang="{{ code }}">{{ code|upper }}</a>{% endif %}{% endfor %}
+      <a class="nv-pro" href="{{ url_for('pro_page') }}"><span aria-hidden="true">◆</span> {{ _("Espace pro") }}</a>
+      {% if me %}<a class="nv-b nv-b-line nv-hide-s" href="{{ url_for('home') }}">{{ _("Mes chantiers") }}</a>
+      {% else %}<a class="nv-b nv-b-line nv-hide-s" href="{{ url_for('login') }}">{{ _("Se connecter") }}</a>
+      <a class="nv-b nv-b-gold nv-hide-s" href="{{ url_for('register') }}">{{ _("Créer un compte") }}</a>{% endif %}
+      <button type="button" class="nv-burger" id="nv-burger" aria-expanded="false" aria-controls="nv-sheet" aria-label="{{ _("Ouvrir le menu") }}"><i></i><i></i></button>
+    </div>
+  </div>
+  <div class="nv-sheet" id="nv-sheet" hidden>
+    <nav aria-label="{{ _("Menu") }}">
+      <a href="#fonctionnement">{{ _("Comment ça marche") }}</a>
+      <a href="#fonctions">{{ _("Fonctions") }}</a>
+      <a href="#tarifs">{{ _("Tarifs") }}</a>
+      <a href="#pour-qui">{{ _("Pour qui") }}</a>
+      <a href="{{ url_for('academy') }}">{{ _("Académie du BTP") }}</a>
+    </nav>
+    <a class="nv-sheet-pro" href="{{ url_for('pro_page') }}"><small>{{ _("Professionnels du bâtiment") }}</small><b>{{ _("Espace pro") }} →</b><span>{{ _("Chefs de chantier, artisans, architectes, fournisseurs, maîtres d'ouvrage publics") }}</span></a>
+    <div class="nv-sheet-lang">{% for code, name in LANGS.items() %}<a href="?lang={{ code }}" hreflang="{{ code }}" lang="{{ code }}"{% if code == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</div>
+    <div class="nv-sheet-b">
+      {% if me %}<a class="nv-b nv-b-gold" href="{{ url_for('home') }}">{{ _("Mes chantiers") }}</a>
+      {% else %}<a class="nv-b nv-b-gold" href="{{ url_for('register') }}">{{ _("Créer mon compte") }}</a><a class="nv-b nv-b-line" href="{{ url_for('login') }}">{{ _("Se connecter") }}</a>{% endif %}
     </div>
   </div>
 </header>
 
 <main id="contenu">
-{# ------------------------------------------------------------ Ouverture : la villa se construit, puis s'allume #}
-<section class="hv">
-  <div class="hv-media" aria-hidden="true">
-    <video class="hv-video" id="hv-video" muted loop playsinline preload="none"
+{# ============================================================ Ouverture #}
+<section class="hx">
+  <div class="hx-media" aria-hidden="true">
+    <video class="hx-video" id="hv-video" muted loop playsinline preload="none"
            poster="{{ url_for('static', filename='produit/accueil-poster.jpg') }}"
            data-src="{{ url_for('static', filename='produit/accueil.mp4') }}"
            data-src-m="{{ url_for('static', filename='produit/accueil-mobile.mp4') }}"
            data-poster-m="{{ url_for('static', filename='produit/accueil-poster-mobile.jpg') }}"></video>
-    <span class="hv-veil"></span><span class="hv-grain"></span>
+    <span class="hx-veil"></span>
   </div>
-  <div class="in hv-in">
-    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>{{ _("Suivi de chantier vérifié") }}</p>
-    <h1>{{ _("Faites construire au pays. Payez seulement ce qui est bâti.") }}</h1>
-    <p class="lede">{{ _("Votre chef de chantier photographie l'avancement depuis le terrain. Fondarox vérifie chaque photo, et l'argent n'est versé qu'une fois l'étape validée par vous.") }}</p>
-    <div class="ctas">
-      <a class="b b-big b-gold" href="{{ url_for('register') }}">{{ _("Créer mon compte") }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      <a class="b b-big b-glass" href="#fonctionnement">{{ _("Voir comment ça marche") }}</a>
+  <div class="hx-in">
+    <p class="hx-eyb"><span class="dot" aria-hidden="true"></span>{{ _("Suivi de chantier vérifié") }}</p>
+    <h1><span class="hx-l1">{{ _("Faites construire au pays.") }}</span> <span class="hx-l2">{{ _("Payez seulement ce qui est bâti.") }}</span></h1>
+    <p class="hx-lede">{{ _("Votre chef de chantier photographie l'avancement depuis le terrain. Fondarox vérifie chaque photo, et l'argent n'est versé qu'une fois l'étape validée par vous.") }}</p>
+    <div class="hx-ctas">
+      <a class="btn7 btn7-gold" href="{{ url_for('register') }}">{{ _("Créer mon compte") }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn7 btn7-glass" href="#fonctionnement">{{ _("Voir comment ça marche") }}</a>
     </div>
-    <p class="who">{{ _("Pour la diaspora qui fait construire en Côte d'Ivoire.") }}</p>
+    <div class="hx-seg" role="group" aria-label="{{ _("Vous êtes") }}">
+      <a class="on" href="#pour-qui">{{ _("Je fais construire") }}</a>
+      <a href="{{ url_for('pro_page') }}">{{ _("Je suis un professionnel") }} →</a>
+    </div>
+    <p class="hx-who">{{ _("Essai gratuit 30 jours, 1 chantier · en français et en anglais") }}</p>
   </div>
-  <div class="hv-cards" aria-hidden="true">
-    <div class="hc hc-1"><span class="hc-ic ok"></span><span><b>{{ _("Photo vérifiée") }}</b><small>{{ _("à 12 m du point GPS") }}</small></span></div>
-    <div class="hc hc-2"><span class="hc-ic gold"></span><span><b>{{ _("Dalle basse validée") }}</b><small>{{ _("3 500 000 FCFA versés à Koffi") }}</small></span></div>
+  <div class="hx-cards" aria-hidden="true">
+    <div class="hc hc-1"><span class="hc-ic ok">✓</span><span><b>{{ _("Photo vérifiée") }}</b><small>{{ _("à 12 m du point GPS") }}</small></span></div>
+    <div class="hc hc-2"><span class="hc-ic gold">₣</span><span><b>{{ _("Dalle basse validée") }}</b><small>{{ _("3 500 000 FCFA versés à Koffi") }}</small></span></div>
   </div>
-  <button type="button" class="hv-pause" id="hv-pause" aria-pressed="false" data-on="{{ _("Mettre la vidéo en pause") }}" data-off="{{ _("Lire la vidéo") }}" aria-label="{{ _("Mettre la vidéo en pause") }}" hidden>
-    <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-    <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
+  <button type="button" class="hx-pause" id="hv-pause" aria-pressed="false" data-on="{{ _("Mettre la vidéo en pause") }}" data-off="{{ _("Lire la vidéo") }}" aria-label="{{ _("Mettre la vidéo en pause") }}" hidden>
+    <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
   </button>
-  <a class="hv-scroll" href="#preuve" aria-label="{{ _("Aller au contenu") }}"><span></span></a>
 </section>
 
-<div class="ticker" aria-label="{{ _("En bref") }}">
-  <ul>
-    <li>{{ _("Photos contrôlées sur le terrain") }}</li>
-    <li>{{ _("Argent bloqué en séquestre") }}</li>
-    <li>{{ _("Inspecteurs indépendants") }}</li>
-    <li>{{ _("Hors réseau, la photo part plus tard") }}</li>
-  </ul>
-</div>
+{# ============================================================ Chiffres #}
+<section class="kp7" aria-label="{{ _("En bref") }}">
+  <div class="in7 kp7-in">
+    <div data-rv><b><span data-count="4">4</span></b><span>{{ _("contrôles sur chaque photo avant de payer") }}</span></div>
+    <div data-rv><b><span data-count="0">0</span> FCFA</b><span>{{ _("versé sans votre accord") }}</span></div>
+    <div data-rv><b><span data-count="72">72</span> h</b><span>{{ _("sans réseau : la photo part plus tard") }}</span></div>
+    <div data-rv><b><span data-count="48">48</span> h</b><span>{{ _("pour contester une photo") }}</span></div>
+  </div>
+</section>
 
-{# ------------------------------------------------------------ La preuve #}
-<section class="proofband" id="preuve">
-  <div class="in split">
-    <div class="pb-txt">
-      <p class="eyebrow">{{ _("La preuve, pas la promesse") }}</p>
+{# ============================================================ La preuve #}
+<section class="pf7" id="preuve">
+  <div class="in7 pf7-in">
+    <div class="pf7-tx" data-rv>
+      <p class="eyb7">{{ _("La preuve, pas la promesse") }}</p>
       <h2>{{ _("Une photo n'est acceptée qu'après quatre contrôles") }}</h2>
-      <p class="lead">{{ _("Fondarox contrôle chaque photo avant que vous ne payiez, et garde la trace de tout : preuves, paiements, procès-verbaux.") }}</p>
+      <p class="lead7">{{ _("Fondarox contrôle chaque photo avant que vous ne payiez, et garde la trace de tout : preuves, paiements, procès-verbaux.") }}</p>
     </div>
-    <figure class="proof" aria-label="{{ _("Exemple : une photo du chantier vérifiée par Fondarox") }}">
-      <div class="shot">
-        <img src="{{ url_for('static', filename='produit/photo-dalle.jpg') }}" width="640" height="480" loading="lazy"
-             alt="{{ _("Photo de la dalle basse d'une villa en construction, envoyée par le chef de chantier") }}">
-        <p class="from"><b>{{ _("Dalle basse") }}</b><span>{{ _("Envoyée par Koffi, chef de chantier") }}</span></p>
+    <figure class="pf7-fig" data-rv aria-label="{{ _("Exemple : une photo du chantier vérifiée par Fondarox") }}">
+      <div class="pf7-shot">
+        <img src="{{ url_for('static', filename='produit/photo-dalle.jpg') }}" width="640" height="480" loading="lazy" alt="{{ _("Photo de la dalle basse d'une villa en construction, envoyée par le chef de chantier") }}">
+        <span class="pf7-scan" aria-hidden="true"></span>
+        <p class="pf7-from"><b>{{ _("Dalle basse") }}</b><span>{{ _("Envoyée par Koffi, chef de chantier") }}</span></p>
       </div>
-      <ul class="checks">
-        <li><span class="tick" aria-hidden="true"></span>{{ _("Prise sur votre terrain, à 12 m du point GPS") }}</li>
-        <li><span class="tick" aria-hidden="true"></span>{{ _("Photographiée il y a 2 minutes, avec la caméra de l'application") }}</li>
-        <li><span class="tick" aria-hidden="true"></span>{{ _("Jamais envoyée auparavant, même recadrée") }}</li>
-        <li><span class="tick" aria-hidden="true"></span>{{ _("Même chantier que les photos de la semaine dernière") }}</li>
+      <ul class="pf7-checks">
+        <li style="--k:0"><i aria-hidden="true">✓</i>{{ _("Prise sur votre terrain, à 12 m du point GPS") }}</li>
+        <li style="--k:1"><i aria-hidden="true">✓</i>{{ _("Photographiée il y a 2 minutes, avec la caméra de l'application") }}</li>
+        <li style="--k:2"><i aria-hidden="true">✓</i>{{ _("Jamais envoyée auparavant, même recadrée") }}</li>
+        <li style="--k:3"><i aria-hidden="true">✓</i>{{ _("Même chantier que les photos de la semaine dernière") }}</li>
       </ul>
-      <p class="payout">{{ _("Vous validez la dalle : 3 500 000 FCFA sont versés à Koffi.") }}</p>
+      <p class="pf7-pay">{{ _("Vous validez la dalle : 3 500 000 FCFA sont versés à Koffi.") }}</p>
     </figure>
   </div>
 </section>
 
-{# ------------------------------------------------------------ Aujourd'hui / Demain #}
-<section class="demain" id="demain" aria-labelledby="dm-h">
-  <div class="in dm-in">
-    <div class="dm-txt">
-      <p class="eyebrow">{{ _("Aujourd'hui / Demain") }}</p>
+{# ============================================================ Comment ça marche #}
+<section class="hw7" id="fonctionnement">
+  <div class="in7">
+    <div class="hd7" data-rv><p class="eyb7">{{ _("Comment ça marche") }}</p><h2>{{ _("Quatre gestes, et vous ne payez que ce qui est fait") }}</h2></div>
+    <ol class="hw7-steps">
+      <li data-rv><span class="n">01</span><h3>{{ _("Vous créez le chantier") }}</h3><p>{{ _("La position du terrain, les étapes et le montant de chaque étape. Vous invitez votre chef de chantier avec un code.") }}</p></li>
+      <li data-rv><span class="n">02</span><h3>{{ _("Le chef photographie l'avancement") }}</h3><p>{{ _("Avec l'application, sur le terrain. Sans réseau, la photo attend et part toute seule plus tard.") }}</p></li>
+      <li data-rv><span class="n">03</span><h3>{{ _("Fondarox vérifie") }}</h3><p>{{ _("Lieu, heure, doublons, ressemblance avec le chantier. Une photo douteuse est refusée et vous êtes prévenu.") }}</p></li>
+      <li data-rv><span class="n">04</span><h3>{{ _("Vous validez, l'argent part") }}</h3><p>{{ _("L'argent déposé sur le séquestre est versé au chef de chantier, et le procès-verbal de réception est créé.") }}</p></li>
+    </ol>
+  </div>
+</section>
+
+{# ============================================================ Fonctions en mosaïque #}
+<section class="bn7" id="fonctions">
+  <div class="in7">
+    <div class="hd7" data-rv><p class="eyb7">{{ _("Fonctions") }}</p><h2>{{ _("Tout ce qu'il faut pour construire de loin, sans surprise") }}</h2></div>
+    <div class="bn7-grid">
+      <a class="bt bt-xl bt-dark" href="#demain" data-rv>
+        <img src="{{ url_for('static', filename='produit/adn-apres.jpg') }}" width="1600" height="1000" loading="lazy" alt="">
+        <span class="bt-tx"><small>{{ _("Aujourd'hui / Demain") }}</small><b>{{ _("Voyez la maison que vous payez, pas seulement le chantier") }}</b></span>
+      </a>
+      <div class="bt bt-gold" data-rv><span class="bt-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <span class="bt-tx"><small>{{ _("Séquestre") }}</small><b>{{ _("L'argent reste bloqué") }}</b><span>{{ _("Avec le séquestre, les fonds attendent la validation de chaque étape. Rien ne part sans votre accord.") }}</span></span></div>
+      <div class="bt" data-rv><span class="bt-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
+        <span class="bt-tx"><small>{{ _("Sur place") }}</small><b>{{ _("Un inspecteur sur place") }}</b><span>{{ _("Réservez un professionnel indépendant, vérifié par notre équipe. Il prend ses propres photos contrôlées et vous envoie son rapport avant que vous payiez.") }}</span></span></div>
+      <a class="bt bt-tall bt-dark" href="#maquette" data-rv>
+        <img src="{{ url_for('static', filename='produit/villa-soir.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
+        <span class="bt-tx"><small>{{ _("Maquette 3D") }}</small><b>{{ _("Votre maison se construit sous vos yeux") }}</b></span>
+      </a>
+      <a class="bt" href="#achat-direct" data-rv><span class="bt-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18l-2 11H5z"/><path d="M8 7V5h8v2"/></svg></span>
+        <span class="bt-tx"><small>{{ _("Matériaux") }}</small><b>{{ _("Achetez les matériaux sans intermédiaire") }}</b><span>{{ _("Des fournisseurs vérifiés, des prix affichés") }}</span></span></a>
+      <div class="bt" data-rv><span class="bt-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M3 3l18 18"/></svg></span>
+        <span class="bt-tx"><small>{{ _("Hors réseau") }}</small><b>{{ _("Hors réseau, la photo part plus tard") }}</b><span>{{ _("La photo est gardée sur le téléphone avec son heure et sa position.") }}</span></span></div>
+      <div class="bt" data-rv><span class="bt-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+        <span class="bt-tx"><small>{{ _("Litiges") }}</small><b>{{ _("Une médiation en cas de litige") }}</b><span>{{ _("Si vous n'êtes pas d'accord avec le chef de chantier, notre équipe tranche à partir des preuves enregistrées.") }}</span></span></div>
+    </div>
+  </div>
+</section>
+
+{# ============================================================ Aujourd'hui / Demain #}
+<section class="dm7" id="demain" aria-labelledby="dm-h">
+  <div class="in7 dm7-in">
+    <div class="dm7-tx" data-rv>
+      <p class="eyb7">{{ _("Aujourd'hui / Demain") }}</p>
       <h2 id="dm-h">{{ _("Voyez la maison que vous payez, pas seulement le chantier") }}</h2>
       <p>{{ _("Ajoutez l'image du projet, le rendu de votre architecte. Chaque jour, faites glisser entre la vraie photo du chantier et la maison finie.") }}</p>
       <p>{{ _("L'IA lit aussi l'avancement sur la photo : l'étape atteinte, ce qui est fait, ce qui reste. La maquette 3D le montre aussitôt.") }}</p>
     </div>
-    <div class="dm-ba" id="dm-ba" style="--x:50%">
+    <div class="dm-ba" id="dm-ba" style="--x:50%" data-rv>
       <img src="{{ url_for('static', filename='produit/adn-avant.jpg') }}" width="1600" height="1000" loading="lazy" alt="{{ _("Le chantier aujourd'hui : le gros œuvre de l'étage est en cours") }}">
       <div class="dm-then"><img src="{{ url_for('static', filename='produit/adn-apres.jpg') }}" width="1600" height="1000" loading="lazy" alt="{{ _("La villa terminée") }}"></div>
       <span class="dm-line" aria-hidden="true"><i></i></span>
@@ -124,33 +186,16 @@
   </div>
 </section>
 
-{# ------------------------------------------------------------ Comment ça marche #}
-<section id="fonctionnement" class="how">
-  <div class="in">
-    <p class="eyebrow">{{ _("Comment ça marche") }}</p>
-    <h2>{{ _("Quatre gestes, et vous ne payez que ce qui est fait") }}</h2>
-    <ol class="steps">
-      <li><span class="n" aria-hidden="true">01</span><h3>{{ _("Vous créez le chantier") }}</h3><p>{{ _("La position du terrain, les étapes et le montant de chaque étape. Vous invitez votre chef de chantier avec un code.") }}</p></li>
-      <li><span class="n" aria-hidden="true">02</span><h3>{{ _("Le chef photographie l'avancement") }}</h3><p>{{ _("Avec l'application, sur le terrain. Sans réseau, la photo attend et part toute seule plus tard.") }}</p></li>
-      <li><span class="n" aria-hidden="true">03</span><h3>{{ _("Fondarox vérifie") }}</h3><p>{{ _("Lieu, heure, doublons, ressemblance avec le chantier. Une photo douteuse est refusée et vous êtes prévenu.") }}</p></li>
-      <li><span class="n" aria-hidden="true">04</span><h3>{{ _("Vous validez, l'argent part") }}</h3><p>{{ _("L'argent déposé sur le séquestre est versé au chef de chantier, et le procès-verbal de réception est créé.") }}</p></li>
-    </ol>
-  </div>
-</section>
-
-{# ------------------------------------------------------------ Maquette 3D à rejouer #}
-<section class="live" aria-labelledby="live-h">
-  <div class="in live-in">
-    <div class="live-txt">
-      <p class="eyebrow">{{ _("Maquette 3D") }}</p>
+{# ============================================================ Maquette 3D à rejouer #}
+<section class="lv7" id="maquette" aria-labelledby="live-h">
+  <div class="in7 lv7-in">
+    <div class="lv7-tx" data-rv>
+      <p class="eyb7">{{ _("Maquette 3D") }}</p>
       <h2 id="live-h">{{ _("Votre maison se construit sous vos yeux") }}</h2>
       <p>{{ _("Chaque étape validée sur photos apparaît sur la maquette. L'étape en cours brille en doré, les suivantes attendent en pointillés.") }}</p>
       <div class="live-step" aria-live="polite"><small id="live-n">1 / 14</small><b id="live-name">{{ _("Terrain") }}</b></div>
       <input type="range" id="live-range" min="1" max="14" value="14" aria-label="{{ _("Revoir le chantier étape par étape") }}">
-      <div class="live-acts">
-        <button type="button" class="b b-glass" id="live-play">{{ _("Rejouer") }}</button>
-        <span class="live-hint">{{ _("Faites glisser pour tourner") }}</span>
-      </div>
+      <div class="live-acts"><button type="button" class="btn7 btn7-glass btn7-sm" id="live-play">{{ _("Rejouer") }}</button><span class="live-hint">{{ _("Faites glisser pour tourner") }}</span></div>
       <ul class="live-legend"><li class="lg-done">{{ _("Validé sur photos") }}</li><li class="lg-cur">{{ _("En cours") }}</li><li class="lg-todo">{{ _("À venir") }}</li></ul>
     </div>
     <div class="live-stage m3d m3d-dark" id="live-3d" data-m3d-live='{"type":"maison","floors":2,"w":17,"d":11,"fh":3.1,"roof":"dalle","style":"moderne","shape":"L","surface":300,"pool":true,"fence":false,"orient":0,"wc":"#F3F2EE","ac":"#3F444E","steps":[]}'>
@@ -160,95 +205,105 @@
   <script type="application/json" id="live-names">{{ [_("Terrain"), _("Fouilles"), _("Fondations"), _("Soubassement"), _("Dalle basse"), _("Murs du rez-de-chaussée"), _("Dalle de l'étage"), _("Murs de l'étage"), _("Toiture"), _("Menuiseries"), _("Enduits"), _("Peinture"), _("Abords"), _("Piscine")]|tojson }}</script>
 </section>
 
-{# ------------------------------------------------------------ Pour qui #}
-<section class="who2" id="pour-qui" aria-labelledby="w2-h">
-  <div class="in">
-    <p class="eyebrow">{{ _("Pour qui") }}</p>
-    <h2 id="w2-h">{{ _("Pour celles et ceux qui font construire loin de chez eux") }}</h2>
-    <div class="w2-grid">
-      <a class="w2" href="{{ url_for('register', role='proprio') }}">
+{# ============================================================ Sur téléphone et ordinateur #}
+<section class="dv7">
+  <div class="in7">
+    <div class="hd7 hd7-c" data-rv><p class="eyb7">{{ _("Sur téléphone et sur ordinateur") }}</p><h2>{{ _("Suivez votre chantier d'où vous êtes") }}</h2>
+      <p class="lead7">{{ _("Le chef de chantier utilise l'application Android ou iPhone sur le terrain. Vous suivez depuis votre téléphone ou votre ordinateur, en français ou en anglais.") }}</p></div>
+    <div class="dv7-stage" data-rv>
+      <div class="dv7-laptop"><div class="dv7-screen"><img src="{{ url_for('static', filename='produit/ordinateur-' ~ lang ~ '.jpg') }}" loading="lazy" alt="{{ _("Fondarox sur ordinateur : le tableau de bord du chantier") }}"></div><span class="dv7-base" aria-hidden="true"></span></div>
+      <div class="dv7-phone"><img src="{{ url_for('static', filename='produit/tel-proprio-' ~ lang ~ '.jpg') }}" width="390" height="844" loading="lazy" alt="{{ _("L'application sur téléphone : l'avancement vérifié et l'argent bloqué") }}"></div>
+      <div class="dv7-phone dv7-phone-2"><img src="{{ url_for('static', filename='produit/tel-preuves-' ~ lang ~ '.jpg') }}" width="390" height="844" loading="lazy" alt="{{ _("L'application sur téléphone : les preuves du chantier avec leurs contrôles") }}"></div>
+    </div>
+    <p class="dv7-note">{{ _("Chacun reçoit les alertes qui le concernent, dans sa langue : étape à valider, photo refusée, paiement envoyé, compte rendu de la semaine.") }}</p>
+    {% if store_android or store_ios %}<div class="hx-ctas hx-ctas-c">
+      {% if store_android %}<a class="btn7 btn7-line" href="{{ store_android }}">{{ _("Télécharger sur Google Play") }}</a>{% endif %}
+      {% if store_ios %}<a class="btn7 btn7-line" href="{{ store_ios }}">{{ _("Télécharger sur l'App Store") }}</a>{% endif %}
+    </div>{% else %}<p class="dv7-note small">{{ _("Les applications Android et iPhone arrivent bientôt sur les stores. En attendant, Fondarox s'installe depuis le navigateur du téléphone.") }}</p>{% endif %}
+  </div>
+</section>
+
+{# ============================================================ Pour qui #}
+<section class="wh7" id="pour-qui" aria-labelledby="w2-h">
+  <div class="in7">
+    <div class="hd7" data-rv><p class="eyb7">{{ _("Pour qui") }}</p><h2 id="w2-h">{{ _("Pour celles et ceux qui font construire loin de chez eux") }}</h2></div>
+    <div class="wh7-grid">
+      <a class="w7" href="{{ url_for('register', role='proprio') }}" data-rv>
         <img src="{{ url_for('static', filename='produit/villa-soir.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
-        <span class="w2-tx"><small>{{ _("Particuliers de la diaspora") }}</small><b>{{ _("Vous faites construire votre maison") }}</b>
+        <span class="w7-tx"><small>{{ _("Particuliers de la diaspora") }}</small><b>{{ _("Vous faites construire votre maison") }}</b>
         <span>{{ _("Depuis Paris, Londres ou Montréal : photos vérifiées, argent versé étape par étape, inspecteur sur place si besoin.") }}</span>
         <em>{{ _("Créer mon compte") }} →</em></span>
       </a>
-      <a class="w2" href="{{ url_for('register', role='proprio') }}">
+      <a class="w7" href="{{ url_for('register', role='proprio') }}" data-rv>
         <img src="{{ url_for('static', filename='produit/photo-dalle.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
-        <span class="w2-tx"><small>{{ _("Avec ou sans plan") }}</small><b>{{ _("Vous partez d'un terrain") }}</b>
+        <span class="w7-tx"><small>{{ _("Avec ou sans plan") }}</small><b>{{ _("Vous partez d'un terrain") }}</b>
         <span>{{ _("Déposez les plans de votre architecte, ou décrivez votre projet : Fondarox vous propose des esquisses en 3D, les étapes et le budget.") }}</span>
         <em>{{ _("Commencer mon projet") }} →</em></span>
       </a>
     </div>
-    <a class="pro-band" href="{{ url_for('pro_page') }}"><b>{{ _("Vous êtes un professionnel du bâtiment ?") }}</b><span>{{ _("Chefs de chantier, artisans, architectes, fournisseurs, maîtres d'ouvrage publics : votre espace est ici.") }}</span><em>{{ _("Espace pro") }} →</em></a>
+    <a class="pro-band" href="{{ url_for('pro_page') }}" data-rv>
+      <span class="pb7-k">{{ _("Espace pro") }}</span>
+      <b>{{ _("Vous êtes un professionnel du bâtiment ?") }}</b>
+      <span class="pb7-s">{{ _("Chefs de chantier, artisans, architectes, fournisseurs, maîtres d'ouvrage publics : votre espace est ici.") }}</span>
+      <span class="pb7-chips" aria-hidden="true"><i>{{ _("Chef de chantier") }}</i><i>{{ _("Artisan") }}</i><i>{{ _("Architecte") }}</i><i>{{ _("Fournisseur") }}</i><i>{{ _("Inspecteur") }}</i><i>{{ _("Maître d'ouvrage public") }}</i></span>
+      <em>{{ _("Espace pro") }} →</em>
+    </a>
   </div>
 </section>
 
-{# ------------------------------------------------------------ Les contrôles #}
-<section class="checks-detail">
-  <div class="in split">
-    <div>
-      <h2>{{ _("Ce que nous vérifions sur chaque photo") }}</h2>
-      <dl class="rules">
-        <div><dt>{{ _("La position") }}</dt><dd>{{ _("La photo a été prise sur votre terrain, pas sur celui du voisin. Les applications de faux GPS sont détectées.") }}</dd></div>
-        <div><dt>{{ _("L'heure") }}</dt><dd>{{ _("Prise à l'instant, avec la caméra de l'application : impossible de ressortir une ancienne photo de la galerie.") }}</dd></div>
-        <div><dt>{{ _("L'empreinte") }}</dt><dd>{{ _("Une photo ne sert qu'une fois, même recadrée ou photographiée sur un écran.") }}</dd></div>
-        <div><dt>{{ _("Le contenu") }}</dt><dd>{{ _("L'analyse d'image vérifie que c'est le même chantier et que l'étape annoncée est visible.") }}</dd></div>
-        <div><dt>{{ _("Les factures") }}</dt><dd>{{ _("Ciment, fer, parpaings : les quantités achetées sont comparées au devis et aux étapes réalisées.") }}</dd></div>
-        <div><dt>{{ _("Le terrain vu du ciel") }}</dt><dd>{{ _("Une image satellite par mois montre si le terrain change vraiment.") }}</dd></div>
-      </dl>
-    </div>
-    <img class="phone" src="{{ url_for('static', filename='produit/tel-preuves-' ~ lang ~ '.jpg') }}" width="390" height="844" loading="lazy"
-         alt="{{ _("L'application sur téléphone : les preuves du chantier avec leurs contrôles") }}">
-  </div>
-</section>
-
-{# ------------------------------------------------------------ Sécurité : doute, argent, matériaux #}
-<section class="doubt">
-  <div class="in">
-    <h2>{{ _("Quand vous avez un doute") }}</h2>
-    <div class="trio">
-      <div><h3>{{ _("Un inspecteur sur place") }}</h3><p>{{ _("Réservez un professionnel indépendant, vérifié par notre équipe. Il prend ses propres photos contrôlées et vous envoie son rapport avant que vous payiez.") }}</p></div>
-      <div><h3>{{ _("L'argent reste bloqué") }}</h3><p>{{ _("Avec le séquestre, les fonds attendent la validation de chaque étape. Rien ne part sans votre accord.") }}</p></div>
-      <div><h3>{{ _("Une médiation en cas de litige") }}</h3><p>{{ _("Si vous n'êtes pas d'accord avec le chef de chantier, notre équipe tranche à partir des preuves enregistrées.") }}</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="achat-direct" class="direct">
-  <div class="in">
-    <h2>{{ _("Achetez les matériaux sans intermédiaire") }}</h2>
-    <p class="lead">{{ _("Le ciment surfacturé et les sacs jamais livrés sont la fraude la plus courante. Avec l'achat direct, l'argent va au fournisseur, et seulement pour ce qui arrive sur le terrain.") }}</p>
-    <div class="trio">
-      <div><h3>{{ _("Des fournisseurs vérifiés, des prix affichés") }}</h3><p>{{ _("Le chef de chantier propose une commande dans le catalogue d'une quincaillerie vérifiée. Vous voyez le prix et l'écart avec votre devis avant d'approuver.") }}</p></div>
-      <div><h3>{{ _("La livraison est photographiée sur place") }}</h3><p>{{ _("Le fournisseur prend la photo de livraison avec l'application, sur le terrain : même contrôle GPS et même horodatage que les preuves d'avancement.") }}</p></div>
-      <div><h3>{{ _("Payé pour ce qui est compté") }}</h3><p>{{ _("Le chef compte les sacs et les barres. Le fournisseur est payé depuis le séquestre pour ce qui est reçu ; le manquant reste à vous. La facture entre seule dans le contrôle des matériaux.") }}</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="devices">
-  <div class="in split">
-    <div>
-      <h2>{{ _("Sur téléphone et sur ordinateur") }}</h2>
-      <p>{{ _("Le chef de chantier utilise l'application Android ou iPhone sur le terrain. Vous suivez depuis votre téléphone ou votre ordinateur, en français ou en anglais.") }}</p>
-      <p>{{ _("Chacun reçoit les alertes qui le concernent, dans sa langue : étape à valider, photo refusée, paiement envoyé, compte rendu de la semaine.") }}</p>
-      {% if store_android or store_ios %}
-      <div class="ctas">
-        {% if store_android %}<a class="b b-line-d" href="{{ store_android }}">{{ _("Télécharger sur Google Play") }}</a>{% endif %}
-        {% if store_ios %}<a class="b b-line-d" href="{{ store_ios }}">{{ _("Télécharger sur l'App Store") }}</a>{% endif %}
+{# ============================================================ Tarifs #}
+<section class="tf7" id="tarifs" aria-labelledby="tf-h">
+  <div class="in7">
+    <div class="hd7 hd7-c" data-rv><p class="eyb7">{{ _("Tarifs") }}</p><h2 id="tf-h">{{ _("Un prix clair, affiché avant de commencer") }}</h2>
+      <p class="lead7">{{ _("Commencez gratuitement pendant 30 jours. Ensuite, un abonnement par mois, selon le nombre de chantiers.") }}</p></div>
+    <div class="tf7-grid">
+      {% for pl_ in plans %}
+      <div class="tf{{ ' tf-hot' if pl_.k == 'pro' }}" data-rv>
+        {% if pl_.k == 'pro' %}<span class="tf-badge">{{ _("Le plus choisi") }}</span>{% endif %}
+        <small>{{ pl_.label }}</small>
+        <b class="tf-p">{% if pl_.price is none %}{{ _("Sur devis") }}{% elif pl_.price == 0 %}{{ _("Gratuit") }}{% else %}{{ fcfa(pl_.price) }}<i> FCFA / {{ _("mois") }}</i>{% endif %}</b>
+        <span class="tf-e">{% if pl_.price %}≈ {{ fcfa(eur(pl_.price)) }} € / {{ _("mois") }}{% elif pl_.price == 0 %}{{ _("30 jours") }}{% else %}&nbsp;{% endif %}</span>
+        <p>{{ pl_.pitch }}</p>
+        <a class="btn7 {{ 'btn7-gold' if pl_.k == 'pro' else 'btn7-line' }}" href="{{ url_for('register') if pl_.k != 'entreprise' else (('mailto:' ~ contact ~ '?subject=' ~ (_("Démonstration Fondarox")|urlencode)) if contact else url_for('pro_page')) }}">{% if pl_.k == 'entreprise' %}{{ _("Nous contacter") }}{% elif pl_.price == 0 %}{{ _("Essayer gratuitement") }}{% else %}{{ _("Choisir") }} {{ pl_.label }}{% endif %}</a>
       </div>
-      {% else %}
-      <p class="note">{{ _("Les applications Android et iPhone arrivent bientôt sur les stores. En attendant, Fondarox s'installe depuis le navigateur du téléphone.") }}</p>
-      {% endif %}
+      {% endfor %}
     </div>
-    <img class="phone" src="{{ url_for('static', filename='produit/tel-proprio-' ~ lang ~ '.jpg') }}" width="390" height="844" loading="lazy"
-         alt="{{ _("L'application sur téléphone : l'avancement vérifié et l'argent bloqué") }}">
+    <p class="tf7-insp" data-rv><b>{{ _("Inspection indépendante") }}</b> · {{ _("un inspecteur vérifié se rend sur votre chantier et vous envoie son rapport") }} · <b>{{ fcfa(insp_price) }} FCFA</b> {{ _("la visite") }}</p>
   </div>
 </section>
 
-<section class="faq">
-  <div class="in narrow">
-    <h2>{{ _("Questions fréquentes") }}</h2>
+{# ============================================================ Ce que nous vérifions #}
+<section class="rl7">
+  <div class="in7">
+    <div class="hd7" data-rv><p class="eyb7">{{ _("Sécurité") }}</p><h2>{{ _("Ce que nous vérifions sur chaque photo") }}</h2></div>
+    <dl class="rl7-grid">
+      <div data-rv><dt><span aria-hidden="true">⌖</span>{{ _("La position") }}</dt><dd>{{ _("La photo a été prise sur votre terrain, pas sur celui du voisin. Les applications de faux GPS sont détectées.") }}</dd></div>
+      <div data-rv><dt><span aria-hidden="true">◷</span>{{ _("L'heure") }}</dt><dd>{{ _("Prise à l'instant, avec la caméra de l'application : impossible de ressortir une ancienne photo de la galerie.") }}</dd></div>
+      <div data-rv><dt><span aria-hidden="true">◈</span>{{ _("L'empreinte") }}</dt><dd>{{ _("Une photo ne sert qu'une fois, même recadrée ou photographiée sur un écran.") }}</dd></div>
+      <div data-rv><dt><span aria-hidden="true">◉</span>{{ _("Le contenu") }}</dt><dd>{{ _("L'analyse d'image vérifie que c'est le même chantier et que l'étape annoncée est visible.") }}</dd></div>
+      <div data-rv><dt><span aria-hidden="true">▤</span>{{ _("Les factures") }}</dt><dd>{{ _("Ciment, fer, parpaings : les quantités achetées sont comparées au devis et aux étapes réalisées.") }}</dd></div>
+      <div data-rv><dt><span aria-hidden="true">◍</span>{{ _("Le terrain vu du ciel") }}</dt><dd>{{ _("Une image satellite par mois montre si le terrain change vraiment.") }}</dd></div>
+    </dl>
+  </div>
+</section>
+
+{# ============================================================ Matériaux #}
+<section id="achat-direct" class="ad7">
+  <div class="in7">
+    <div class="hd7" data-rv><p class="eyb7">{{ _("Matériaux") }}</p><h2>{{ _("Achetez les matériaux sans intermédiaire") }}</h2>
+      <p class="lead7">{{ _("Le ciment surfacturé et les sacs jamais livrés sont la fraude la plus courante. Avec l'achat direct, l'argent va au fournisseur, et seulement pour ce qui arrive sur le terrain.") }}</p></div>
+    <div class="ad7-grid">
+      <div data-rv><span class="n">1</span><h3>{{ _("Des fournisseurs vérifiés, des prix affichés") }}</h3><p>{{ _("Le chef de chantier propose une commande dans le catalogue d'une quincaillerie vérifiée. Vous voyez le prix et l'écart avec votre devis avant d'approuver.") }}</p></div>
+      <div data-rv><span class="n">2</span><h3>{{ _("La livraison est photographiée sur place") }}</h3><p>{{ _("Le fournisseur prend la photo de livraison avec l'application, sur le terrain : même contrôle GPS et même horodatage que les preuves d'avancement.") }}</p></div>
+      <div data-rv><span class="n">3</span><h3>{{ _("Payé pour ce qui est compté") }}</h3><p>{{ _("Le chef compte les sacs et les barres. Le fournisseur est payé depuis le séquestre pour ce qui est reçu ; le manquant reste à vous. La facture entre seule dans le contrôle des matériaux.") }}</p></div>
+    </div>
+  </div>
+</section>
+
+{# ============================================================ Questions #}
+<section class="fq7" id="faq">
+  <div class="in7 in7-narrow">
+    <div class="hd7 hd7-c" data-rv><h2>{{ _("Questions fréquentes") }}</h2></div>
     <details><summary>{{ _("Mon chef de chantier n'a pas toujours de réseau sur le terrain.") }}</summary>
       <p>{{ _("Ce n'est pas un problème : la photo est gardée sur son téléphone avec son heure et sa position, puis envoyée automatiquement au retour du réseau, jusqu'à 72 heures plus tard.") }}</p></details>
     <details><summary>{{ _("Comment l'argent est-il bloqué ?") }}</summary>
@@ -262,30 +317,33 @@
   </div>
 </section>
 
-<section class="final">
-  <img class="final-bg" src="{{ url_for('static', filename='produit/villa-soir.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
-  <div class="in narrow">
+{# ============================================================ Dernier appel #}
+<section class="fn7">
+  <img class="fn7-bg" src="{{ url_for('static', filename='produit/villa-soir.jpg') }}" width="1400" height="1000" loading="lazy" alt="">
+  <div class="in7 in7-narrow" data-rv>
     <h2>{{ _("Commencez par un chantier") }}</h2>
     <p>{{ _("Créez votre compte, ajoutez votre terrain et invitez votre chef de chantier. Les premières photos arrivent le jour même.") }}</p>
-    <div class="ctas">
-      <a class="b b-big b-gold" href="{{ url_for('register') }}">{{ _("Créer mon compte") }}</a>
-      {% if contact %}<a class="b b-big b-glass" href="mailto:{{ contact }}?subject={{ _("Démonstration Fondarox")|urlencode }}">{{ _("Demander une démonstration") }}</a>{% endif %}
+    <div class="hx-ctas hx-ctas-c">
+      <a class="btn7 btn7-gold" href="{{ url_for('register') }}">{{ _("Créer mon compte") }}</a>
+      {% if contact %}<a class="btn7 btn7-glass" href="mailto:{{ contact }}?subject={{ _("Démonstration Fondarox")|urlencode }}">{{ _("Demander une démonstration") }}</a>{% endif %}
+      <a class="btn7 btn7-glass" href="{{ url_for('pro_page') }}">{{ _("Espace pro") }}</a>
     </div>
   </div>
 </section>
 </main>
 
-<footer class="foot">
-  <div class="in">
-    <span class="logo"><span class="logo-m" aria-hidden="true"></span>Fondarox</span>
-    <nav aria-label="{{ _("Liens") }}">
-      <a href="{{ url_for('terms') }}">{{ _("Conditions d'utilisation") }}</a>
-      <a href="{{ url_for('privacy') }}">{{ _("Confidentialité") }}</a>
-      {% if contact %}<a href="mailto:{{ contact }}">{{ contact }}</a>{% endif %}
-    </nav>
+<footer class="ft7">
+  <div class="in7 ft7-in">
+    <div class="ft7-brand"><span class="nv-logo"><span class="nv-mark" aria-hidden="true"></span>Fondarox</span><p>{{ _("Faites construire au pays. Payez seulement ce qui est bâti.") }}</p></div>
+    <nav aria-label="{{ _("Produit") }}"><b>{{ _("Produit") }}</b><a href="#fonctionnement">{{ _("Comment ça marche") }}</a><a href="#fonctions">{{ _("Fonctions") }}</a><a href="#tarifs">{{ _("Tarifs") }}</a><a href="#faq">{{ _("Questions fréquentes") }}</a></nav>
+    <nav aria-label="{{ _("Professionnels") }}"><b>{{ _("Professionnels") }}</b><a href="{{ url_for('pro_page') }}">{{ _("Espace pro") }}</a><a href="{{ url_for('pro_signup') }}">{{ _("Faites-vous connaître") }}</a><a href="{{ url_for('academy') }}">{{ _("Académie du BTP") }}</a></nav>
+    <nav aria-label="{{ _("Liens") }}"><b>{{ _("Fondarox") }}</b><a href="{{ url_for('login') }}">{{ _("Se connecter") }}</a><a href="{{ url_for('terms') }}">{{ _("Conditions d'utilisation") }}</a><a href="{{ url_for('privacy') }}">{{ _("Confidentialité") }}</a>{% if contact %}<a href="mailto:{{ contact }}">{{ contact }}</a>{% endif %}</nav>
   </div>
 </footer>
+
+{# Sur téléphone : l'action principale reste à portée de pouce #}
+{% if not me %}<div class="sticky7" id="sticky7"><a class="btn7 btn7-gold" href="{{ url_for('register') }}">{{ _("Créer mon compte") }}</a><a class="btn7 btn7-glass" href="{{ url_for('pro_page') }}">{{ _("Pro") }}</a></div>{% endif %}
 <script src="{{ asset('maison3d.js') }}" defer></script>
-<script src="{{ asset('produit.js') }}" defer></script>
+<script src="{{ asset('produit7.js') }}" defer></script>
 </body>
 </html>
