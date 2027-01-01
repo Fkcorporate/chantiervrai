@@ -80,7 +80,7 @@ check(t["revenue"]["cur"] - before["revenue"] == 60000, "chiffre d'affaires : fa
 check(t["revenue"]["prev"] >= 99000, "période précédente comptée à part (comparaison)")
 check(t["money"]["cur"] - before["money"] == 2_000_000, "argent suivi : étapes payées de la période")
 tr = KPI.trends(s)
-check(len(tr["months"]) == 12 and tr["months"][-1] == now.strftime("%Y-%m") and tr["revenue"][-1] >= 60000
+check(len(tr["months"]) == 12 and tr["months"][-1] == now.strftime("%Y-%m") and d5[:7] in tr["months"] and tr["revenue"][tr["months"].index(d5[:7])] >= 60000
       and all(a + b == r for a, b, r in zip(tr["rev_inv"], tr["rev_com"], tr["revenue"])), "12 mois, le dernier est le mois en cours ; total = détail")
 f = KPI.funnel(s)
 check([x["label"] for x in f][0] == "Comptes créés" and all(f[i]["n"] >= f[i + 1]["n"] for i in range(3)), "entonnoir décroissant")
