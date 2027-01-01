@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Étape envoyée") }} · {{ p.name }}{% endblock %}
+{% block bodyclass %}sent-page top-dark{% endblock %}
+{% block content %}
+<section class="sent" aria-labelledby="sent-h">
+<div class="sent-conf" aria-hidden="true">{% for i in range(14) %}<i style="--i:{{ i }}"></i>{% endfor %}</div>
+<div class="sent-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+<h1 id="sent-h">{{ _("%(s)s envoyée à %(o)s", s=st.name, o=owner_first) }}</h1>
+<p class="sent-sub">{{ pl(ok, "%(k)s photo(s) vérifiée(s) sur le terrain.", k=ok) }} {% if deadline %}{{ _("Sans réponse avant le %(d)s, l'étape est validée automatiquement.", d=dt(deadline.isoformat())[:16]) }}{% else %}{{ _("Vous êtes prévenu dès qu'elle valide ou demande une correction.") }}{% endif %}</p>
+<ol class="sent-tl">
+<li class="td" style="--k:0"><i>✓</i><span><b>{{ _("Déclarée terminée") }}</b><small>{{ dts(st.declared_at) }}</small></span></li>
+<li class="tn" style="--k:1"><i>2</i><span><b>{{ _("Vérification par %(o)s", o=owner_first) }}</b><small>{% if deadline %}{{ _("d'ici le %(d)s", d=d(deadline.date())) }}{% else %}{{ _("photos, contrôles, puis validation") }}{% endif %}</small></span></li>
+<li class="tw" style="--k:2"><i>3</i><span><b>{{ _("Paiement de %(m)s FCFA", m=fcfa(st.amount)) }}</b><small>{% if sequestre %}{{ _("versé automatiquement à la validation") }}{% elif suivi %}{{ _("Mobile Money ou banque, vous confirmez la réception") }}{% else %}{{ _("Mobile Money, avec la référence du paiement") }}{% endif %}</small></span></li>
+</ol>
+<div class="sent-acts">
+{% if can_start %}<form method="post" action="{{ url_for('start_step_form', project_id=p.id) }}">{{ csrf() }}<input type="hidden" name="step_id" value="{{ nxt.id }}"><input type="hidden" name="back" value="{{ url_for('project', project_id=p.id) }}">
+<button class="sent-b1" type="submit">{{ _("Démarrer : %(s)s", s=nxt.name) }}</button></form>{% endif %}
+<a class="{{ 'sent-b2' if can_start else 'sent-b1' }}" href="{{ url_for('project', project_id=p.id) }}">{{ _("Retour à ma journée") }}</a>
+<a class="sent-b3" href="{{ url_for('project', project_id=p.id, onglet='etapes') }}">{{ _("Voir toutes les étapes") }}</a>
+</div>
+</section>
+<script>(function(){try{if(navigator.vibrate)navigator.vibrate([12,60,20])}catch(e){}})();</script>
+{% endblock %}

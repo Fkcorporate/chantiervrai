@@ -1,5 +1,5 @@
 {# Ordinateur : page du chef de chantier. Le téléphone garde son écran « appareil photo d'abord ». #}
-{% set dc = desk_chef %}{% set c = s.current %}{% set okc = ok_by_step.get(c.id, 0) if c else 0 %}{% set cs = checks_by_step.get(c.id) if c else None %}
+{% set dc = desk_chef %}{% set c = s.current %}{% if c %}{% set pcx = parallel_ctx(p) %}{% if c.status == 'declare' and pcx.first %}{% set c = pcx.first %}{% endif %}{% endif %}{% set okc = ok_by_step.get(c.id, 0) if c else 0 %}{% set cs = checks_by_step.get(c.id) if c else None %}
 <div class="dk-only dk dk-chef">
 <div class="dk-phead">
 <span class="dk-th"{% if dc.cover %} style="background-image:url('{{ url_for('proof_thumb', proof_id=dc.cover) }}')"{% endif %}>{% if not dc.cover %}{{ p.name[:1] }}{% endif %}</span>
@@ -8,6 +8,7 @@
 <a class="dk-btn" href="{{ url_for('journal_page', project_id=p.id) }}">{{ _("Journal du jour") }}</a>
 <a class="dk-btn p" href="{{ url_for('purchases_page', project_id=p.id) }}#nouvelle">+ {{ _("Demander de l'argent") }}</a>
 </div>
+{% if c %}{% include "_chef_now.html" %}{% endif %}
 <div class="dk-kpis">
 <div class="dk-kpi"><span>{{ _("Étape en cours") }}</span><b style="font-size:20px">{{ c.name if c else _("Terminé") }}</b><p>{% if c and schedule.get(c.id) %}{{ _("Fin prévue le") }} {{ d(schedule[c.id]) }}{% else %}&nbsp;{% endif %}</p></div>
 <div class="dk-kpi"><span>{{ _("Paiement à la validation") }}</span><b>{{ fcfa(c.amount) if c else '—' }}<small>FCFA</small></b><p>{% if s.sequestre and c %}{{ _('fonds déjà bloqués') if s.escrow.balance >= c.amount else _('fonds pas encore déposés') }}{% elif c %}{{ _("payé par le propriétaire") }}{% endif %}</p></div>

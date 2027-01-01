@@ -1,0 +1,40 @@
+{# Chef : toutes les étapes du chantier, rangées par ce qu'elles attendent, avec ce qu'il a reçu et ce qu'il lui reste à gagner.
+   Sur ordinateur, la liste à gauche et le détail à droite (etapes.js), comme chez le propriétaire. #}
+{% from "_frise.html" import frise with context %}
+{% set insp_by_step = insp_by_step if insp_by_step is defined else {} %}
+{% set rows = steps_pct(p) %}
+{% set total_ = s.steps|sum(attribute='amount') %}
+{% set recu = s.steps|selectattr('status', 'equalto', 'paye')|sum(attribute='amount') %}
+{% set verif = s.steps|selectattr('status', 'in', ['declare', 'versement'])|sum(attribute='amount') %}
+{% set groups = [('en_cours', _("À vous maintenant")), ('declare', _("Chez la propriétaire")), ('versement', _("Validées, paiement en cours")), ('paye', _("Payées")), ('attente', _("Ensuite"))] %}
+<h1>{{ _("Étapes et paiements") }}</h1>
+<div class="cst">
+<div class="cst-kp"><div class="k1"><small>{{ _("Reçu") }}</small><b data-count="{{ recu }}" data-fmt="fcfa">{{ compact(recu) }}</b><i>FCFA</i></div>
+<div><small>{{ _("En vérification") }}</small><b>{{ compact(verif) }}</b><i>FCFA</i></div>
+<div><small>{{ _("Reste à gagner") }}</small><b>{{ compact(total_ - recu - verif) }}</b><i>FCFA</i></div></div>
+{{ frise(p, 'chef', _("Avancement"), pl(s.steps|length, "%(k)s étape(s)", k=s.steps|length)) }}
+<div class="cst-main">
+{% set ns = namespace(k=0) %}
+{% for key, title in groups %}{% set its = s.steps|selectattr('status', 'equalto', key)|list %}{% if its %}
+<section class="cst-g cst-{{ key }}"><h2>{{ title }}<span>{{ its|length }}</span></h2>
+<ol class="cst-list">
+{% for st in its %}{% set idx = (s.steps|map(attribute='id')|list).index(st.id) + 1 %}{% set r = rows.get(st.id) %}{% set okc = ok_by_step.get(st.id, 0) %}{% set ns.k = ns.k + 1 %}
+<li class="cst-li st-{{ st.status }}" data-id="{{ st.id }}" style="--k:{{ ns.k }}"><a class="cst-row" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
+<span class="cst-n" aria-hidden="true">{% if st.status == 'paye' %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}{{ idx }}{% endif %}</span>
+<span class="cst-t"><b>{{ st.name }}{% if st.status == 'paye' %}<em class="ok">{{ _("reçu") }}</em>{% elif st.status == 'declare' %}<em class="wa">{{ _("en vérification") }}</em>{% endif %}</b>
+<small>{% if st.status == 'en_cours' %}{{ pl(okc, "%(k)s photo(s) vérifiée(s)", k=okc) }}{% if schedule.get(st.id) %} · {{ _("fin prévue %(d)s", d=d(schedule[st.id])[:5]) }}{% endif %}
+{% elif st.status == 'declare' %}{{ _("Envoyée le %(d)s", d=dts(st.declared_at)) if st.declared_at else _("Envoyée") }}
+{% elif st.status == 'paye' %}{{ _("Reçu le %(d)s", d=d(st.paid_at)) if st.paid_at else _("Reçu") }}{% if st.pay_ref %} · {{ st.pay_ref }}{% endif %}
+{% elif st.status == 'versement' %}{{ _("Le propriétaire a validé : paiement en route") }}
+{% else %}{% if schedule.get(st.id) %}{{ _("Jusqu'au %(d)s", d=d(schedule[st.id])) }}{% else %}{{ _("À venir") }}{% endif %}{% endif %}</small>
+{% if st.status == 'en_cours' and r %}<span class="cst-mini"><i style="--w:{{ r.real|round(1) }}%"></i></span>{% endif %}</span>
+<span class="cst-a">{{ compact(st.amount) }}<small>FCFA</small></span></a></li>
+{% endfor %}
+</ol></section>
+{% endif %}{% endfor %}
+</div>
+<aside class="sx-det" aria-live="polite" aria-label="{{ _("Détail de l'étape") }}"><div class="sxd-ph">{{ _("Choisissez une étape pour voir ses photos et son paiement.") }}</div></aside>
+{% set who = 'chef' %}
+{% for st in s.steps %}{% set idx = loop.index %}{% set r = rows.get(st.id) %}{% include "_sx_detail.html" %}{% endfor %}
+</div>
+<script src="{{ asset('etapes.js') }}" defer></script>

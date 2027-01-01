@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fondarox">
 <link rel="preload" href="{{ url_for('static', filename='fonts/InterDisplay-ExtraBold.woff') }}" as="font" type="font/woff" crossorigin>
+{% if me %}{# Préchargement : la page suivante se prépare quand le doigt ou la souris s'approche du lien (Chrome, Edge, Android) #}
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/deconnexion*","/notifications*","/*/conversation*","/*/notes*","/static/*","/api/*","/*.pdf","/*.csv","/*.zip","/*.xlsx","/*export*","/*telecharger*","/admin*","/*\\?*lang=*"]}},{"not":{"selector_matches":"[download],[target=_blank],[data-no-prefetch]"}}]},"eagerness":"moderate"}]}</script>{% endif %}
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 <link rel="stylesheet" href="{{ asset('theme-tokens.css') }}">
 <link rel="stylesheet" href="{{ asset('themes-night.css') }}">
@@ -31,7 +33,7 @@
 {% set ptabs = _tabs(p, [('accueil', _('Accueil'), 'home'), ('preuves', _('Preuves'), 'cam'), ('valider', _('À valider'), 'shield'), (_chat, _('Messages'), 'chat'), ('plus', _('Plus'), 'grid')], _cur, {_chat: chat_unread(p.id), 'valider': pending_decisions(p.id)})|trim %}
 {% else %}
 {% set _chat = url_for('chat_page', project_id=p.id) %}
-{% set ptabs = _tabs(p, [('accueil', _('Chantier'), 'home'), ('preuves', _('Preuves'), 'cam'), (_chat, _('Messages'), 'chat'), ('factures', _('Matériaux'), 'bill')], _cur, {_chat: chat_unread(p.id)})|trim %}
+{% set ptabs = _tabs(p, [('accueil', _('Chantier'), 'home'), ('etapes', _('Étapes'), 'steps'), ('preuves', _('Preuves'), 'cam'), (_chat, _('Messages'), 'chat'), ('factures', _('Matériaux'), 'bill')], _cur, {_chat: chat_unread(p.id)})|trim %}
 {% endif %}
 {% endif %}
 {# Propriétaire : la même barre sur toutes ses pages, dans le même ordre (Accueil · Chantier · Décider · Preuves · Messages) #}
@@ -70,11 +72,17 @@
 <header>
 <a class="brand" href="{{ url_for('home') }}">Fondarox</a>
 {% if me %}
-<nav class="top" aria-label="{{ _("Menu principal") }}">
-{% for it in NAV.side %}
+{# Ordinateur : une seule navigation, ici. Les onglets du chantier (ou la barre du propriétaire) passent dans la colonne. #}
+{% if ptabs %}<div class="side-pt">{{ ptabs|safe }}</div><span class="side-lbl">{{ _("Outils") }}</span>{% endif %}
+<nav class="top{% if ptabs %} top-more{% endif %}" aria-label="{{ _("Outils") if ptabs else _("Menu principal") }}">
+{% for it in NAV.side %}{% if not (onav and it.key in ('home', 'mysite')) %}
 <a href="{{ it.url }}"{% if ep in it.eps %} class="on" aria-current="page"{% endif %}>{{ _ico(it.icon) }}<span>{{ it.label }}</span>{% if it.key == 'alerts' and unread %}<span class="badge">{{ unread }}</span>{% endif %}</a>
-{% endfor %}
+{% endif %}{% endfor %}
 </nav>
+{% set sb_pj = my_projects_brief() %}{% if sb_pj|length > 1 %}
+<div class="side-pj"><span class="side-lbl">{{ _("Mes chantiers") }}</span>
+{% for x in sb_pj[:6] %}<a href="{{ url_for('project', project_id=x.id) }}"{% if p is defined and p and p.id is defined and p.id == x.id %} class="on" aria-current="true"{% endif %}><i aria-hidden="true">{{ x.name[:1] }}</i><span>{{ x.name }}{% if x.address %}<small>{{ x.address }}</small>{% endif %}</span></a>{% endfor %}
+</div>{% endif %}
 <div class="side-theme">{{ theme_picker() }}</div>
 <form method="post" action="{{ url_for('logout') }}" class="side-logout">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">

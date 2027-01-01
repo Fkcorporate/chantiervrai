@@ -1,0 +1,29 @@
+{# Détail d'une étape pour le panneau de droite (ordinateur). Variables : p, st, idx, r, ok_by_step, checks_by_step, qual_by_step, insp_by_step, schedule, s #}
+{% set okc = ok_by_step.get(st.id, 0) %}{% set cs = checks_by_step.get(st.id) %}{% set qs = qual_by_step.get(st.id) %}{% set ins = insp_by_step.get(st.id) %}
+{% set ths = step_thumbs(st.id, 4) %}{% set who_ = who if who is defined else 'owner' %}
+<template id="sxd-{{ st.id }}"><div class="sxd sxd-{{ st.status }}">
+<div class="sxd-gal">{% if ths %}<img class="sxd-big" src="{{ ths[-1] }}" alt="">
+<span class="sxd-pill"><i></i>{{ pl(okc, "%(k)s photo(s) vérifiée(s)", k=okc) }}</span>
+{% if ths|length > 1 %}<div class="sxd-th">{% for t in ths|reverse %}<button type="button" data-src="{{ t }}"{% if loop.first %} class="on"{% endif %} aria-label="{{ _("Photo %(n)s", n=loop.index) }}"><img src="{{ t }}" alt="" loading="lazy"></button>{% endfor %}</div>{% endif %}
+{% else %}<div class="sxd-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>{{ _("Pas encore de photo vérifiée") }}</span></div>{% endif %}</div>
+<div class="sxd-body">
+<span class="sxd-eyb">{{ _("Étape %(i)s", i=idx) }} · {% if st.status == 'declare' %}{{ _("terminée, à valider") }}{% elif st.status == 'en_cours' %}{{ _("en cours") }}{% elif st.status == 'paye' %}{{ _("payée") }}{% elif st.status == 'versement' %}{{ _("validée, paiement en cours") }}{% else %}{{ _("à venir") }}{% endif %}</span>
+<h2>{{ st.name }}</h2>
+<p class="sxd-sub">{% if st.status == 'declare' and st.declared_at %}{{ _("Déclarée terminée le %(d)s.", d=dts(st.declared_at)) }}{% elif st.status in ('paye', 'versement') and st.pay_ref %}{{ _("Référence du paiement :") }} {{ st.pay_ref }}{% elif schedule.get(st.id) %}{{ _("Fin prévue le %(d)s", d=d(schedule[st.id])) }}{% endif %}</p>
+{% if st.status == 'en_cours' %}<div class="sxd-prog"><span><i style="--w:{{ r.real|round(1) }}%"></i></span><b>{{ r.real|round|int }} %</b></div>{% endif %}
+<ul class="sxd-chk">
+{% if st.status != 'attente' %}<li class="{{ 'ok' if okc else 'wa' }}"><i>{{ '✓' if okc else '!' }}</i><span>{{ pl(okc, "%(k)s photo(s) vérifiée(s) sur le terrain", k=okc) if okc else _("Aucune photo vérifiée pour l'instant") }}</span><em>{{ _("position et heure") }}</em></li>{% endif %}
+{% if st.status == 'declare' and who_ == 'owner' %}{% set pv = pay_verdict(p, st) %}{% if pv.level == 'ok' %}<li class="ok"><i>✓</i><span>{{ pv.title }}</span></li>{% else %}{% for w in pv.why[:2] %}<li class="wa"><i>!</i><span>{{ w }}</span></li>{% endfor %}{% endif %}{% endif %}
+{% if cs and cs.missing %}<li class="wa"><i>!</i><span>{{ pl(cs.missing, "%(k)s contrôle(s) obligatoire(s) à faire", k=cs.missing) }}</span></li>{% elif cs and cs.total %}<li class="ok"><i>✓</i><span>{{ _("Contrôles obligatoires faits") }}</span><em>{{ cs.ok }}/{{ cs.total }}</em></li>{% endif %}
+{% if qs and qs.issues and st.status != 'declare' %}<li class="bad"><i>!</i><span>{{ pl(qs.issues, "%(k)s problème(s) probable(s)", k=qs.issues) }}</span></li>{% endif %}
+{% if ins %}<li class="{{ 'bad' if ins.verdict == 'non_conforme' else 'ok' }}"><i>{{ '!' if ins.verdict == 'non_conforme' else '✓' }}</i><span>{{ _("Inspection :") }} {{ VERDICTS[ins.verdict] }}</span></li>{% endif %}
+</ul>
+<div class="sxd-money"><b>{{ fcfa(st.amount) }}</b><small>FCFA ≈ {{ fcfa(eur(st.amount)) }} €</small></div>
+<div class="sxd-acts">
+{% if who_ == 'chef' %}<div class="sxd-2"><a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{{ _("Ouvrir l'étape") }}</a>{% if st.status == 'en_cours' %}<a href="{{ url_for('project', project_id=p.id) }}#shots">{{ _("Photos à prendre") }}</a>{% endif %}</div>
+{% elif st.status == 'declare' %}<a class="sxd-go" href="{{ url_for('pay_screen', project_id=p.id, step_id=st.id) }}"><span class="kn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>{{ _("Vérifier et payer") }}</a>
+<div class="sxd-2"><a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{{ _("Ouvrir l'étape") }}</a><a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}#refuser">{{ _("Refuser") }}</a></div>
+{% elif st.status == 'versement' and s.suivi %}<a class="sxd-go" href="{{ url_for('pay_order', kind='etape', ref_id=st.id) }}"><span class="kn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>{{ _("Bon à payer : déclarer le paiement") }}</a>
+{% else %}<div class="sxd-2"><a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{{ _("Ouvrir l'étape") }}</a>{% if st.status == 'paye' and s.suivi %}<a href="{{ url_for('pay_order', kind='etape', ref_id=st.id) }}">{{ _("Bon à payer") }}</a>{% endif %}</div>{% endif %}
+</div>
+</div></div></template>

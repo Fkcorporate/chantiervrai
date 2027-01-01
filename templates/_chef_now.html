@@ -1,0 +1,37 @@
+{# Chef : l'étape en cours en une carte — avancement, photos à prendre dans l'ordre, déclarer en maintenant.
+   Variables : p, c (étape sur laquelle il travaille), s, ok_by_step, schedule. La même carte sur téléphone et ordinateur. #}
+{% from "_frise.html" import frise with context %}
+{% set okc = ok_by_step.get(c.id, 0) %}
+{% set sv = steps_pct(p).get(c.id) %}{% set pct = (sv.real if sv else 0)|round|int %}
+{% set shn = shots_for(c) if c.status == 'en_cours' else None %}
+{% set wait_ = s.steps|selectattr('status', 'equalto', 'declare')|rejectattr('id', 'equalto', c.id)|list %}
+<section class="cn cn-{{ c.status }}" aria-label="{{ _("Étape en cours") }} : {{ c.name }}">
+<div class="cn-top">
+<div class="cn-tx"><span class="cn-eyb">{% if c.status == 'declare' %}{{ _("Chez la propriétaire") }}{% else %}{{ _("Étape en cours") }}{% endif %} · {{ fcfa(c.amount) }} FCFA</span>
+<h2>{{ c.name }}</h2>
+<p>{% if c.status == 'declare' %}{{ _("Déclarée terminée : en attente de la validation du propriétaire.") }}{% elif schedule.get(c.id) %}{{ _("Fin prévue le %(d)s", d=d(schedule[c.id])) }}{% endif %}</p></div>
+<span class="cn-ring" style="--p:{{ 100 if c.status == 'declare' else pct }}" role="img" aria-label="{{ _("%(n)s %% réalisé", n=100 if c.status == 'declare' else pct) }}"><b data-count="{{ 100 if c.status == 'declare' else pct }}">{{ 100 if c.status == 'declare' else pct }}</b><small>%</small></span>
+</div>
+{{ frise(p, 'chef') }}
+{% if shn %}
+<div class="cn-shots" style="--n:{{ [shn.n, 3]|min }}">
+{% for it in shn['items'] %}
+<button type="button" class="cn-sh{{ ' done' if it.done else (' next' if it.k == shn.next else '') }}" data-shoot="{{ it.k }}" style="--k:{{ loop.index0 }}">
+{% if it.thumb %}<img src="{{ it.thumb }}" alt="" loading="lazy">{% elif it.k == shn.next %}<span class="cn-cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>{% endif %}
+<b>{{ it.label }}</b><small>{% if it.done %}{{ _("faite") }}{% elif it.k == shn.next %}{{ _("à prendre maintenant") }}{% else %}{{ _("ensuite") }}{% endif %}</small>
+</button>{% endfor %}
+</div>
+{% endif %}
+{% if c.status == 'en_cours' %}
+{% set dcn = declare_confirm(c, shn, []) %}
+<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=c.id) }}" class="cn-decl"{% if dcn %} data-confirm="{{ dcn }}"{% endif %}>{{ csrf() }}<input type="hidden" name="then" value="envoyee">
+<button type="submit" class="cn-hold" data-hold="1000"{% if not okc %} disabled{% endif %}><span>{% if okc %}{{ _("Maintenez pour déclarer terminée") }}{% else %}{{ _("Envoyez une photo vérifiée d'abord") }}{% endif %}</span></button>
+</form>
+{% endif %}
+<div class="cn-chips">
+{% set gsum = goals_summary(p) %}<a href="{{ url_for('daily_goals', project_id=p.id) }}"><small>{{ _("Objectifs du jour") }}</small><b>{% if gsum.today.n %}{{ gsum.today.done }} / {{ gsum.today.n }}{% else %}{{ _("À fixer") }}{% endif %}</b></a>
+<a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><small>{{ _("Photos vérifiées") }}</small><b>{{ okc }}</b></a>
+{% if wait_ %}<a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><small>{{ _("Chez la propriétaire") }}</small><b class="cn-sm">{{ wait_[0].name }}</b></a>
+{% else %}<a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}"><small>{{ _("Étapes") }}</small><b>{{ (s.steps|map(attribute='id')|list).index(c.id) + 1 }} / {{ s.steps|length }}</b></a>{% endif %}
+</div>
+</section>

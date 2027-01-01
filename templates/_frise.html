@@ -1,0 +1,37 @@
+{# Frise d'avancement, la même pour le propriétaire et le chef : une case par étape (ou par lot au-delà de 8 étapes),
+   qui se remplit à l'ouverture. who : 'owner' ou 'chef'. Lien : la page de l'étape. #}
+{% macro frise(p, who='owner', title='', sub='') %}
+{% set rows = steps_pct(p).values()|list %}
+{% set segs = [] %}
+{% if rows|length > 8 %}
+{% for fm in steps_families(p) %}{% set its = fm['items']|map(attribute=1)|map(attribute='st')|list %}
+{% set sts = its|map(attribute='status')|list %}
+{% set k = 'done' if fm.tone == 'done' else ('dec' if 'declare' in sts else ('cur' if 'en_cours' in sts else 'todo')) %}
+{% if segs.append({'k': k, 'name': fm.name, 'pct': 100 if k in ('done', 'dec') else fm.real, 'amount': fm.amount, 'end': none, 'href': url_for('project', project_id=p.id, onglet='etapes') ~ '#fam-' ~ fm.key, 'n': its|length}) %}{% endif %}
+{% endfor %}
+{% else %}
+{% for r in rows %}{% set st = r.st %}
+{% set k = 'done' if st.status in ('paye', 'versement') else ('dec' if st.status == 'declare' else ('cur' if st.status == 'en_cours' else 'todo')) %}
+{% if segs.append({'k': k, 'name': st.name, 'pct': 100 if k in ('done', 'dec') else r.real, 'amount': st.amount, 'end': r.end, 'href': url_for('step_page', project_id=p.id, step_id=st.id), 'paid': st.status == 'paye', 'n': 0}) %}{% endif %}
+{% endfor %}
+{% endif %}
+{% set cnt = {'done': segs|selectattr('k', 'equalto', 'done')|list|length, 'dec': segs|selectattr('k', 'equalto', 'dec')|list|length,
+              'cur': segs|selectattr('k', 'equalto', 'cur')|list|length, 'todo': segs|selectattr('k', 'equalto', 'todo')|list|length} %}
+<section class="fz fz-{{ who }}" aria-label="{{ _("Avancement du chantier") }}" style="--n:{{ segs|length }}">
+{% if title %}<div class="fz-h"><b>{{ title }}</b>{% if sub %}<span>{{ sub }}</span>{% endif %}{{ caller() if caller is defined else '' }}</div>{% endif %}
+<ol class="fz-track">
+{% for sg in segs %}
+<li class="fz-s fz-{{ sg.k }}" style="--i:{{ loop.index0 }}"><a href="{{ sg.href }}">
+<span class="fz-dot" aria-hidden="true">{% if sg.k == 'done' %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}{{ loop.index }}{% endif %}</span>
+<span class="fz-bar" aria-hidden="true"><i style="--w:{{ [sg.pct, 0]|max|round(1) }}%"></i></span>
+<b class="fz-n">{{ sg.name }}</b>
+<small class="fz-t">{% if sg.k == 'done' %}{% if who == 'chef' %}{{ _("Reçu") if sg.paid or sg.n else _("Paiement en cours") }}{% else %}{{ _("Payée") if sg.paid or sg.n else _("Validée") }} · {{ compact(sg.amount) }}{% endif %}
+{% elif sg.k == 'dec' %}{{ _("Chez la propriétaire") if who == 'chef' else _("À valider") ~ ' · ' ~ compact(sg.amount) }}
+{% elif sg.k == 'cur' %}{{ _("À vous") if who == 'chef' else _("En cours") }} · {{ sg.pct|round|int }} %
+{% else %}{% if who == 'chef' %}{{ _("Ensuite") }}{% elif sg.end %}{{ _("Jusqu'au %(d)s", d=d(sg.end)[:5]) }}{% else %}{{ _("À venir") }}{% endif %}{% endif %}</small>
+</a></li>
+{% endfor %}
+</ol>
+<p class="fz-leg">{% if cnt.done %}<span class="l-done">{{ pl(cnt.done, "%(k)s payée(s)", k=cnt.done) if who == 'owner' else pl(cnt.done, "%(k)s reçue(s)", k=cnt.done) }}</span>{% endif %}{% if cnt.dec %}<span class="l-dec">{{ pl(cnt.dec, "%(k)s à valider", k=cnt.dec) if who == 'owner' else _("%(k)s chez la propriétaire", k=cnt.dec) }}</span>{% endif %}{% if cnt.cur %}<span class="l-cur">{{ pl(cnt.cur, "%(k)s en cours", k=cnt.cur) if who == 'owner' else _("%(k)s à vous", k=cnt.cur) }}</span>{% endif %}{% if cnt.todo %}<span class="l-todo">{{ pl(cnt.todo, "%(k)s à venir", k=cnt.todo) }}</span>{% endif %}</p>
+</section>
+{% endmacro %}
