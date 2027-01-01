@@ -31,6 +31,10 @@
 <label class="check"><input type="checkbox" name="terms" value="1" required> {{ _("J'accepte les conditions d'utilisation et la politique de confidentialité.") }}</label>
 <button class="btn" type="submit">{{ _("Envoyer mon profil") }}</button>
 </form>
-<p class="muted">{{ _("Vous faites construire ?") }} <a href="{{ url_for('register', role='proprio') }}">{{ _("Créer un compte particulier") }}</a></p>
+<div class="rg-others"><b>{{ _("Autres professionnels") }}</b>
+<a href="{{ url_for('register', role='inspecteur') }}">{{ _("Inspecteur indépendant, bureau de contrôle") }} ›</a>
+<a href="{{ url_for('register', role='pro') }}">{{ _("Ingénieur, conducteur de travaux, entreprise, comptable") }} ›</a>
+<a href="{{ url_for('register', role='reseau') }}">{{ _("Fonds routier, agence, collectivité (routes)") }} ›</a></div>
+<p class="muted">{{ _("Vous faites construire ?") }} <a href="{{ url_for('register') }}">{{ _("Créer un compte particulier") }}</a></p>
 </div>
 {% endblock %}

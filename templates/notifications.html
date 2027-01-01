@@ -5,7 +5,7 @@
 {% block content %}
 {% set labels = {'app': _('Application'), 'whatsapp': 'WhatsApp', 'sms': 'SMS', 'email': 'E-mail'} %}
 {% set st = {'envoye': _('envoyé'), 'simule': _('simulé'), 'echec': _('échec'), 'en_attente': _('en attente')} %}
-{% set ICO = {'decision': 'check', 'argent': 'wallet', 'drone': 'drone', 'terrain': 'land', 'journal': 'folder', 'chantier': 'bell'} %}
+{% set ICO = {'decision': 'check', 'argent': 'wallet', 'drone': 'drone', 'terrain': 'land', 'journal': 'folder', 'chantier': 'bell', 'compte': 'user'} %}
 <div class="act-head"><h1>{{ _("Activité") }}</h1>
 <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn ghost small">{{ _("Tout marquer lu") }}</button></form></div>
 <div class="act-chips" role="tablist" aria-label="{{ _("Filtrer") }}">

@@ -152,8 +152,8 @@
     return;
   }
   var map = L.map('map').setView({{ center|list|tojson }}, pts.length ? 18 : 15);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-              {maxZoom: 20, attribution: 'Esri, Maxar, Earthstar'}).addTo(map);
+  L.tileLayer({{ sat_tiles_url()|tojson }},
+              {maxZoom: 20, attribution: {{ sat_credit()|tojson }}, maxNativeZoom: {{ sat_max() }}}).addTo(map);
   var poly = L.polygon(pts, {color: '#C9A46A', weight: 3, fillOpacity: 0.18}).addTo(map);
   var markers = L.layerGroup().addTo(map);
   var input = document.getElementById('poly'), area = document.getElementById('area');

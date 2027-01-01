@@ -102,7 +102,7 @@
 {% set pg_ = pour_guard(st, shc) %}{% if pg_ %}<a class="st-act-row pour" href="{{ pg_.url }}"><span class="st-act-ic" aria-hidden="true">!</span><span><b>{{ pg_.msg }}</b><small>{{ pg_.why }} {{ _("Faites le contrôle des aciers maintenant.") }}</small></span><em aria-hidden="true">→</em></a>{% endif %}
 {% if mreq %}<a class="st-act-row warn" href="#controles"><span class="st-act-ic" aria-hidden="true">!</span><span><b>{{ pl(mreq|length, "%(k)s contrôle(s) obligatoire(s) à faire", k=mreq|length) }}</b><small>{{ mreq|map(attribute='name')|map('tr')|join(' · ')|truncate(90) }}</small></span><em aria-hidden="true">↓</em></a>{% endif %}
 {% set dc_ = declare_confirm(st, shc, mreq) %}<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=st.id) }}" class="st-act-go"{% if dc_ %} data-confirm="{{ dc_ }}"{% endif %}>{{ csrf() }}
-<button class="btn" type="submit"{% if not okn %} disabled{% endif %}>{{ _("Déclarer l'étape terminée") }}</button>
+<button data-hold="1000" class="btn" type="submit"{% if not okn %} disabled{% endif %}>{{ _("Déclarer l'étape terminée") }}</button>
 <small class="muted">{% if not okn %}{{ _("Envoyez d'abord au moins une photo vérifiée.") }}{% elif shc and shc.done < shc.n %}{{ _("Il reste des photos attendues : le propriétaire risque de les demander.") }}{% else %}{{ _("Le propriétaire sera prévenu pour vérifier et payer.") }}{% endif %}</small>
 </form>{% endif %}
 </section>{% endif %}

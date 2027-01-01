@@ -4,19 +4,23 @@
 {% block title %}{{ _("Contrôle qualité") }} · {{ p.name }}{% endblock %}
 {% block content %}
 <a class="backlink" href="{{ url_for('project', project_id=p.id, onglet='etapes' if role == 'owner' else None) }}">← {{ p.name }}</a>
-<h1>{{ _("Contrôle qualité des ouvrages") }}</h1>
+<div class="ag-hd"><span class="ag-k">{{ p.name }}</span><h1>{{ _("Contrôle qualité des ouvrages") }}</h1></div>
+{% set nrev = reviews|length %}{% set nbad = reviews|selectattr('id', 'in', issues.keys()|list)|list|length %}
+{% if nrev %}<section class="card ag-sum ql-sum"><span class="ag-ring" style="--p:{{ ((nrev - nbad) * 100 / nrev)|round|int }}"><b>{{ ((nrev - nbad) * 100 / nrev)|round|int }} %</b></span>
+<span><b class="ag-sum-b" style="font-size:17px">{{ _("%(a)s contrôle(s) sur %(n)s sans problème", a=nrev - nbad, n=nrev) }}</b><small class="muted">{% if nbad %}{{ pl(nbad, "%(k)s point(s) à reprendre", k=nbad) }}{% else %}{{ _("rien à reprendre pour l'instant") }}{% endif %}</small></span></section>{% endif %}
 {{ frame_switch(url_for('quality_list', project_id=p.id)) }}
-<p class="muted">{{ _("Pour chaque ouvrage (escalier, carrelage, douche…), le chef prend des photos guidées et saisit quelques mesures. Fondarox contrôle les mesures, analyse les photos et vous dit ce qui semble correct, ce qui est à vérifier et ce qui pose probablement problème.") }}</p>
+<p class="muted ql-intro">{{ _("Pour chaque ouvrage (escalier, carrelage, douche…), le chef prend des photos guidées et saisit quelques mesures. Fondarox contrôle les mesures, analyse les photos et vous dit ce qui semble correct, ce qui est à vérifier et ce qui pose probablement problème.") }}</p>
 
 {% if can_start %}
-<form method="post" class="card stack">
+<form method="post" class="card stack" id="nouveau">
 {{ csrf() }}
 <b>{{ _("Nouveau contrôle") }}</b>
-<label>{{ _("Ouvrage à contrôler") }}<select name="ouvrage" required>
-<option value="">{{ _("Choisir…") }}</option>
-{% if suggested %}<optgroup label="{{ _("Conseillé pour l'étape en cours") }}">{% for slug in suggested %}<option value="{{ slug }}">{{ names[slug] }}</option>{% endfor %}</optgroup>{% endif %}
-<optgroup label="{{ _("Tous les ouvrages") }}">{% for o in catalog %}<option value="{{ o.slug }}">{{ o.name }}</option>{% endfor %}</optgroup>
-</select></label>
+<fieldset class="ql-ouv"><legend>{{ _("Ouvrage à contrôler") }}</legend>
+{% set shown = (suggested or [])|list %}{% set first = shown + (catalog|map(attribute='slug')|reject('in', shown)|list) %}
+{% if shown %}<p class="muted ql-hint">{{ _("Conseillé pour l'étape en cours") }} : {% for x in shown %}{{ names[x].split(' (')[0] }}{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+<div class="ql-tiles">{% for slug in first[:9] %}<label class="ql-t{{ ' sug' if slug in shown }}"><input type="radio" name="ouvrage" value="{{ slug }}" required{% if loop.first and shown %} checked{% endif %}><span><i aria-hidden="true">{{ {'escalier': '⌸', 'carrelage': '◰', 'douche': '◫', 'ferraillage': '▦', 'coffrage': '◧', 'beton': '▤', 'maconnerie': '▥', 'enduit': '▨', 'peinture': '◩', 'toiture': '⌂', 'menuiserie': '▯', 'electricite': 'ϟ', 'plomberie': '◌', 'etancheite': '☂'}.get(slug.split('_')[0], '◇') }}</i>{{ names[slug].split(' (')[0] }}{% if slug in shown %}<small>{{ _("conseillé") }}</small>{% endif %}</span></label>{% endfor %}</div>
+{% if first|length > 9 %}<details class="ql-more"><summary>{{ _("Tous les ouvrages") }} ({{ first|length }})</summary><div class="ql-tiles">{% for slug in first[9:] %}<label class="ql-t"><input type="radio" name="ouvrage" value="{{ slug }}" required><span><i aria-hidden="true">◇</i>{{ names[slug].split(' (')[0] }}</span></label>{% endfor %}</div></details>{% endif %}
+</fieldset>
 <div class="grid2">
 <label>{{ _("Étape") }}<select name="step_id">{% for st in steps %}<option value="{{ st.id }}"{% if current and st.id == current.id %} selected{% endif %}>{{ loop.index }}. {{ st.name }}</option>{% endfor %}</select></label>
 <label>{{ _("Précision (facultatif)") }}<input name="label" maxlength="80" placeholder="{{ _("Ex. escalier du R+1, douche de la chambre 2") }}"></label>
@@ -36,7 +40,8 @@
 
 <h2>{{ _("Contrôles du chantier") }}</h2>
 {% for r in reviews %}
-<a class="card" href="{{ url_for('quality_page', rid=r.id) }}">
+<a class="card ql-res{{ ' bad' if issues.get(r.id) }}" href="{{ url_for('quality_page', rid=r.id) }}">
+<span class="ql-ic" aria-hidden="true">{{ '!' if issues.get(r.id) else ('✓' if r.status in ('pret', 'clos') else '…') }}</span>
 <div class="row"><b>{{ names.get(r.ouvrage, r.ouvrage) }}{% if r.label %} · {{ r.label }}{% endif %}</b>
 <span class="pill{% if issues.get(r.id) %} warn{% endif %}">{% if r.status == 'pret' %}{% if r.score is not none %}{{ r.score }}/100{% else %}{{ _("Prêt") }}{% endif %}{% elif r.status == 'analyse' %}{{ _("Analyse en cours") }}{% elif r.status == 'clos' %}{{ _("Clos") }}{% elif r.status == 'erreur' %}{{ _("Erreur") }}{% else %}{{ _("Photos à prendre") }}{% endif %}</span></div>
 <span class="muted">{{ r.step_name or '' }} · {{ r.n_photos }} {{ pl(r.n_photos, "photo(s)") }} · {{ d(r.created_at) }}{% if r.previous_id %} · {{ _("contre-visite") }}{% endif %}</span>

@@ -3,17 +3,23 @@
 {% block wrapclass %} wide{% endblock %}
 {% block content %}
 <a href="{{ url_for('project', project_id=p.id, onglet='etapes') if role != 'admin' else url_for('admin') }}" class="muted noprint">{{ _("← Chantier") }}</a>
-<div class="row"><h1>{{ _("Registre des paiements") }}</h1><span class="row" style="gap:8px"><a class="btn ghost small" href="{{ url_for('payments_ledger', project_id=p.id, format='csv') }}">{{ _("Exporter en CSV") }}</a><button class="btn ghost small" onclick="window.print()">{{ _("Imprimer") }}</button></span></div>
-<p class="muted">{{ p.name }} · {{ _("chaque paiement est fait hors de Fondarox, déclaré par le payeur avec sa preuve, puis confirmé par le bénéficiaire.") }}</p>
-<section class="card led-sum" aria-label="{{ _("Résumé des paiements") }}">
-<div class="led-top"><div><span class="muted">{{ _("Payé") }}</span><b class="led-big">{{ fcfa(tot.paid) }} <small class="unit">FCFA</small></b><span class="muted">{{ _("sur %(t)s FCFA dus", t=fcfa(tot.amount)) }}</span></div><span class="led-pct">{{ tot.pct }} %</span></div>
-<span class="pg-bar led-bar"><i style="width:{{ tot.pct }}%"></i></span>
-<div class="led-kv">
-<span><small class="muted">{{ _("Reste à payer") }}</small><b>{{ fcfa(tot.remaining - tot.to_confirm if tot.remaining > tot.to_confirm else 0) }} FCFA</b></span>
-<span><small class="muted">{{ _("Payé, à confirmer par le bénéficiaire") }}</small><b>{{ fcfa(tot.to_confirm) }} FCFA</b></span>
-{% if tot.contested %}<span class="led-warn"><small>{{ _("Contestations") }}</small><b>{{ tot.contested }}</b></span>{% endif %}
-</div>
+<div class="row"><h1>{{ _("Registre des paiements") }}</h1><details class="ag-more noprint"><summary aria-label="{{ _("Plus d'actions") }}">⋯</summary><div><a href="{{ url_for('payments_ledger', project_id=p.id, format='csv') }}">{{ _("Exporter en CSV") }}</a><button type="button" onclick="window.print()">{{ _("Imprimer") }}</button></div></details></div>
+<section class="card ag-sum" aria-label="{{ _("Résumé des paiements") }}">
+<span class="ag-ring" style="--p:{{ tot.pct }}"><b>{{ tot.pct }} %</b></span>
+<span><span class="ag-k">{{ _("Payé") }}</span><b class="ag-sum-b">{{ fcfa(tot.paid) }} <small>FCFA</small></b><small class="muted">{{ _("payé sur %(t)s FCFA dus", t=fcfa(tot.amount)) }}{% if tot.to_confirm %} · {{ _("%(a)s à confirmer", a=compact(tot.to_confirm)) }}{% endif %}{% if tot.remaining - tot.to_confirm > 0 %} · {{ _("reste %(a)s", a=compact(tot.remaining - tot.to_confirm)) }}{% endif %}</small>
+{% if tot.contested %}<small class="led-warn">{{ _("Contestations") }} : {{ tot.contested }}</small>{% endif %}</span>
 </section>
+{% set rc = argent_receipts(p, dues) %}
+<nav class="ag-flt" aria-label="{{ _("Filtrer") }}"><button type="button" data-f="" aria-pressed="true">{{ _("Tous") }}</button><button type="button" data-f="etape" aria-pressed="false">{{ _("Étapes") }}</button><button type="button" data-f="commande" aria-pressed="false">{{ _("Achats") }}</button><button type="button" data-f="inspection" aria-pressed="false">{{ _("Contrôles") }}</button></nav>
+<div class="rc-list" id="rc-list">
+{% set mo = namespace(m=None) %}{% for r in rc %}
+{% set grp = (_("À payer ou à confirmer") if r.status != 'recu' else (month_name(r.month) if r.month else _("Sans date"))) %}
+{% if grp != mo.m %}{% set mo.m = grp %}<h2 class="rc-month">{{ grp }}</h2>{% endif %}
+{% include "_receipt_row.html" %}
+{% else %}<div class="card muted">{{ _("Aucun paiement pour l'instant : les bons à payer apparaissent quand une étape est validée.") }}</div>{% endfor %}
+</div>
+<details class="card pay-table"><summary><b>{{ _("Tableau comptable") }}</b> <span class="muted">{{ _("pour l'impression et le comptable") }}</span></summary>
+<p class="muted">{{ p.name }} · {{ _("chaque paiement est fait hors de Fondarox, déclaré par le payeur avec sa preuve, puis confirmé par le bénéficiaire.") }}</p>
 <div class="card table-wrap"><table>
 <thead><tr><th>{{ _("Bon à payer") }}</th><th>{{ _("Objet") }}</th><th>{{ _("Bénéficiaire") }}</th><th>{{ _("Dû") }}</th><th>{{ _("Paiements") }}</th><th>{{ _("État") }}</th></tr></thead><tbody>
 {% for dd in dues %}
@@ -23,4 +29,7 @@
 <td>{% if dd.done %}<span class="tag">{{ _("Payé et confirmé") }}</span>{% elif dd.declared %}<span class="tag amber">{{ _("À confirmer") }}</span>{% else %}<span class="tag amber">{{ _("À payer") }}</span>{% endif %}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">{{ _("Aucun paiement pour l'instant : les bons à payer apparaissent quand une étape est validée.") }}</td></tr>{% endfor %}
 </tbody></table></div>
+</details>
+<script src="{{ asset('argent.js') }}" defer></script>
+
 {% endblock %}

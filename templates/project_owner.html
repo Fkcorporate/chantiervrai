@@ -55,7 +55,7 @@
 {% set bgq = budget_of(p) %}{% if bgq and bgq.initial %}<a class="fp-bud bg-{{ bgq.level }}" href="{{ url_for('argent_page', project_id=p.id) }}">
 <span class="fp-bud-ic" aria-hidden="true">{{ icon('wallet') }}</span>
 <span class="fp-bud-t"><b>{% if bgq.level == 'over' %}{{ _("Budget dépassé") }}{% elif bgq.level == 'warn' %}{{ _("Réserve presque utilisée") }}{% else %}{{ _("Budget") }} {{ compact(bgq.current) }}{% endif %}</b>
-<small>{% if bgq.delta > 0 %}{{ _("+%(d)s depuis le départ", d=compact(bgq.delta)) }} · {% elif bgq.level == 'ok' %}{{ _("Dans le budget de départ") }} · {% endif %}{{ _("réserve : reste %(l)s", l=compact([bgq.left, 0]|max)) }}{% set cg_ = cash_gap(p) %}{% if cg_ and cg_.balance < 0 %}<span class="fp-bud-cash">{{ _("Mais l'argent prévu manquera de %(a)s en %(m)s.", a=ms(-cg_.balance), m=month_name(cg_.month)) }}</span>{% endif %}</small></span>
+<small>{% if bgq.delta > 0 %}{{ _("+%(d)s depuis le départ", d=compact(bgq.delta)) }} · {% elif bgq.level == 'ok' %}{{ _("Dans le budget de départ") }} · {% endif %}{{ _("réserve : reste %(l)s", l=compact([bgq.left, 0]|max)) }}{% set cg_ = cash_gap(p) if cash_gap is defined else None %}{% if cg_ and cg_.balance < 0 %}<span class="fp-bud-cash">{{ _("Mais l'argent prévu manquera de %(a)s en %(m)s.", a=ms(-cg_.balance), m=month_name(cg_.month)) }}</span>{% endif %}</small></span>
 {% if bgq.used_pct > 0 %}<span class="pg-bar bg-mini fp-bud-bar"><i class="bg-{{ bgq.level }}" style="width:{{ [bgq.used_pct, 100]|min }}%"></i></span>{% endif %}</a>{% endif %}
 
 {% if not full_feed %}{% set pc = pilot_card(p) %}{% if pc %}{% include "_pilot_card.html" %}{% endif %}{% endif %}
@@ -401,6 +401,7 @@
 
 {% if tab == 'preuves' %}
 <h1>{{ _("Preuves") }}</h1>
+<a class="tl5-cta" href="{{ url_for('timeline_page', project_id=p.id) }}"><span class="tl5-cta-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></span><span><b>{{ _("Voir le chantier jour après jour") }}</b><small>{{ _("Glissez le doigt : les photos défilent comme un film. Double toucher une photo pour l'approuver, ou entourez un défaut.") }}</small></span><span aria-hidden="true">›</span></a>
 {% include "_terrain.html" %}
 {% if not ai_on and my_staff_role %}<div class="muted">{{ _("Analyse IA des photos désactivée sur ce serveur (clé ANTHROPIC_API_KEY absente). Les contrôles GPS, date, doublon et ressemblance restent actifs.") }}</div>{% endif %}
 {# Réglage discret : une ligne, pas une carte en tête de la galerie ; en Standard, replié en bas de page #}
@@ -442,67 +443,13 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 <div><b>{{ _("Passer au plan détaillé ?") }}</b><span class="muted">{{ _("Ce chantier a été créé avec un plan court. Le plan détaillé range les travaux en gros œuvre, second œuvre, finitions et réception, avec leurs sous-étapes et leurs contrôles. Votre budget total ne change pas.") }}</span></div>
 <button class="btn" type="submit">{{ _("Passer au plan détaillé") }}</button></form>{% endif %}
 {% set fams = steps_families(p) %}{% set smap = {} %}{% for st in s.steps %}{% if smap.update({st.id: st}) %}{% endif %}{% endfor %}
-{% if fams|length > 1 %}<div class="fam-sum">{% for fm in fams %}<a href="#fam-{{ fm.key }}" class="fam-k fam-{{ fm.tone }}"><span>{{ fm.name }}</span><b>{{ fm.real|round|int }} %</b><span class="pg-bar sm"><i style="width:{{ fm.real|round(1) }}%"></i>{% if fm.tone != 'done' %}<u style="left:{{ fm.planned|round(1) }}%"></u>{% endif %}</span><small>{% if fm.tone != 'done' %}{{ _("validé %(v)s %%", v=fm.validated|round|int) }} · {{ _("prévu %(p)s %%", p=fm.planned|round|int) }}{% else %}{{ pl(fm['items']|length, "%(k)s étape(s)", k=fm['items']|length) }}{% endif %}</small></a>{% endfor %}</div>{% endif %}
-{% set pc_ = parallel_ctx(p) %}{% include "_parallel.html" %}
-<nav class="ag-flt tl-flt" aria-label="{{ _("Filtrer les étapes") }}"><button type="button" data-f="" aria-pressed="true">{{ _("Toutes") }} · {{ s.steps|length }}</button>{% set nd = s.steps|selectattr('status', 'equalto', 'declare')|list|length %}{% if nd %}<button type="button" data-f="declare" aria-pressed="false">{{ _("À valider") }} · {{ nd }}</button>{% endif %}<button type="button" data-f="en_cours" aria-pressed="false">{{ _("En cours") }}</button><button type="button" data-f="paye" aria-pressed="false">{{ _("Payées") }}</button></nav>
-<div class="steps-list tl-list">{% set svmap = steps_pct(p) %}
-{% for fm in fams %}<section class="fam-grp" id="fam-{{ fm.key }}">{% if fams %}<div class="fam-h"><div><b>{{ fm.name }}</b><small class="muted">{{ fm.desc }}</small></div><span class="fam-pct fam-{{ fm.tone }}">{{ fm.real|round|int }} %</span></div>{% endif %}
-{% for idx, r in fm['items'] %}{% set st = smap.get(r.st.id, r.st) %}
-{% set okc = ok_by_step.get(st.id, 0) %}{% set sv = svmap.get(st.id) %}
-{% set ths = step_thumbs(st.id, 3) %}
-<div class="step tl-st st-{{ st.status }}{% if st.status == 'declare' %} decl{% elif st.status == 'en_cours' %} cur{% endif %}" data-st="{{ st.status }}">
-<span class="tl-dot" aria-hidden="true">{% if st.status in ('paye', 'versement') %}✓{% else %}{{ idx }}{% endif %}</span>
-{% if st.status == 'declare' and ths %}<a class="tl-hero" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}" style="background-image:url('{{ ths[-1] }}');view-transition-name:step-{{ st.id }}"><span>✓ {{ pl(okc, "%(k)s photo(s) vérifiée(s)", k=okc) }}</span></a>{% endif %}
-<div class="tl-row">{% if ths and st.status != 'declare' %}<a class="tl-ths" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}" aria-label="{{ _("Photos de l'étape") }}">{% for t in ths %}<i style="background-image:url('{{ t }}')"></i>{% endfor %}</a>{% endif %}
-<div class="row"><b>{{ idx }}. {{ st.name }}</b><span class="pill{% if st.status == 'declare' %} warn{% endif %}">{{ STATUS[st.status] }}</span></div>
-<b class="tl-amt">{{ ms(st.amount) }}</b></div>
-<div class="muted">{{ fcfa(st.amount) }} {{ _("FCFA ·") }} {{ okc }} {{ pl(okc, "preuve(s) vérifiée(s)") }}{% if schedule.get(st.id) %} {{ _("· fin prévue") }} {{ d(schedule[st.id]) }}{% endif %}{% if st.pay_ref %} {{ _("· Réf.") }} {{ st.pay_ref }}{% endif %}</div>
-{% if sv %}<div class="st-prog {{ sv.tone }}"><span class="pg-bar sm"><i style="width:{{ sv.real|round(1) }}%"></i>{% if sv.tone != 'done' %}<u style="left:{{ sv.planned|round(1) }}%"></u>{% endif %}</span><b>{{ sv.real|round|int }} %</b>{% if sv.tone != 'done' and st.status != 'declare' %}<small>{{ _("prévu %(p)s %%", p=sv.planned|round|int) }}</small>{% endif %}</div>{% endif %}
-{% set cs = checks_by_step.get(st.id) %}
-<div class="tags"><a class="tag {{ 'amber' if cs and cs.missing and st.status not in ('paye','versement') else 'grey' }}" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{% if cs %}{{ _("Contrôles") }} {{ cs.ok }}/{{ cs.total }}{% if cs.missing and st.status not in ('paye','versement') %} · {{ cs.missing }} {{ pl(cs.missing, "obligatoire(s) à faire") }}{% endif %}{% else %}{{ _("Détail de l'étape") }}{% endif %}</a></div>
-{% set qs = qual_by_step.get(st.id) %}{% if qs %}<div class="tags"><a class="tag {{ 'bad' if qs.issues else 'grey' }}" href="{{ url_for('quality_list', project_id=p.id) }}">{{ _("Qualité") }}{% if qs.score is not none %} {{ qs.score }}/100{% endif %}{% if qs.issues %} · {{ qs.issues }} {{ pl(qs.issues, "problème(s) probable(s)") }}{% endif %}</a></div>{% endif %}
-{% if insp_by_step.get(st.id) %}{% set ins = insp_by_step[st.id] %}
-<div class="tags"><span class="tag {{ 'bad' if ins.verdict == 'non_conforme' else 'blue' }}">{{ _("Inspection :") }} {{ VERDICTS[ins.verdict] }}</span></div>
-{% endif %}
-{% if pv_by_step.get(st.id) %}<a href="{{ url_for('document', doc_id=pv_by_step[st.id]) }}" target="_blank">{{ _("PV de réception") }}</a>{% endif %}
-{% if s.suivi and st.status in ('versement', 'paye') %}<a {% if st.status == 'versement' %}class="btn" {% endif %}href="{{ url_for('pay_order', kind='etape', ref_id=st.id) }}">{{ _("Bon à payer : déclarer le paiement") if st.status == 'versement' else _("Bon à payer") }}</a>{% endif %}
-{% if st.status == 'declare' and ((cs and cs.missing) or finance) %}
-<a class="btn" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{{ _("Vérifier avant de payer") }}</a>
-{% if cs and cs.missing %}<span class="muted">{{ _("Paiement bloqué : contrôles obligatoires manquants.") }}</span>{% endif %}
-<form method="post" action="{{ url_for('refuse_step', project_id=p.id, step_id=st.id) }}" class="stack">
-{{ csrf() }}
-<label>{{ _("Motif du refus") }}<input name="motif" placeholder="{{ _("Ex. dalle non visible sur les photos") }}"></label>
-<button class="btn ghost" type="submit">{{ _("Refuser et renvoyer au chantier") }}</button>
-</form>
-{% elif st.status == 'declare' %}
-<a href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">{{ _("Vérification avant paiement (5 points)") }}</a>
-<form method="post" action="{{ url_for('validate_step', project_id=p.id, step_id=st.id) }}" class="stack">
-{{ csrf() }}
-{% if s.sequestre %}
-<button class="btn" type="submit"{% if s.escrow.balance < st.amount %} disabled{% endif %}>{{ _("Valider et verser") }} {{ fcfa(st.amount) }} FCFA</button>
-{% if s.escrow.balance < st.amount %}<span class="muted">{{ _("Solde insuffisant : déposez") }} {{ fcfa(st.amount - s.escrow.balance) }} {{ _("FCFA.") }}</span>{% endif %}
-{% elif s.suivi %}
-<button class="btn" type="submit">{{ _("Valider l'étape et émettre le bon à payer") }}</button>
-{% else %}
-<label>{{ _("Référence du paiement Mobile Money (facultatif)") }}<input name="pay_ref" placeholder="{{ _("Ex. Wave TX123456") }}"></label>
-<button class="btn" type="submit">{{ _("Valider l'étape et confirmer le paiement") }}</button>
-{% endif %}
-</form>
-<form method="post" action="{{ url_for('refuse_step', project_id=p.id, step_id=st.id) }}" class="stack">
-{{ csrf() }}
-<label>{{ _("Motif du refus") }}<input name="motif" placeholder="{{ _("Ex. dalle non visible sur les photos") }}"></label>
-<button class="btn ghost" type="submit">{{ _("Refuser et renvoyer au chantier") }}</button>
-</form>
-{% endif %}
-</div>
-{% endfor %}</section>
-{% endfor %}
-</div>
+{% set pc_ = parallel_ctx(p) %}{% include "_steps_v5.html" %}
 
 {% if qual_open %}<div class="card"><b>{{ _("Contrôles qualité en cours") }}</b>{% for q in qual_open %}<a class="row" href="{{ url_for('quality_page', rid=q.id) }}"><span>{{ q.name }}{% if q.label %} · {{ q.label }}{% endif %}</span><span class="tag {{ 'amber' if q.status == 'photos' else 'grey' }}">{% if q.status == 'photos' %}{{ _("Photos à prendre") }}{% elif q.status == 'pret' and q.score is not none %}{{ q.score }}/100{% else %}{{ _("Voir") }}{% endif %}</span></a>{% endfor %}</div>{% endif %}
 <h2 class="sec-title">{{ _("Paiement et planning") }}</h2>
 
-<div class="card">
+<details class="card sx-set"{% if s.sequestre or s.awaiting_pay %} open{% endif %}>
+<summary><span class="sx-set-t"><b>{{ _("Paiement") }}</b><small>{{ PAY_MODES.get(p.pay_mode, '').split(':')[0]|trim }} · {{ _("avance %(n)s %%", n=advance_pct(p)|int) }}</small></span></summary>
 <div class="row"><b>{{ _("Paiement") }}</b>{% if s.sequestre %}<span class="pill{% if not provider.real %} grey{% endif %}">{{ _(provider.label) }}</span>{% else %}<a class="btn ghost small" href="{{ url_for('payments_ledger', project_id=p.id) }}">{{ _("Registre des paiements") }}</a>{% endif %}</div>
 <form method="post" action="{{ url_for('set_pay_mode', project_id=p.id) }}" class="stack">
 {{ csrf() }}
@@ -537,7 +484,7 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {% else %}
 <span class="muted">{{ _("Payez le chef de chantier dans votre application Mobile Money, puis notez ici la référence du paiement.") }}</span>
 {% endif %}
-</div>
+</details>
 {% if (auto_validate_on or p.auto_validate) and p.pay_mode != 'sequestre' and me.id == p.owner_id %}
 <form method="post" action="{{ url_for('project_settings', project_id=p.id) }}" class="card">{{ csrf() }}<input type="hidden" name="setting" value="auto_validate">
 <b>{{ _("Validation automatique") }}</b>
@@ -549,8 +496,8 @@ document.querySelectorAll('[data-pv]').forEach(function (b) {
 {% if pred %}
 <div class="card">
 <div class="row"><b>{{ _("Date de fin estimée") if ui_frame() == 'standard' else _("Prédiction") }}</b>{{ risk_pill(pred) }}</div>
-<span>{{ _("Fin estimée le") }} <b>{{ d(pred.predicted_end) }}</b>{{ _(", prévue le") }} {{ d(pred.planned_end) }}{% if not pred.done %} ({{ '+' if pred.delay > 0 }}{{ pred.delay }} {{ _("jours)") }}{% endif %}.</span>
-<span class="muted">{{ _("Rythme mesuré :") }} {{ pred.pace }} {{ _("× la durée prévue · fiabilité") }} {{ _(pred.reliability) }}</span>
+<span>{{ _("Fin estimée le") }} <b>{{ d(pred.predicted_end) }}</b>{{ _(", prévue le") }} {{ d(pred.planned_end) }}{% if not pred.done and pred.delay %} ({{ '+' if pred.delay > 0 }}{{ pred.delay }} {{ _("jours)") }}{% endif %}.</span>
+<span class="muted">{{ _("Rythme mesuré :") }} {% if pred.pace > 1.05 %}{{ _("plus lent que prévu") }} (×{{ ('%.2f'|format(pred.pace))|replace('.', ',') }}){% elif pred.pace < 0.95 %}{{ _("plus rapide que prévu") }}{% else %}{{ _("conforme au planning") }}{% endif %} · {{ _("fiabilité") }} {{ _(pred.reliability) }}</span>
 {% for r in pred.reasons %}<span class="muted">• {{ r }}</span>{% endfor %}
 </div>
 {% endif %}

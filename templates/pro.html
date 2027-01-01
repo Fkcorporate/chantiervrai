@@ -58,7 +58,7 @@
       <a class="pk" href="{{ url_for('pro_signup', type='architecte') }}"><b>{{ _("Architectes et bureaux d'études") }}</b><span>{{ _("Les propriétaires sans plan reçoivent une esquisse : c'est vous qu'ils appellent pour en faire un vrai plan et le permis de construire.") }}</span><em>{{ _("M'inscrire") }} →</em></a>
       <a class="pk" href="{{ url_for('pro_signup', type='fournisseur') }}"><b>{{ _("Fournisseurs de matériaux") }}</b><span>{{ _("Vos prix dans le catalogue, des commandes payées pour ce qui est livré, la livraison photographiée sur le terrain.") }}</span><em>{{ _("M'inscrire") }} →</em></a>
     </div>
-    <a class="pk pk-wide" href="{% if contact %}mailto:{{ contact }}?subject={{ _("Démonstration Fondarox")|urlencode }}{% else %}{{ url_for('register') }}{% endif %}"><b>{{ _("Maîtres d'ouvrage publics") }}</b><span>{{ _("Routes, écoles, programmes d'entretien : avancement au point kilométrique, couches en 3D, décomptes et contrôle.") }}</span><em>{{ _("Demander une démonstration") }} →</em></a>
+    <a class="pk pk-wide" href="{% if contact %}mailto:{{ contact }}?subject={{ _("Démonstration Fondarox")|urlencode }}{% else %}{{ url_for('register', role='reseau') }}{% endif %}"><b>{{ _("Maîtres d'ouvrage publics") }}</b><span>{{ _("Routes, écoles, programmes d'entretien : avancement au point kilométrique, couches en 3D, décomptes et contrôle.") }}</span><em>{{ _("Demander une démonstration") }} →</em></a>
   </div>
 </section>
 

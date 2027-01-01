@@ -107,8 +107,8 @@
   var center = [{{ p.lat }}, {{ p.lng }}], editable = {{ 'true' if role == 'owner' else 'false' }};
   var pts = {{ (parcel or [])|tojson }};
   var map = L.map('map').setView(center, 18);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-              {maxZoom: 20, attribution: 'Esri, Maxar, Earthstar'}).addTo(map);
+  L.tileLayer({{ sat_tiles_url()|tojson }},
+              {maxZoom: 20, attribution: {{ sat_credit()|tojson }}, maxNativeZoom: {{ sat_max() }}}).addTo(map);
   L.circleMarker(center, {radius: 6, color: '#fff', weight: 2, fillColor: '#B4501F', fillOpacity: 1}).addTo(map);
   var circle = L.circle(center, {radius: {{ p.radius }}, color: '#fff', weight: 1, dashArray: '4 4', fill: false}).addTo(map);
   var poly = L.polygon(pts, {color: '#F2C14E', weight: 3, fillOpacity: 0.15}).addTo(map);

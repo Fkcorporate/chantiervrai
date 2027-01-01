@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block bodyclass %}{% if tab not in ('preuves', 'factures') %}top-dark{% endif %}{% endblock %}
+{% block bodyclass %}{% if tab not in ('preuves', 'factures', 'etapes') %}top-dark{% endif %}{% endblock %}
 {% from "_macros.html" import proof_card, tabs, csrf, capture_form, tool, icon with context %}
 {% block title %}{{ p.name }} {{ _("· Fondarox") }}{% endblock %}
 {% block content %}
@@ -10,6 +10,9 @@
 <details class="card tz-detail"><summary><b>{{ _("Détail des contrôles de chaque photo") }}</b></summary>
 <div class="proof-grid">{% for pr in proofs %}{{ proof_card(pr, p) }}{% else %}<div class="card muted">{{ _("Aucune preuve envoyée.") }}</div>{% endfor %}</div>
 </details>
+
+{% elif tab == 'etapes' %}
+{% include "_chef_steps.html" %}
 
 {% elif tab == 'factures' %}
 <h1>{{ _("Matériaux") }}</h1>
@@ -45,15 +48,10 @@
 {% else %}
 {% set okc = ok_by_step.get(c.id, 0) %}
 {% if intake_missing(p) %}<a class="card pe-need" href="{{ url_for('intake_page', project_id=p.id) }}"><span class="pe-need-ic" aria-hidden="true">!</span><span><b>{{ _("Fiche de prise en charge à remplir") }}</b><small>{{ _("Obligatoire avant de déclarer une étape, même pour écrire « RAS ». 2 minutes.") }}</small></span><em aria-hidden="true">→</em></a>{% endif %}
-<section class="chef-hero">
+<section class="chef-hero ch6">
 <div class="ch-head"><span class="ch-owner">{{ _("Chantier de") }} {{ people[p.owner_id].name }} · {{ p.address }}</span><h1>{{ p.name }}</h1></div>
 <span class="ch-kicker">{{ _("Étape %(i)s sur %(n)s", i=(s.steps|map(attribute='id')|list).index(c.id) + 1, n=s.steps|length) }}</span>
-
-<span class="ch-sub">{% if c.status == 'declare' %}{{ _("Étape déclarée terminée : en attente de la validation du propriétaire") }}{% elif c.status == 'versement' %}{{ _("Étape validée : paiement en cours") }}{% else %}{{ _("Étape en cours") }}{% endif %}</span>
-<h2 class="ch-title">{{ c.name }}</h2>
-<span class="ch-sub">{{ _("Paiement à la validation :") }} {{ fcfa(c.amount) }} FCFA{% if s.sequestre %} · {{ _('fonds déjà bloqués') if s.escrow.balance >= c.amount else _('fonds pas encore déposés') }}{% elif s.suivi %} · {{ _("payé par le propriétaire, vous confirmez la réception") }}{% endif %}</span>
-{% if schedule.get(c.id) %}<span class="ch-sub">{{ _("Fin prévue le") }} {{ d(schedule[c.id]) }}</span>{% endif %}
-
+{% include "_chef_now.html" %}
 {% set shots = shots_for(c) if c.status == 'en_cours' else None %}
 {% set pg_ = pour_guard(c, shots) if shots else None %}{% if pg_ %}<a class="ch-pour" href="{{ pg_.url }}" data-pour-confirm="{{ pg_.confirm }}"><b>{{ pg_.msg }}</b><small>{{ pg_.why }} {{ _("Faites le contrôle des aciers maintenant.") }}</small></a>{% endif %}
 {% if shots %}<span class="ch-count"><b>{{ shots.done }}/{{ shots.n }}</b> {{ _("photos attendues") }}{% if okc > shots.done %} · {{ pl(okc, "%(k)s preuve(s) vérifiée(s)", k=okc) }}{% endif %}</span>
@@ -139,7 +137,7 @@
 {% else %}
 {% set dc_ = declare_confirm(c, shots_for(c), checks|selectattr('required')|rejectattr('status', 'equalto', 'conforme')|list if checks is defined else []) %}<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=c.id) }}"{% if dc_ %} data-confirm="{{ dc_ }}"{% endif %}>
 {{ csrf() }}
-<button class="btn ghost" type="submit"{% if not okc %} disabled{% endif %}>{{ _("Déclarer l'étape terminée") }}</button>
+<button data-hold="1000" class="btn ghost" type="submit"{% if not okc %} disabled{% endif %}>{{ _("Déclarer l'étape terminée") }}</button>
 </form>
 {% if not okc %}<span class="muted">{{ _("Envoyez au moins une preuve vérifiée d'abord.") }}</span>{% endif %}
 {% endif %}
@@ -171,7 +169,7 @@
 </details>
 {% endif %}
 {% endblock %}
-{% block tabs %}{% set _chat = url_for('chat_page', project_id=p.id) %}{{ tabs(p, [('accueil',_('Chantier'),'home'),('preuves',_('Preuves'),'cam'),(_chat,_('Messages'),'chat'),('factures',_('Matériaux'),'bill')], tab, {_chat: chat_unread(p.id)}) }}{% endblock %}
+{% block tabs %}{% set _chat = url_for('chat_page', project_id=p.id) %}{{ tabs(p, [('accueil',_('Chantier'),'home'),('etapes',_('Étapes'),'steps'),('preuves',_('Preuves'),'cam'),(_chat,_('Messages'),'chat'),('factures',_('Matériaux'),'bill')], tab, {_chat: chat_unread(p.id)}) }}{% endblock %}
 {% block scripts %}
 <script src="{{ asset('chef.js') }}"></script>
 {% endblock %}
