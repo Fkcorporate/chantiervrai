@@ -1,0 +1,14 @@
+{# Un paiement comme un reçu : la ligne, et le détail qui s'ouvre d'un toucher #}
+<details class="rc rc-{{ r.status }}" data-kind="{{ r.kind }}">
+<summary><span class="av"{% if r.thumb %} style="background-image:url('{{ r.thumb }}')"{% endif %}>{% if not r.thumb %}<b aria-hidden="true">{{ {'etape': '▦', 'commande': '↗', 'inspection': '◎', 'garantie': '⛨'}.get(r.kind, '•') }}</b>{% endif %}<i style="background:{{ r.icon[1] }}" aria-hidden="true">{{ r.icon[0] }}</i></span>
+<span class="t"><b>{{ r.label }}</b><small>{{ names[r.due.payee_id] if names is defined else '' }}{% if r.method %} · {{ r.method }}{% endif %}{% if r.when %} · {{ d(r.when)[:5] }}{% endif %}</small></span>
+<span class="a"><b>{{ ms(r.amount) }}</b><small class="{{ r.status }}">{% if r.status == 'recu' %}✓ {{ _("reçu") }}{% elif r.status == 'a_confirmer' %}{{ _("à confirmer") }}{% else %}{{ _("à payer") }}{% endif %}</small></span></summary>
+<div class="rc-body">
+<span class="rc-k">{{ _("Reçu") }} · {{ r.ref }}</span>
+<div class="rc-kv"><span>{{ _("Montant") }}</span><b>{{ fcfa(r.amount) }} FCFA</b></div>
+{% for x in r.records %}<div class="rc-kv"><span>{{ d(x.paid_on) }}{% if x.reference %} · {{ x.reference }}{% endif %}</span><b>{{ fcfa(x.amount) }} · {{ {'confirme': _("reçu"), 'declare': _("à confirmer"), 'conteste': _("contesté")}.get(x.status, x.status) }}</b></div>{% endfor %}
+{% if r.due.direct %}<div class="rc-kv"><span>{{ _("Confirmé à la validation de l'étape") }}</span><b>✓</b></div>{% endif %}
+{% if r.kind == 'etape' %}<div class="rc-chain"><span>✓ {{ _("Photos sur place") }}</span><span class="{{ 'on' if r.status != 'a_payer' or r.due.done }}">✓ {{ _("Validée") }}</span><span class="{{ 'on' if r.status != 'a_payer' }}">{{ '✓ ' if r.status != 'a_payer' }}{{ _("Payée") }}</span><span class="{{ 'on' if r.status == 'recu' }}">{{ '✓ ' if r.status == 'recu' }}{{ _("Reçue") }}</span></div>{% endif %}
+<div class="rc-acts"><a class="btn ghost small" href="{{ r.url }}">{{ _("Ouvrir le bon à payer") }}</a><button type="button" class="btn ghost small" data-share="{{ r.url }}" data-title="{{ r.ref }}" hidden>{{ _("Partager") }}</button></div>
+</div>
+</details>

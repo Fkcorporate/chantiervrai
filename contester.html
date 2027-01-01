@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Contester une photo") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('step_page', project_id=p.id, step_id=pr.step_id) }}">← {{ st.name|tr if st else p.name }}</a>
+<div class="ag-hd"><span class="ag-k">{{ st.name|tr if st else p.name }}</span><h1>{{ _("Contester une photo") }}</h1></div>
+<img class="ct-img" src="{{ url_for('proof_photo', proof_id=pr.id) }}" alt="{{ _("Photo envoyée par le chef") }}">
+<p class="muted">{{ _("Prise le %(d)s", d=d(pr.created_at)) }}</p>
+{% if state == 'contestee' %}<div class="card ct-done"><b>{{ _("Photo contestée") }}</b><span>{{ pr.contest_reason }}</span></div>
+{% elif state == 'acceptee' %}<div class="card"><b>{{ _("Acceptée automatiquement") }}</b><span class="muted">{{ _("Le délai de %(h)s h pour contester est passé. Écrivez au chef ou ouvrez un litige si besoin.", h=CONTEST_H) }}</span></div>
+{% elif owner %}
+<form method="post" class="card stack">{{ csrf() }}
+<p>{{ _("Les photos sont acceptées d'office. Si celle-ci ne montre pas le travail annoncé, dites-le : le chef est prévenu et doit la refaire. Vous avez %(h)s h.", h=CONTEST_H) }}</p>
+<label>{{ _("Ce qui ne va pas") }}<input name="reason" required maxlength="300" placeholder="{{ _("Ex. on ne voit pas les aciers, photo prise trop loin") }}"></label>
+<button class="btn" type="submit">{{ _("Contester la photo") }}</button>
+</form>
+{% endif %}
+{% endblock %}

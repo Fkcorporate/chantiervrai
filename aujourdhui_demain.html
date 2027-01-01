@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Aujourd'hui / Demain") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<div class="adn-hero">
+<span class="eyebrow">{{ _("Aujourd'hui / Demain") }}</span>
+<h1>{{ _("Votre chantier, et la maison qu'il devient") }}</h1>
+<p class="muted">{{ _("Faites glisser pour passer de la vraie photo du chantier à l'image du projet.") }}</p>
+</div>
+
+{% if goal and sel %}
+<section class="adn-ba" id="adn-ba" style="--x:50%" aria-label="{{ _("Comparaison entre la photo du chantier et l'image du projet") }}">
+<img class="adn-now" src="{{ url_for('proof_photo', proof_id=sel.id) }}" alt="{{ _("Photo vérifiée du chantier, %(d)s", d=d(sel.created_at)) }}">
+<div class="adn-then"><img src="{{ goal.url }}" alt="{{ _("Image du projet terminé") }}"></div>
+<span class="adn-line" aria-hidden="true"><i></i></span>
+<span class="adn-chip adn-chip-l">{{ _("Aujourd'hui") }} · {{ d(sel.created_at) }}</span><span class="adn-chip adn-chip-r">{{ _("Demain") }}</span>
+<input type="range" min="0" max="100" value="50" class="adn-range" aria-label="{{ _("Passer de la photo du chantier à l'image du projet") }}">
+</section>
+{% elif goal %}
+<section class="adn-solo"><img src="{{ goal.url }}" alt="{{ _("Image du projet terminé") }}"><span class="adn-chip adn-chip-r">{{ _("Demain") }}</span></section>
+<p class="card adn-empty">{{ _("Dès qu'une photo du chantier est vérifiée, vous pourrez la comparer ici avec l'image du projet.") }}</p>
+{% else %}
+<section class="card adn-add">
+<span class="adn-add-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg></span>
+<div><b>{{ _("Ajoutez l'image du projet") }}</b>
+<p class="muted">{{ _("Le rendu 3D de votre architecte, ou la photo d'une maison terminée qui ressemble à la vôtre. Vous la verrez chaque jour à côté du chantier.") }}</p>
+{% if can_edit %}<form method="post" action="{{ url_for('goal_upload', project_id=p.id) }}" enctype="multipart/form-data" class="adn-up">{{ csrf() }}
+<input type="hidden" name="next" value="{{ url_for('today_tomorrow', project_id=p.id) }}">
+<label class="btn"><input type="file" name="image" accept="image/*,application/pdf,.pdf" hidden onchange="this.form.submit()">{{ _("Choisir l'image") }}</label></form>
+{% else %}<p class="muted small">{{ _("Le propriétaire ou le chef de chantier peut l'ajouter.") }}</p>{% endif %}</div>
+</section>
+{% endif %}
+
+{% if pics|length > 1 %}
+<h2 class="adn-h2">{{ _("Choisir la photo d'aujourd'hui") }}</h2>
+<div class="adn-pics">{% for x in pics %}<a href="{{ url_for('today_tomorrow', project_id=p.id, photo=x.id) }}"{% if sel and x.id == sel.id %} aria-current="true"{% endif %}><img src="{{ url_for('proof_thumb', proof_id=x.id) }}" alt="" loading="lazy"><span>{{ d(x.created_at) }}</span></a>{% endfor %}</div>
+<p class="muted small">{{ _("Pour une comparaison parlante, prenez la photo du chantier depuis le même endroit que l'image du projet.") }}</p>
+{% endif %}
+
+{% if sel and building %}
+<section class="card adn-read" id="adn-read" aria-labelledby="adn-read-h">
+<div class="adn-read-top"><span class="adn-read-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>
+<span><small>{{ _("Avancement lu sur la photo") }}</small><b id="adn-read-h">{% if rd %}{{ rd.step|tr or _("Étape non reconnue") }}{% else %}{{ _("Ce que l'IA voit sur cette photo") }}{% endif %}</b></span></div>
+{% if rd %}
+{% if vd %}<p class="adn-vd adn-{{ vd.k }}">{% if vd.k == 'ok' %}{{ _("Cohérent avec l'étape en cours : « %(c)s ».", c=vd.cur|tr) }}{% elif vd.k == 'avance' %}{{ _("La photo semble montrer une étape plus avancée que l'étape en cours (« %(c)s ») : la validation des étapes est peut-être en retard.", c=vd.cur|tr) }}{% else %}{{ _("La photo semble montrer une étape moins avancée que l'étape en cours (« %(c)s ») : demandez une photo plus récente ou plus large au chef.", c=vd.cur|tr) }}{% endif %}</p>{% endif %}
+{% if rd.note %}<p>{{ rd.note }}</p>{% endif %}
+<div class="adn-parts">
+{% for k in rd.done %}<span class="adn-p done">{{ labels[k] }}</span>{% endfor %}
+{% for k in rd.cur %}<span class="adn-p cur">{{ labels[k] }}</span>{% endfor %}
+</div>
+<p class="muted small">{{ _("Estimation de l'IA du %(d)s, confiance %(c)s %%. Seules les preuves vérifiées de chaque étape font avancer le chantier et les paiements.", d=d(rd.at), c=(rd.conf * 100)|round|int) }}</p>
+<a class="btn ghost" href="{{ url_for('project', project_id=p.id) }}#m3d">{{ _("Voir sur la maquette 3D") }}</a>
+{% else %}
+{% if sel.ai_step %}<p>{{ _("À l'envoi de la photo, l'IA a reconnu l'étape « %(s)s ».", s=sel.ai_step|tr) }}{% if up_vd and up_vd.k != 'ok' %} {{ _("Ce n'est pas l'étape en cours (« %(c)s »).", c=up_vd.cur|tr) }}{% endif %}</p>{% endif %}
+<p class="muted">{{ _("L'IA regarde la photo et dit quelle étape semble atteinte, quelles parties se voient faites et ce qui reste avant l'étape suivante. La maquette 3D peut ensuite le montrer.") }}</p>
+{% if can_read and ai %}<form method="post" action="{{ url_for('read_progress', project_id=p.id, proof_id=sel.id) }}">{{ csrf() }}<button class="btn" type="submit">{{ _("Faire lire l'avancement sur cette photo") }}</button></form>
+{% elif can_read %}<p class="muted small">{{ _("La lecture des photos par l'IA n'est pas activée sur ce serveur.") }}</p>{% endif %}
+{% endif %}
+</section>
+{% endif %}
+
+{% if goal and can_edit %}
+<details class="card adn-manage">
+<summary>{{ _("Gérer l'image du projet") }}</summary>
+{% if gread %}<div class="adn-gread"><b>{{ _("Lu sur l'image du projet") }}</b>
+<span>{{ 'R+' ~ (gread.levels - 1) if gread.levels and gread.levels > 1 else _("Plain-pied") }} · {{ _("Villa moderne") if gread.style == 'moderne' else _("Classique") }}{% if gread.roof == 'dalle' %} · {{ _("toit-terrasse") }}{% elif gread.roof %} · {{ _("toit en tôles") if gread.roof == 'tole' else _("toit en tuiles") }}{% endif %}</span>
+<form method="post" action="{{ url_for('goal_apply', project_id=p.id) }}">{{ csrf() }}<button class="btn ghost" type="submit">{{ _("Reprendre dans la maquette 3D") }}</button></form></div>{% endif %}
+<form method="post" action="{{ url_for('goal_upload', project_id=p.id) }}" enctype="multipart/form-data" class="adn-up">{{ csrf() }}
+<input type="hidden" name="next" value="{{ url_for('today_tomorrow', project_id=p.id) }}">
+<label class="btn ghost"><input type="file" name="image" accept="image/*,application/pdf,.pdf" hidden onchange="this.form.submit()">{{ _("Remplacer l'image") }}</label></form>
+<form method="post" action="{{ url_for('goal_remove', project_id=p.id) }}">{{ csrf() }}<button class="btn ghost danger" type="submit">{{ _("Retirer l'image") }}</button></form>
+<p class="muted small">{{ _("Utilisez une image dont vous avez les droits : le rendu de votre architecte, ou votre propre photo.") }}</p>
+</details>
+{% endif %}
+
+<script src="{{ url_for('static', filename='objectif.js') }}" defer></script>
+{% endblock %}

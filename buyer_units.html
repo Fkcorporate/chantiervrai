@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Mes logements") }}{% endblock %}
+{% block content %}
+<div class="plots-hero"><h1>{{ _("Mes logements") }}</h1></div>
+<div class="pr-grid">{% for u in units %}<a class="pr-unit pr-{{ u.status }}" href="{{ url_for('buyer_unit', unit_id=u.id) }}"><span class="pr-code">{{ u.code }}</span><span class="pr-kind">{{ u.project_name }}</span></a>{% endfor %}</div>
+{% endblock %}

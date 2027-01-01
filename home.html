@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block bodyclass %}{% if me and me.role == 'proprio' and not pro %}oh-page{% if cards %} top-photo h5-page{% endif %}{% else %}{% if portfolio %}home-dark-ok{% endif %}{% if portfolio and THEME != 'blanc' %} top-dark night{% endif %}{% endif %}{% endblock %}
+{% from "_macros.html" import risk_pill, csrf, icon with context %}
+{% block content %}
+{% if me.role == 'inspecteur' %}
+{% if desk_fld %}{% include "_desk_field.html" %}<div class="mb-only">{% endif %}
+{% include "_pro_home.html" %}
+{% if not pro.hero and not pro.todo and not pro.done %}{% if not me.verified %}<div class="card alert"><b>{{ _("Profil en attente de vérification") }}</b><span class="muted">{{ _("Fondarox vérifie vos diplômes et vos références avant de vous attribuer des inspections. Complétez votre zone d'intervention et votre présentation, puis envoyez vos justificatifs au support.") }}</span><a class="btn ghost" href="{{ url_for('account') }}#profil-inspecteur">{{ _("Compléter mon profil") }}</a></div>{% else %}<div class="card"><b>{{ _("Aucune demande pour l'instant") }}</b><span class="muted">{{ _("Fondarox vous attribue les inspections de votre zone. Gardez votre zone et votre présentation à jour.") }}</span><a class="btn ghost" href="{{ url_for('account') }}#profil-inspecteur">{{ _("Mon profil d'inspecteur") }}</a></div>{% endif %}{% endif %}
+{% set ctrl_cards = cards|selectattr('0.id', 'in', controlled)|list %}
+{% if ctrl_cards %}
+<h2 class="ph-h2">{{ _("Chantiers où vous êtes contrôleur habilité") }}</h2>
+<div class="cards">
+{% for p, s, pred in ctrl_cards %}
+<a class="card" href="{{ url_for('project', project_id=p.id) }}" style="text-decoration:none;color:inherit">
+<div class="row"><b>{{ p.name }}</b>{% if pending_checks.get(p.id) %}<span class="pill warn">{{ pending_checks[p.id] }} {{ pl(pending_checks[p.id], "contrôle(s) à faire") }}</span>{% endif %}</div>
+<span class="muted">{{ p.address }}</span>
+</a>
+{% endfor %}
+</div>
+{% endif %}
+{% if desk_fld %}</div>{% endif %}
+
+{% elif me.role == 'fournisseur' %}
+{% if desk_sup %}{% include "_desk_supplier.html" %}<div class="mb-only">{% endif %}
+{% include "_pro_home.html" %}
+{% if not me.supplier_terms_at %}<a class="card alert" href="{{ url_for('supplier_terms') }}" style="text-decoration:none;color:inherit"><b>{{ _("Acceptez les conditions fournisseur") }}</b><span class="muted">{{ _("Votre catalogue n'est proposé aux chantiers qu'après acceptation de la commission Fondarox.") }}</span></a>{% endif %}
+{% if not me.verified %}<div class="card alert"><b>{{ _("Entreprise en attente de vérification") }}</b><span class="muted">{{ _("Envoyez votre RCCM et l'adresse de votre dépôt au support. En attendant, préparez votre catalogue : il sera proposé aux chantiers dès que votre entreprise sera vérifiée.") }}</span><a class="btn ghost" href="{{ url_for('supplier_catalog') }}">{{ _("Préparer mon catalogue") }}</a></div>
+{% elif not pro.hero and not pro.todo and not pro.done %}<div class="card"><b>{{ _("Aucune commande pour l'instant") }}</b><span class="muted">{{ _("Les chefs de chantier commandent dans votre catalogue. Plus il est complet et à jour, plus vous recevez de commandes.") }}</span><a class="btn ghost" href="{{ url_for('supplier_catalog') }}">{{ _("Compléter mon catalogue") }}</a></div>{% endif %}
+<a class="ph-link" href="{{ url_for('supplier_catalog') }}">{{ icon('steps') }}<span><b>{{ _("Mon catalogue") }}</b><small>{{ _("Produits, prix et délais vus par les chantiers") }}</small></span><span aria-hidden="true">›</span></a>
+{% if not me.phone %}<div class="card alert"><b>{{ _("Ajoutez votre numéro Mobile Money") }}</b><span class="muted">{{ _("Il sert à recevoir les paiements automatiques.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>{% endif %}
+{% if desk_sup %}</div>{% endif %}
+
+{% else %}
+{% if desk %}{% include "_desk_home.html" %}<div class="mb-only">{% elif desk_fld %}{% include "_desk_field.html" %}<div class="mb-only">{% endif %}
+{% if pro %}{% include "_pro_home.html" %}{% endif %}
+{% if me.role == 'proprio' and not pro %}{% include "_owner_home.html" %}{% else %}
+{% if me.role in ('proprio', 'chef') %}
+<div class="greet greet-n{{ ' greet-chef' if me.role == 'chef' }}">
+<a class="greet-av" href="{{ url_for('account') }}" aria-label="{{ _("Mon compte") }}">{{ (me.name or '?')[:1]|upper }}{{ ((me.name or '').split(' ')[1] if (me.name or '').split(' ')|length > 1 else '')[:1]|upper }}</a>
+<span class="greet-txt"><span class="greet-date">{{ greeting }} · {{ today_label }}</span><p class="greet-hello">{{ me.name }}</p></span>
+</div>
+{% endif %}
+{% if me.role == 'proprio' %}{% set ns = namespace(n=0) %}
+{% set qin = quality_inbox(cards) if cards else [] %}
+{% set n_decl = cards|map(attribute=1)|map(attribute='to_validate')|sum %}
+{% if n_decl or qin %}<h2 class="section-title now-h">{{ _("À faire maintenant") }}</h2>{% endif %}
+<div class="decide-list">
+{% for p, s, pred in cards %}{% for st in s.steps if st.status == 'declare' %}{% set ns.n = ns.n + 1 %}
+<a class="decide-card" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}">
+<span class="decide-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></span>
+<span class="decide-txt"><span class="decide-kicker">{{ _("Votre décision") }}</span><b>{{ _("%(name)s terminée", name=st.name)|nb }}</b><span class="muted">{{ p.name|nb }}</span></span>
+<span class="decide-amt">{{ compact(st.amount) }}<small>FCFA</small></span>
+</a>
+{% endfor %}{% endfor %}
+</div>
+{% if qin %}{% from "_beton_macros.html" import todo_list with context %}{{ todo_list(qin, show_project=True) }}{% endif %}
+{% if cards and not ns.n and not qin %}<p class="calm-line"><span aria-hidden="true">✓</span>{{ _("Rien à décider aujourd'hui. Le chantier avance, vous serez prévenu.") }}</p>{% endif %}
+{% endif %}
+{# Propriétaire : d'abord ce qu'il doit faire, puis ses chantiers en photos ; l'argent vient après #}
+{% set band_html %}{% if portfolio %}
+<section class="band" aria-label="{{ _("Résumé de vos chantiers") }}">
+<span class="band-kicker">{{ _("Argent suivi sur votre chantier") if portfolio.n == 1 else _("Argent suivi sur vos %(n)s chantiers", n=portfolio.n) }}</span>
+<span class="band-big">{{ compact(portfolio.paid) }} <small>{{ _("FCFA versés") }}</small></span>
+<span class="band-sub">{{ _("sur un budget de") }} {{ compact(portfolio.total) }} FCFA · {{ _("chaque franc justifié par une preuve vérifiée") }}</span>
+{% if portfolio.months and portfolio.months|sum(attribute='amount') %}
+<figure class="months" aria-label="{{ _("Versements des 6 derniers mois") }}">
+<div class="months-bars">{% for m in portfolio.months %}<span class="mb{% if m.current %} now{% endif %}" style="height:{{ [m.pct, 6]|max }}%" title="{{ m.label }} : {{ fcfa(m.amount) }} FCFA"></span>{% endfor %}</div>
+<figcaption class="months-labels">{% for m in portfolio.months %}<span{% if m.current %} class="now"{% endif %}>{{ m.label }}</span>{% endfor %}</figcaption>
+<span class="sr-only">{% for m in portfolio.months %}{{ m.label }} : {{ fcfa(m.amount) }} FCFA. {% endfor %}</span>
+</figure>
+{% else %}
+<div class="band-line" aria-hidden="true"><span style="width:{{ (100 * portfolio.paid / portfolio.total)|round(1) if portfolio.total else 0 }}%"></span></div>
+{% endif %}
+<div class="band-stats">
+{% if portfolio.decisions is defined %}<a href="{{ url_for('project', project_id=portfolio.decide_at, onglet='valider') if portfolio.decide_at else '#chantiers' }}"><span>{{ _("À décider") }}</span><b>{{ portfolio.decisions }} {{ pl(portfolio.decisions, "décision(s)") }}</b></a>
+{% else %}<a href="{{ url_for('project', project_id=cards[0][0].id, onglet='etapes') if portfolio.to_validate else '#chantiers' }}"><span>{{ _("À valider") }}</span><b>{{ portfolio.to_validate }} {{ pl(portfolio.to_validate, "étape(s)") }}</b></a>{% endif %}
+<div><span>{{ _("Note des chantiers") if ui_frame() == 'standard' else _("Confiance moyenne") }}</span><b>{{ portfolio.trust if portfolio.trust is not none else '–' }}{% if portfolio.trust is not none %}<small>/100</small>{% endif %}</b></div>
+</div>
+</section>
+{% endif %}
+{% endset %}
+{% if me.role != 'proprio' %}{{ band_html }}{% endif %}
+{% if me.role == 'chef' %}{% set qin_all = quality_inbox(cards) if cards else [] %}
+{# Accueil du chef : une carte « Aujourd'hui » par chantier, l'action principale en grand et au plus trois autres choses à faire #}
+<div class="today-list">
+{% for p, s, pred in cards %}{% set cur = (s.steps|selectattr('status', 'equalto', 'en_cours')|list + s.steps|selectattr('status', 'equalto', 'declare')|list)[:1] %}{% set c = cur[0] if cur else None %}
+{% set todos = qin_all|selectattr('pid', 'equalto', p.id)|list %}
+{% if c or todos %}{% set shc = shots_for(c) if c and c.status == 'en_cours' else None %}
+<section class="today" aria-label="{{ p.name }}">
+<a class="today-head" href="{{ url_for('project', project_id=p.id) }}"><span><b>{{ p.name|nb }}</b>{% if c %}<small>{{ c.name|tr|nb }} · {{ compact(c.amount) }} FCFA</small>{% endif %}</span><em aria-hidden="true">→</em></a>
+{% if c and c.status == 'en_cours' %}{% set nx = (shc['items']|selectattr('k', 'equalto', shc.next)|list)[0] if shc and shc.next else None %}
+{% set cd = chef_day(p, c, shc) %}{% if intake_missing(p) %}<a class="pe-need sm" href="{{ url_for('intake_page', project_id=p.id) }}"><span class="pe-need-ic" aria-hidden="true">!</span><span><b>{{ _("Fiche de prise en charge à remplir") }}</b><small>{{ _("Obligatoire, même pour écrire « RAS ».") }}</small></span></a>{% endif %}
+<a class="today-main{{ ' today-shot' if cd.bg }}" href="{{ url_for('project', project_id=p.id) }}#shots"{% if cd.bg %} style="background-image:url('{{ cd.bg }}')"{% endif %}>{% if cd.bg %}<span class="today-ghost" aria-hidden="true"></span>{% endif %}
+<span class="today-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+<span><small>{{ _("À photographier") }}</small><b>{% if nx and shc.done < shc.n %}{{ nx.label }}{% else %}{{ _("Photo du jour") }}{% endif %}</b></span>
+{% if shc %}<span class="shots-ring sm" style="--p:{{ (shc.done / shc.n * 100)|round|int }}" aria-label="{{ _('%(a)s photos sur %(n)s', a=shc.done, n=shc.n) }}"><b>{{ shc.done }}/{{ shc.n }}</b></span>{% endif %}</a>
+{% if cd.stale %}<p class="today-stale"><b>{{ _("Aucune photo depuis %(n)s jours", n=cd.stale) }}</b> {{ _("Le propriétaire ne voit plus le chantier avancer : une photo aujourd'hui le rassure.") }}</p>{% endif %}
+<a class="today-voice" href="{{ cd.jurl }}"><span class="tv-mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+<span class="tv-t"><b>{% if cd.journal %}{{ _("Journal du jour rempli") }}{% else %}{{ _("Journal du jour") }}{% endif %}</b><small>{% if cd.journal and cd.journal.done %}{{ cd.journal.done|truncate(60) }}{% else %}{{ _("Dites ce qui a été fait, Fondarox l'écrit") }}{% endif %}</small></span><span class="tv-wave" aria-hidden="true">{% for h in (8, 16, 24, 12, 20, 10, 22, 14, 8) %}<i style="height:{{ h }}px"></i>{% endfor %}</span></a>
+<div class="today-nums"><span><b>{{ cd.workers if cd.workers is not none else '–' }}</b><small>{{ _("ouvriers") }}{% if not cd.journal and cd.workers is not none %} · {{ _("hier") }}{% endif %}</small></span><span><b>{{ cd.photos_today }}</b><small>{{ _("photos aujourd'hui") }}</small></span>{% if shc %}<span><b>{{ shc.done }}/{{ shc.n }}</b><small>{{ _("prises de l'étape") }}</small></span>{% endif %}</div>
+{% elif c %}<div class="today-main wait"><span class="today-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+<span><small>{{ _("Attend le propriétaire") }}</small><b>{{ _("Étape déclarée terminée") }}</b></span></div>{% endif %}
+{% if todos %}<ul class="today-todo">{% for t in todos[:3] %}<li><a href="{{ t.url }}" class="{{ 'urgent' if t.urgent }}"><span class="dot" aria-hidden="true"></span><span><b>{{ t.title|nb }}</b>{% if t.sub %}<small>{{ t.sub|truncate(70)|nb }}</small>{% endif %}</span><em>{{ t.cta }}</em></a></li>{% endfor %}</ul>
+{% if todos|length > 3 %}<a class="today-more" href="{{ url_for('project', project_id=p.id) }}">{{ pl(todos|length - 3, "+ %(k)s autre(s) chose(s) à faire", k=todos|length - 3) }}</a>{% endif %}{% endif %}
+</section>{% endif %}{% endfor %}
+</div>
+{% endif %}
+{% if my_org %}<a class="card cardlink org-home" href="{{ url_for('org_page') }}"><span><small class="muted">{{ _("Votre entreprise") }}</small><b>{{ my_org.name }}</b><span class="muted">{{ _("Tous les chantiers, ce qui est à contrôler, l'équipe") }}</span></span><em aria-hidden="true">→</em></a>{% endif %}
+{% if cards and me.role == 'pro' %}{% set qin = quality_inbox(cards) %}{% if qin %}
+{% from "_beton_macros.html" import todo_list with context %}
+<h2 class="section-title q-home-h">{{ _("À faire sur vos chantiers") }}</h2>
+{{ todo_list(qin, show_project=True) }}
+{% endif %}{% endif %}
+{% set nets = my_networks() %}{% if nets %}<section class="er-homecard">{% for prog, rl in nets %}<a href="{{ url_for('road_home', programme=prog.id) }}" class="card"><span class="er-eye">{{ _("Entretien routier") }} · {{ rl }}</span><b>{{ prog.name }}</b><small>{{ _("Vos marchés, vos tronçons, vos interventions et décomptes") }} →</small></a>{% endfor %}</section>{% endif %}
+{% if not (pro and not cards) %}<h1 class="section-title" id="chantiers">{{ _("Vos chantiers") if me.role == 'proprio' else _("Mes chantiers") }}</h1>
+{% if onboarding %}
+<section class="card onboard" aria-labelledby="onboard-title">
+<div class="row"><b id="onboard-title">{{ _("Bien démarrer") }}</b><span class="muted">{{ onboarding.done }} / {{ onboarding.total }}</span></div>
+<div class="bar"><div style="width:{{ (onboarding.done * 100 / onboarding.total)|round }}%"></div></div>
+<ol class="checklist">
+{% for title, done, help, url, cta in onboarding['items'] %}
+<li class="{{ 'done' if done else '' }}"><span class="tick" aria-hidden="true">{{ '✓' if done else loop.index }}</span>
+<div><b>{% if url and not done and not cta %}<a href="{{ url }}">{{ title }}</a>{% else %}{{ title }}{% endif %}</b>{% if done %}<span class="sr-only"> {{ _("(fait)") }}</span>{% endif %}
+{% if not done %}<span class="muted">{{ help }}</span>{% if cta %}<a class="btn small" href="{{ url }}" target="_blank" rel="noopener">{{ cta }}</a>{% endif %}{% endif %}</div></li>
+{% endfor %}
+</ol>
+<form method="post" action="{{ url_for('hide_onboarding') }}">{{ csrf() }}<button class="btn ghost small">{{ _("Masquer cette liste") }}</button></form>
+</section>
+{% endif %}
+<div class="photo-cards{% if cards|length == 1 %} single{% endif %}">
+{% for p, s, pred in cards %}
+{% set cov = covers.get(p.id) %}{% set tt = trusts.get(p.id) %}
+<a class="pcard" href="{{ url_for('project', project_id=p.id) }}">
+{% if cov %}<img src="{{ url_for('proof_thumb', proof_id=cov) }}" alt="{{ _("Dernière photo vérifiée :") }} {{ p.name }}" loading="lazy">
+{% else %}<span class="pcard-empty" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>{% endif %}
+<span class="pcard-chip">{% if cov %}{{ _("Photo") }} {{ ago(covers.get('at' ~ p.id)) }} · {{ _("vérifiée") }}{% else %}{{ _("Pas encore de photo") }}{% endif %}</span>
+<span class="pcard-body">
+<b class="pcard-name">{{ p.name }}</b>
+<span class="pcard-prog"><span class="pcard-bar"><span style="width:{{ s.verified_pct }}%"></span></span><b>{{ s.verified_pct }} %</b></span>
+<span class="pcard-tags">
+{% if s.to_validate and p.id in deciders %}<span class="pcard-tag hot">{{ _("Étape à valider") }}</span>
+{% elif s.to_validate %}<span class="pcard-tag">{{ _("Étape en attente de validation") }}</span>
+{% elif pred and pred.delay > 7 and not pred.done %}<span class="pcard-tag hot">{{ _("Retard prévu") }} {{ pred.delay }} {{ _("j") }}</span>
+{% elif pred and pred.done %}<span class="pcard-tag">{{ _("Terminé") }}</span>
+{% else %}<span class="pcard-tag">{{ _("Dans les temps") }}</span>{% endif %}
+{% if tt and tt.score is not none %}<span class="pcard-tag ghost">{{ _("Note") if ui_frame() == 'standard' else _("Confiance") }} {{ tt.score }}/100</span>{% endif %}
+</span>
+</span>
+</a>
+{% else %}
+{% if me.role != 'proprio' %}<div class="card muted">{{ _("Aucun chantier pour l'instant.") }}</div>{% endif %}
+{% endfor %}
+{% if me.role == 'proprio' %}<a class="pcard pcard-new" href="{{ url_for('new_project') }}"><span class="pn-plus" aria-hidden="true">+</span><b>{{ _("Créer un chantier") }}</b><span class="muted">{{ _("Étapes, montants, terrain : 3 minutes") }}</span></a>{% endif %}
+</div>{% endif %}
+
+{# Pour qui achète ou fait construire : pas pour l'entreprise venue seulement réaliser un lot #}
+{% set owns_one = cards|selectattr('0.owner_id', 'equalto', me.id)|list %}
+{% if (me.role == 'proprio' or (me.role == 'pro' and (not cards or owns_one))) and not pro %}
+<a class="card land-cta" href="{{ url_for('plots_page') }}">
+<span class="land-cta-ic" aria-hidden="true">{{ icon('land') }}</span>
+<span><b>{{ _("Vous achetez un terrain ?") }}</b><span class="muted">{{ _("Vérifiez-le sur la carte satellite avant de payer.") }}</span></span>
+<span class="land-cta-go" aria-hidden="true">→</span>
+</a>
+{% endif %}
+{% if me.role == 'proprio' %}{{ band_html }}{% endif %}
+
+{% if activity %}
+<section class="card feed" aria-labelledby="feed-h">
+<b id="feed-h">{{ _("Activité récente") }}</b>
+{% for a in activity %}
+<a class="feed-item" href="{{ a.link or (url_for('project', project_id=a.project_id) if a.project_id else url_for('notifications')) }}">
+<span class="feed-dot{% if not a.is_read %} new{% endif %}" aria-hidden="true"></span>
+<span class="feed-txt"><b>{{ a.title|tr }}</b><span class="muted">{{ (a.body|tr)|truncate(90) }}</span></span>
+<span class="feed-when muted">{{ ago(a.created_at) }}</span>
+</a>
+{% endfor %}
+</section>
+{% endif %}
+
+{% if me.role == 'proprio' %}
+
+{% else %}
+{% if my_org and my_org_role in ('admin', 'direction', 'conducteur') %}<a class="btn" href="{{ url_for('new_project') }}">+ {{ _("Nouveau chantier de l'entreprise") }}</a>{% endif %}
+{# Le code d'invitation sert surtout au premier chantier : ensuite (ou dans une entreprise) il se range dans une ligne discrète #}
+{% set join_small = cards or my_org %}
+{% if join_small %}<details class="join-mini"><summary>{{ _("J'ai un code d'invitation pour un autre chantier") }}</summary>{% endif %}
+<form method="post" action="{{ url_for('join_project') }}" class="card">
+{{ csrf() }}
+<b>{{ _("Rejoindre un chantier") }}</b>
+<label>{{ _("Code d'invitation donné par le propriétaire") }}<input name="code" required autocapitalize="characters" maxlength="12"></label>
+<button class="btn" type="submit">{{ _("Rejoindre") }}</button>
+</form>
+{% if join_small %}</details>{% endif %}
+{% if not me.phone %}<div class="card alert"><b>{{ _("Ajoutez votre numéro Mobile Money") }}</b><span class="muted">{{ _("Il sert à recevoir les paiements automatiques.") }} <a href="{{ url_for('account') }}">{{ _("Mon compte") }}</a></span></div>{% endif %}
+{% endif %}
+{% endif %}{# fin accueil hors propriétaire #}
+{% if desk or desk_fld %}</div>{% endif %}
+{% endif %}
+{% endblock %}

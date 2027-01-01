@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{% block title %}ChantierVrai{% endblock %}</title>
+<title>{% block title %}Fondarox{% endblock %}</title>
 <meta name="theme-color" content="{{ {'ivoire': '#F6F4EF', 'blanc': '#FFFFFF', 'nuit': '#070F0B'}[THEME] }}">
 <link rel="manifest" href="{{ url_for('manifest') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ChantierVrai">
+<meta name="apple-mobile-web-app-title" content="Fondarox">
 <link rel="preload" href="{{ url_for('static', filename='fonts/InterDisplay-ExtraBold.woff') }}" as="font" type="font/woff" crossorigin>
+{% if me %}{# Préchargement : la page suivante se prépare quand le doigt ou la souris s'approche du lien (Chrome, Edge, Android) #}
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/deconnexion*","/notifications*","/*/conversation*","/*/notes*","/static/*","/api/*","/*.pdf","/*.csv","/*.zip","/*.xlsx","/*export*","/*telecharger*","/admin*","/*\\?*lang=*"]}},{"not":{"selector_matches":"[download],[target=_blank],[data-no-prefetch]"}}]},"eagerness":"moderate"}]}</script>{% endif %}
 <link rel="stylesheet" href="{{ asset('style.css') }}">
+<link rel="stylesheet" href="{{ asset('theme-tokens.css') }}">
 <link rel="stylesheet" href="{{ asset('themes-night.css') }}">
 <link rel="stylesheet" href="{{ asset('themes.css') }}">
 <link rel="stylesheet" href="{{ asset('desktop.css') }}" media="(min-width: 1100px)">
+<link rel="stylesheet" href="{{ asset('premium.css') }}">
 {% block head %}{% endblock %}
 </head>
 {% from "_macros.html" import icon as _ico %}
@@ -21,6 +25,22 @@
 {% set ep = request.endpoint or '' %}
 {% set ptabs = self.tabs()|trim %}
 {% set fn_groups = project_functions(p) if (me and p is defined and p and p.owner_id is defined) else [] %}
+{# Pages internes d'un chantier : on garde les onglets du chantier en bas, comme sur sa page d'accueil (repère constant) #}
+{% if not ptabs and fn_groups and g.get('project_role') in ('owner', 'chef') %}
+{% from "_macros.html" import tabs as _tabs with context %}
+{% set _cur = {'step_page': 'valider'}.get(ep, '') %}
+{% if g.project_role == 'owner' %}{% set _chat = url_for('chat_page', project_id=p.id) %}
+{% set ptabs = _tabs(p, [('accueil', _('Accueil'), 'home'), ('preuves', _('Preuves'), 'cam'), ('valider', _('À valider'), 'shield'), (_chat, _('Messages'), 'chat'), ('plus', _('Plus'), 'grid')], _cur, {_chat: chat_unread(p.id), 'valider': pending_decisions(p.id)})|trim %}
+{% else %}
+{% set _chat = url_for('chat_page', project_id=p.id) %}
+{% set ptabs = _tabs(p, [('accueil', _('Chantier'), 'home'), ('etapes', _('Étapes'), 'steps'), ('preuves', _('Preuves'), 'cam'), (_chat, _('Messages'), 'chat'), ('factures', _('Matériaux'), 'bill')], _cur, {_chat: chat_unread(p.id)})|trim %}
+{% endif %}
+{% endif %}
+{# Propriétaire : la même barre sur toutes ses pages, dans le même ordre (Accueil · Chantier · Décider · Preuves · Messages) #}
+{% set onav = owner_nav(p if (p is defined and p and p.owner_id is defined) else None) if me else None %}
+{% if onav %}{% set ptabs %}<nav class="tabs tabs-5 obar" aria-label="{{ _("Menu principal") }}"><div>
+{% for it in onav['items'] %}<a href="{{ it.url }}" class="{{ 'on' if it.on }}{{ ' ob-center' if it.center }}"{% if it.on %} aria-current="page"{% endif %} data-ob="{{ it.key }}">{% if it.center %}<span class="ob-disc">{{ _ico(it.icon) }}</span>{% else %}{{ _ico(it.icon) }}{% endif %}{{ it.label }}{% if it.badge %}<em class="tab-badge" aria-label="{{ _("%(n)s non lu(s)", n=it.badge) if it.key == 'chat' else _("%(n)s à voir", n=it.badge) }}">{{ it.badge if it.badge < 10 else '9+' }}</em>{% endif %}</a>
+{% endfor %}</div></nav>{% endset %}{% set ptabs = ptabs|trim %}{% endif %}
 {% macro theme_picker() %}<div class="theme-pick" role="group" aria-label="{{ _("Apparence") }}">{% for k, lab in (('ivoire', _("Ivoire")), ('blanc', _("Blanc")), ('nuit', _("Nuit"))) %}<button type="button" data-theme="{{ k }}" aria-pressed="{{ 'true' if THEME == k else 'false' }}"><i class="sw-{{ k }}"></i>{{ lab }}</button>{% endfor %}</div>{% endmacro %}
 {% set QA = quick_actions(me) if me else [] %}
 <body class="theme-{{ THEME }} {% if me %}has-app{% endif %}{% if ptabs %} has-ptabs{% endif %} {% block bodyclass %}{% endblock %}">
@@ -33,30 +53,36 @@
 <div class="appbar">
 {% if ep == 'project' %}
 <a class="ab-btn ab-back" href="{{ url_for('home') }}" aria-label="{{ _("Retour aux chantiers") }}">{{ _ico('back') }}</a>
-{% elif p is defined and p and p.id is defined and ep not in root_eps %}
+{% elif p is defined and p and p.id is defined and ep not in root_eps and sees_project(p.id) %}
 <a class="ab-btn ab-back" href="{{ url_for('project', project_id=p.id) }}" aria-label="{{ _("Retour au chantier") }}">{{ _ico('back') }}</a>
 {% elif ep not in root_eps %}
 <a class="ab-btn ab-back" href="{{ url_for('home') }}" onclick="if (history.length > 1 && document.referrer.indexOf(location.host) > -1) { history.back(); return false; }" aria-label="{{ _("Retour") }}">{{ _ico('back') }}</a>
 {% else %}
-<a class="ab-logo" href="{{ url_for('home') }}" aria-label="ChantierVrai"><img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="" width="30" height="30"></a>
+<a class="ab-logo" href="{{ url_for('home') }}" aria-label="Fondarox"><img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="" width="30" height="30"></a>
 {% endif %}
 <div class="ab-title" id="ab-title">
 {% if ep == 'project' and p is defined %}<span class="ab-kicker">{{ _("Chantier") }}</span>{% elif p is defined and p and p.name is defined and ep not in root_eps %}<span class="ab-kicker">{{ p.name }}</span>{% endif %}
-<b>{{ page_title if page_title != 'ChantierVrai' else NAV.primary[0].label }}</b>
+<b>{{ page_title if page_title != 'Fondarox' else NAV.primary[0].label }}</b>
 </div>
-{% if fn_groups %}<button type="button" class="ab-btn ab-fn" data-sheet="fn-drawer" aria-haspopup="dialog" aria-label="{{ _("Toutes les fonctions") }}">{{ _ico('grid') }}</button>
-{% elif ptabs %}<button type="button" class="ab-btn" data-sheet="nav-sheet" aria-haspopup="dialog" aria-label="{{ _("Menu") }}">{{ _ico('more') }}</button>{% endif %}
+{% if fn_groups and 'onglet=plus' not in ptabs %}<button type="button" class="ab-btn ab-fn" data-sheet="fn-drawer" aria-haspopup="dialog" aria-label="{{ _("Toutes les fonctions") }}">{{ _ico('grid') }}</button>
+{% elif ptabs and 'onglet=plus' not in ptabs %}<button type="button" class="ab-btn" data-sheet="nav-sheet" aria-haspopup="dialog" aria-label="{{ _("Menu") }}">{{ _ico('more') }}</button>{% endif %}
 <a class="ab-btn{% if ep == 'notifications' %} on{% endif %}" href="{{ url_for('notifications') }}" aria-label="{{ _("Alertes") }}{% if unread %} ({{ unread }}){% endif %}">{{ _ico('bell') }}{% if unread %}<span class="ab-dot">{{ unread if unread < 10 else '9+' }}</span>{% endif %}</a>
 </div>
 {% endif %}
 <header>
-<a class="brand" href="{{ url_for('home') }}">ChantierVrai</a>
+<a class="brand" href="{{ url_for('home') }}">Fondarox</a>
 {% if me %}
-<nav class="top" aria-label="{{ _("Menu principal") }}">
-{% for it in NAV.side %}
+{# Ordinateur : une seule navigation, ici. Les onglets du chantier (ou la barre du propriétaire) passent dans la colonne. #}
+{% if ptabs %}<div class="side-pt">{{ ptabs|safe }}</div><span class="side-lbl">{{ _("Outils") }}</span>{% endif %}
+<nav class="top{% if ptabs %} top-more{% endif %}" aria-label="{{ _("Outils") if ptabs else _("Menu principal") }}">
+{% for it in NAV.side %}{% if not (onav and it.key in ('home', 'mysite')) %}
 <a href="{{ it.url }}"{% if ep in it.eps %} class="on" aria-current="page"{% endif %}>{{ _ico(it.icon) }}<span>{{ it.label }}</span>{% if it.key == 'alerts' and unread %}<span class="badge">{{ unread }}</span>{% endif %}</a>
-{% endfor %}
+{% endif %}{% endfor %}
 </nav>
+{% set sb_pj = my_projects_brief() %}{% if sb_pj|length > 1 %}
+<div class="side-pj"><span class="side-lbl">{{ _("Mes chantiers") }}</span>
+{% for x in sb_pj[:6] %}<a href="{{ url_for('project', project_id=x.id) }}"{% if p is defined and p and p.id is defined and p.id == x.id %} class="on" aria-current="true"{% endif %}><i aria-hidden="true">{{ x.name[:1] }}</i><span>{{ x.name }}{% if x.address %}<small>{{ x.address }}</small>{% endif %}</span></a>{% endfor %}
+</div>{% endif %}
 <div class="side-theme">{{ theme_picker() }}</div>
 <form method="post" action="{{ url_for('logout') }}" class="side-logout">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
@@ -78,14 +104,14 @@
 <nav class="dk-crumb" aria-label="{{ _("Vous êtes ici") }}">
 {% if p is defined and p and p.name is defined %}
 <a href="{{ url_for('home') }}">{{ _("Chantiers") }}</a><i>/</i>
-{% if ep == 'project' %}<b>{{ p.name }}</b>{% else %}<a href="{{ url_for('project', project_id=p.id) }}">{{ p.name }}</a><i>/</i><b>{{ dk_title if dk_title != p.name else _("Page") }}</b>{% endif %}
-{% else %}<b>{{ dk_title if dk_title != 'ChantierVrai' else NAV.primary[0].label }}</b>{% endif %}
+{% if ep == 'project' %}<b>{{ p.name }}</b>{% else %}{% if sees_project(p.id) %}<a href="{{ url_for('project', project_id=p.id) }}">{{ p.name }}</a>{% else %}<span>{{ p.name }}</span>{% endif %}<i>/</i><b>{{ dk_title if dk_title != p.name else _("Page") }}</b>{% endif %}
+{% else %}<b>{{ dk_title if dk_title != 'Fondarox' else NAV.primary[0].label }}</b>{% endif %}
 </nav>
 <button type="button" class="dk-search" data-cmdk aria-haspopup="dialog">{{ _ico('search') }}<span>{{ _("Rechercher un chantier, une fonction…") }}</span><kbd>⌘K</kbd></button>
 {% if p is defined and p and p.id is defined and fn_groups %}
 {% set dk_cu = chat_unread(p.id) %}
 {% if ep != 'chat_page' and url_for('chat_page', project_id=p.id) not in ptabs %}<a class="dk-btn" href="{{ url_for('chat_page', project_id=p.id) }}">{{ _ico('chat') }}{{ _("Conversation") }}{% if dk_cu %}<em>{{ dk_cu }}</em>{% endif %}</a>{% endif %}
-<button type="button" class="dk-btn" data-sheet="fn-drawer" aria-haspopup="dialog">{{ _ico('grid') }}{{ _("Toutes les fonctions") }}</button>
+{% if 'onglet=plus' not in ptabs %}<button type="button" class="dk-btn" data-sheet="fn-drawer" aria-haspopup="dialog">{{ _ico('grid') }}{{ _("Toutes les fonctions") }}</button>{% endif %}
 {% elif ep == 'home' and me.role == 'proprio' %}
 <a class="dk-btn p" href="{{ url_for('new_project') }}">+ {{ _("Nouveau chantier") }}</a>
 {% endif %}
@@ -119,7 +145,7 @@
 {% if ptabs %}{{ ptabs|safe }}{% elif me %}
 <nav class="bottombar" aria-label="{{ _("Menu principal") }}">
 {% for it in NAV.primary %}
-<a href="{{ it.url }}"{% if ep in it.eps %} class="on" aria-current="page"{% endif %}><span class="bb-ico">{{ _ico(it.icon) }}</span><span>{{ it.label }}</span></a>
+<a href="{{ it.url }}"{% if ep in it.eps %} class="on" aria-current="page"{% endif %}><span class="bb-ico">{{ _ico(it.icon) }}{% if it.key == 'alerts' and unread %}<i class="bb-badge">{{ unread if unread < 100 else '99+' }}</i>{% endif %}</span><span>{{ it.label }}</span></a>
 {% if loop.index == 2 and QA %}<button type="button" class="bb-plus" data-sheet="quick-sheet" aria-haspopup="dialog" aria-label="{{ _("Actions rapides") }}"><span>＋</span></button>{% endif %}
 {% endfor %}
 <button type="button" class="bb-more" data-sheet="nav-sheet" aria-haspopup="dialog"><span class="bb-ico">{{ _ico('more') }}</span><span>{{ _("Plus") }}</span></button>
@@ -162,6 +188,7 @@
 {% endif %}
 <script>window.CV_T = {{ JS_T|tojson }}; window.CV_GLOSS = {{ GLOSS|tojson }};</script>
 <script src="{{ asset('ui.js') }}" defer></script>
+<script src="{{ asset('maison3d.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 <script>
 (function () {
@@ -185,6 +212,11 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('{{ url_for
       var t = b.dataset.theme;
       document.body.classList.add('theme-ready');
       document.body.className = document.body.className.replace(/\btheme-\w+/, 'theme-' + t);
+      /* Accueil : la version sombre suit le thème (Ivoire et Nuit), pas Blanc ; uniquement sur téléphone comme au chargement */
+      if (document.body.classList.contains('home-dark-ok')) {
+        var dark = t !== 'blanc' && !(window.matchMedia && matchMedia('(min-width: 1100px)').matches);
+        document.body.classList.toggle('night', dark); document.body.classList.toggle('top-dark', dark);
+      }
       document.cookie = 'cv_theme=' + t + '; Max-Age=31536000; Path=/; SameSite=Lax';
       document.querySelectorAll('[data-theme]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.theme === t ? 'true' : 'false'); });
       var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', COLORS[t]);
@@ -192,5 +224,6 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('{{ url_for
   });
 })();
 </script>
+{% set slides = tour_slides() if tour_slides is defined else None %}{% if slides %}{% include "_tour.html" %}{% endif %}
 </body>
 </html>

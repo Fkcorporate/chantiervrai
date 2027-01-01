@@ -1,0 +1,36 @@
+{# Carte du terrain : chaque image avec sa date, curseur avant / après, parcelle détourée.
+   Données : satview_ctx (vues.py). Comportement : static/satview.js. #}
+{% set sv = satview_ctx(p) %}
+<section class="sat-live sv" data-satview>
+<div class="sv-wrap">
+<div id="sat-map" class="sat-map" data-lat="{{ p.lat }}" data-lng="{{ p.lng }}" aria-label="{{ _("Vue satellite du terrain") }}"><noscript><a href="https://www.google.com/maps/@{{ p.lat }},{{ p.lng }},120m/data=!3m1!1e3">{{ _("Google Maps satellite") }}</a></noscript></div>
+<div class="sv-tools"><button type="button" class="sat-btn" data-recenter aria-label="{{ _("Recentrer sur la parcelle") }}" title="{{ _("Recentrer sur la parcelle") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+<button type="button" class="sat-btn" data-full aria-label="{{ _("Plein écran") }}" title="{{ _("Plein écran") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<span class="sv-date sv-date-a" data-sv-date-a></span>
+<span class="sv-date sv-date-b" data-sv-date-b hidden></span>
+<div class="sv-divider" data-sv-divider hidden><button type="button" class="sv-handle" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></button></div>
+</div>
+<div class="sv-bar">
+<label class="sv-pick"><span data-sv-a-label>{{ _("Image") }}</span><select data-sv-a></select></label>
+<label class="sv-pick" data-sv-b-wrap hidden><span>{{ _("Après") }}</span><select data-sv-b></select></label>
+<input type="range" class="sv-range" min="0" max="100" value="50" data-sv-range hidden aria-label="{{ _("Position du curseur avant / après") }}">
+</div>
+<div class="sat-bar">
+<button type="button" class="sv-cmp" data-sv-compare aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 2v20"/></svg><span>{{ _("Comparer avant / après") }}</span></button>
+<div class="sat-switch" role="group" aria-label="{{ _("Fond de carte") }}"><button type="button" class="on" data-base="sat" aria-pressed="true">{{ _("Photo") }}</button><button type="button" data-base="plan" aria-pressed="false">{{ _("Plan") }}</button></div>
+</div>
+<p class="sat-legend">{% if sv.parcel|length >= 3 %}<span class="lg-parcel"></span>{{ _("Parcelle") }}{% else %}<span class="lg-circle"></span>{{ _("Zone du chantier") }}{% if g.get('project_role') == 'owner' %} · <a href="{{ url_for('project_sheet', project_id=p.id) }}#parcelle">{{ _("Dessiner la parcelle") }}</a>{% endif %}{% endif %}{% if sat_proofs %}<span class="lg-photo"></span>{{ _("%(n)s photo(s) vérifiée(s)", n=sat_proofs|length) }}{% endif %}</p>
+<p class="muted sat-note" data-sv-note>{{ _("Chaque image affiche sa date de prise de vue. Le satellite gratuit n'est pas du jour (souvent 1 à 3 ans) : pour l'état actuel, fiez-vous au drone et aux photos vérifiées.") }}</p>
+</section>
+<script type="application/json" id="satview-cfg">{{ {
+  "sources": sv.sources, "parcel": sv.parcel, "site": sv.site, "radius": sv.radius, "photos": sat_proofs or [],
+  "t": {
+    "drone": _("Drone"), "thr": _("Satellite 30 cm"), "google": _("Satellite Google"), "esri": _("Satellite Esri"),
+    "esri_old": _("Esri"), "plan": _("Plan"),
+    "taken": _("Image du %(d)s"), "nodate_google": _("Date non communiquée par Google (souvent 1 à 3 ans)"),
+    "nodate": _("Date en cours de recherche…"), "unknown": _("Date inconnue (souvent 1 à 3 ans)"),
+    "history": _("Historique Esri"), "now": _("Aujourd'hui"), "image": _("Image"), "before": _("Avant"), "after": _("Après"),
+    "assembled": _("aperçu assemblé"), "loading_hist": _("Recherche des anciennes images du terrain…"),
+    "hist_n": _("%(n)s ancienne(s) image(s) du terrain depuis %(y)s."), "need2": _("Il faut au moins deux images datées pour comparer.")
+  }
+}|tojson }}</script>

@@ -1,0 +1,28 @@
+{# En ce moment : étapes ouvertes en même temps (travaux en parallèle), et démarrer la suivante. Côté chef.
+   Variables : p, pc_, cur_id (étape montrée en tête, côté chef). Même présentation que « En ce moment » côté propriétaire. #}
+{% set n_open = pc_.open|length %}
+{% if n_open > 1 or pc_.can_start %}
+<section class="sx-now" id="parallele" aria-labelledby="par-h">
+<h2 id="par-h">{{ _("En ce moment") }}<small>{% if n_open > 1 %}{{ pl(n_open, "%(k)s étapes menées en même temps", k=n_open) }}{% else %}{{ _("Démarrez une autre étape sans attendre la fin de celle-ci") }}{% endif %}</small></h2>
+{% if n_open > 1 %}<div class="sx-now-list">
+{% for st in pc_.open %}{% set k = pc_.ok.get(st.id, 0) %}{% set ths = step_thumbs(st.id, 1) %}{% set here = cur_id is defined and st.id == cur_id %}
+<div class="sx-now-it{% if st.status == 'declare' %} decl{% endif %}{% if here %} here{% endif %}">
+<a class="sx-now-img" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}"{% if ths %} style="background-image:url('{{ ths[0] }}')"{% endif %} aria-label="{{ st.name }}">{% if not ths %}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/></svg>{% endif %}</a>
+<a class="sx-now-t" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}"><b>{{ st.name }}</b>
+<small>{% if here %}{{ _("Affichée ci-dessus") }}{% elif st.status == 'declare' %}{{ _("Terminée, en attente du propriétaire") if pc_.role == 'chef' else _("Terminée · à valider") }}{% elif k %}{{ pl(k, "%(k)s photo(s) vérifiée(s)", k=k) }}{% else %}{{ _("Pas encore de photo") }}{% endif %}</small></a>
+{% if pc_.role == 'chef' and st.status == 'en_cours' and not here %}
+<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=st.id) }}">{{ csrf() }}<button data-hold="1000" class="btn ghost small" type="submit"{% if not k %} disabled title="{{ _("Il faut au moins une preuve vérifiée") }}"{% endif %}>{{ _("Terminée") }}</button></form>
+{% endif %}
+</div>{% endfor %}
+</div>{% endif %}
+{% if pc_.can_start %}
+<details class="sx-start"{% if n_open <= 1 %} open{% endif %}><summary>{{ _("Démarrer une autre étape en même temps") }}</summary>
+<form method="post" action="{{ url_for('start_step_form', project_id=p.id) }}">{{ csrf() }}
+<input type="hidden" name="back" value="{{ request.path }}{{ '?onglet=' ~ request.args.get('onglet') if request.args.get('onglet') else '' }}">
+<select name="step_id" aria-label="{{ _("Étape à démarrer") }}">{% for st in pc_.startable %}<option value="{{ st.id }}">{{ st.name }}</option>{% endfor %}</select>
+<button class="btn ghost small" type="submit">{{ _("Démarrer") }}</button></form>
+<small>{{ _("Chaque étape garde ses photos et son paiement.") }}{% if pc_.role == 'chef' %} {{ _("Le propriétaire est prévenu.") }}{% else %} {{ _("Le chef est prévenu.") }}{% endif %} {{ _("La réception démarre quand tous les travaux sont terminés.") }}</small>
+</details>
+{% endif %}
+</section>
+{% endif %}

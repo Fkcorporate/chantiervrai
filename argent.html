@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Argent") }} · {{ p.name }}<script src="{{ asset('argent.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<div class="ag-hd"><span class="ag-k">{{ p.name }}</span><h1>{{ _("Argent") }}</h1></div>
+
+{% if b %}{% set tot = b.current or 1 %}{% set pend = dec.amount if dec else 0 %}
+<section class="ag-wal" aria-labelledby="ag-left">
+<span class="ag-k gold">{{ _("Reste à payer") }}</span>
+<p class="ag-big" id="ag-left">{{ ms(b.to_pay) }}<small>{{ _("sur %(t)s FCFA", t=ms(b.current)) }}</small></p>
+<div class="ag-seg" aria-hidden="true"><i class="paid" style="width:{{ (100 * b.paid / tot)|round(1) }}%"></i>{% if pend %}<i class="pend" style="width:{{ (100 * pend / tot)|round(1) }}%"></i>{% endif %}<i class="rest"></i></div>
+<div class="ag-leg"><span><i class="paid"></i>{{ _("Versé %(a)s", a=ms(b.paid)) }}</span>{% if pend %}<span><i class="pend"></i>{{ _("À valider %(a)s", a=ms(pend)) }}</span>{% endif %}<span><i class="rest"></i>{{ _("À venir %(a)s", a=ms(b.to_pay - pend)) }}</span></div>
+{% if dec %}<a class="ag-next" href="{{ dec.url }}#decision">{% if dec_thumb %}<span class="th" style="background-image:url('{{ dec_thumb }}')"></span>{% endif %}<span><b>{{ dec.step.name|tr }}</b><small>{{ pl(dec.n, "prouvée par %(k)s photo(s)", k=dec.n) }}{% if dec.since %} · {{ _("déclarée %(a)s", a=ago(dec.since)) }}{% endif %}</small></span><em>{{ ms(dec.amount) }}</em></a>
+<a class="ag-go" href="{{ dec.url }}#decision"><span class="k" aria-hidden="true">→</span>{{ _("Vérifier et payer %(w)s", w=dec.who) }}</a>{% endif %}
+</section>{% endif %}
+
+{% if fp.worst %}<a class="ag-alert" href="{{ url_for('financing', project_id=p.id) }}#mois"><span class="i" aria-hidden="true">!</span><span><b>{{ _("Il vous manquera jusqu'à %(a)s FCFA en %(m)s", a=ms(-fp.worst.balance), m=month_label(fp.worst.month)) }}</b><small>{{ _("Le coût du chantier reste dans le budget. C'est l'argent prévu mois par mois qui ne suffit pas") }}{% if fp.first_gap %} {{ _("à partir de %(m)s", m=month_label(fp.first_gap.month)) }}{% endif %}.</small></span><em>{{ _("Solutions") }} ›</em></a>
+{% elif fp.shortfall %}<a class="ag-alert" href="{{ url_for('financing', project_id=p.id) }}#sources"><span class="i" aria-hidden="true">!</span><span><b>{{ _("Il manque %(a)s pour financer tout le chantier", a=ms(fp.shortfall)) }}</b></span><em>{{ _("Voir") }} ›</em></a>{% endif %}
+
+{% if ch %}<div class="ag-sec"><h2>{{ _("D'où vient, où va l'argent") }}</h2><a href="{{ url_for('financing', project_id=p.id) }}#mois">{{ _("Tous les mois") }} ›</a></div>
+<div class="card ag-chart">{% include "_cash_chart.html" %}</div>{% endif %}
+
+<div class="ag-sec"><h2>{{ _("Tout le détail") }}</h2></div>
+<nav class="ag-tiles" aria-label="{{ _("Tout le détail") }}">
+<a class="ag-tile" href="{{ url_for('payments_ledger', project_id=p.id) }}"><span class="ic ok" aria-hidden="true">✓</span><b>{{ ms(paid_total) }}</b><span>{{ pl(n_paid, "%(k)s paiement(s) confirmé(s)", k=n_paid) }}</span></a>
+<a class="ag-tile" href="{{ url_for('purchases_page', project_id=p.id) }}"><span class="ic am" aria-hidden="true">↗</span>{% if pur.n %}<span class="pill">{{ pl(pur.n, "%(k)s à décider", k=pur.n) }}</span>{% endif %}<b>{{ ms(pur.s) if pur.n else '—' }}</b><span>{{ _("Achats demandés") }}</span></a>
+<a class="ag-tile" href="{{ url_for('financing', project_id=p.id) }}"><span class="ic bl" aria-hidden="true">◎</span><b>{{ pl(srcs|length, "%(k)s source(s)", k=srcs|length) }}</b><span>{% if fp.total_sources %}{{ _("%(a)s prévus", a=ms(fp.total_sources)) }}{% else %}{{ _("à renseigner") }}{% endif %}</span></a>
+<a class="ag-tile" href="{{ url_for('change_orders_page', project_id=p.id) }}"><span class="ic rd" aria-hidden="true">+</span>{% if b and b.pending %}<span class="pill">{{ _("à décider") }}</span>{% endif %}<b>{% if b and b.pending_total %}+{{ ms(b.pending_total) }}{% elif b and b.accepted_total %}+{{ ms(b.accepted_total) }}{% else %}0{% endif %}</b><span>{{ _("Travaux en plus") }}</span></a>
+<a class="ag-tile" href="{{ url_for('budget_page', project_id=p.id) }}"><span class="ic gr" aria-hidden="true">≡</span><b>{{ ms(b.initial) if b else '—' }}</b><span>{% if b and b.level == 'over' %}{{ _("Budget dépassé") }}{% elif b and b.delta > 0 %}{{ _("Budget : +%(a)s", a=ms(b.delta)) }}{% else %}{{ _("Budget de départ tenu") }}{% endif %}</span></a>
+</nav>
+
+{% if rc %}<div class="ag-sec"><h2>{{ _("Derniers paiements") }}</h2><a href="{{ url_for('payments_ledger', project_id=p.id) }}">{{ _("Tous") }} ›</a></div>
+<div class="rc-list">{% for r in rc %}{% include "_receipt_row.html" %}{% endfor %}</div>{% endif %}
+<script src="{{ asset('argent.js') }}" defer></script>
+{% endblock %}

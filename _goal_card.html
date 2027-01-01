@@ -1,0 +1,24 @@
+{# Accueil du chantier : la maison de demain à côté du chantier d'aujourd'hui #}
+{% from "_macros.html" import csrf with context %}
+{% set gc = goal_card(p) %}
+{% if gc.goal %}
+<section class="adn-card" aria-labelledby="adn-card-h">
+<div class="adn-card-top"><span><small>{{ _("Aujourd'hui / Demain") }}</small><b id="adn-card-h">{{ _("La maison que vous construisez") }}</b></span><a href="{{ gc.goal.page }}">{{ _("Comparer") }} →</a></div>
+{% if gc.photo %}<div class="adn-ba adn-ba-sm" style="--x:50%">
+<img class="adn-now" src="{{ url_for('proof_thumb', proof_id=gc.photo.id) }}" alt="{{ _("Dernière photo vérifiée du chantier") }}" loading="lazy">
+<div class="adn-then"><img src="{{ gc.goal.url }}" alt="{{ _("Image du projet terminé") }}" loading="lazy"></div>
+<span class="adn-line" aria-hidden="true"><i></i></span>
+<span class="adn-chip adn-chip-l">{{ _("Aujourd'hui") }}</span><span class="adn-chip adn-chip-r">{{ _("Demain") }}</span>
+<input type="range" min="0" max="100" value="50" class="adn-range" aria-label="{{ _("Passer de la photo du chantier à l'image du projet") }}">
+</div>{% else %}<div class="adn-solo adn-ba-sm"><img src="{{ gc.goal.url }}" alt="{{ _("Image du projet terminé") }}" loading="lazy"><span class="adn-chip adn-chip-r">{{ _("Demain") }}</span></div>{% endif %}
+{% if gc.read %}<p class="adn-card-read">{% if gc.vd and gc.vd.k != 'ok' %}<span class="adn-dot warn"></span>{% else %}<span class="adn-dot"></span>{% endif %}{{ _("Sur la photo du %(d)s, l'IA voit : %(s)s.", d=d(gc.read.at), s=gc.read.step|tr or _("étape non reconnue")) }}{% if gc.vd and gc.vd.k == 'retard' %} {{ _("Moins avancé que l'étape en cours.") }}{% elif gc.vd and gc.vd.k == 'avance' %} {{ _("Plus avancé que l'étape en cours.") }}{% endif %}</p>{% endif %}
+</section>
+<script src="{{ url_for('static', filename='objectif.js') }}" defer></script>
+{% elif gc.can_edit %}
+<form class="adn-invite" method="post" action="{{ url_for('goal_upload', project_id=p.id) }}" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="next" value="{{ url_for('project', project_id=p.id) }}">
+<label><input type="file" name="image" accept="image/*,application/pdf,.pdf" hidden onchange="this.form.submit()">
+<span class="adn-invite-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg></span>
+<span><b>{{ _("Ajoutez l'image du projet") }}</b><small>{{ _("Le rendu de l'architecte : vous la verrez chaque jour à côté du chantier") }}</small></span></label>
+</form>
+{% endif %}

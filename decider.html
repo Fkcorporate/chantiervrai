@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, icon with context %}
+{% block title %}{{ _("À décider") }}{% endblock %}
+{% block bodyclass %}dz-page{% endblock %}
+{% block content %}
+<header class="dz-hd">
+<span class="ag-k">{{ _("Tous vos chantiers") }}</span>
+<h1>{{ _("À décider") }}</h1>
+<p class="muted" id="dz-count" data-zero="{{ _("Tout est à jour") }}">{% if cards %}{{ pl(cards|length, "%(k)s carte(s), de la plus importante à la moins urgente", k=cards|length) }}{% else %}{{ _("Tout est à jour") }}{% endif %}</p>
+</header>
+
+{% if not cards %}
+<section class="dz-empty">
+<span class="dz-done" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></span>
+<b>{{ _("Rien à décider") }}</b>
+<span class="muted">{{ _("Vous serez prévenu dès qu'une étape est terminée ou qu'une photo arrive.") }}</span>
+<a class="btn ghost" href="{{ url_for('home') }}">{{ _("Retour à l'accueil") }}</a>
+</section>
+{% endif %}
+
+{# ---------------------------------------------------------------- L'argent : on ne paie jamais d'un glissement #}
+{% if steps %}
+<h2 class="dz-sec">{{ _("Étapes à payer") }}<span>{{ steps|length }}</span></h2>
+{% for c in steps %}
+<a class="dz-pay" href="{{ c.url }}">
+<span class="dz-pay-img">{% if c.img %}<img src="{{ url_for('proof_thumb', proof_id=c.img) }}" alt="" loading="lazy">{% endif %}
+<span class="dz-pay-k">{{ c.project }}</span></span>
+<span class="dz-pay-b">
+<small>{{ c.kicker }}</small>
+<b>{{ c.title }}</b>
+<span class="dz-pay-row"><span class="dz-amt">{{ compact(c.amount) }}<small> FCFA</small></span>
+{% if c.verdict %}<span class="dz-verdict {{ c.verdict.level }}">{{ '✓' if c.verdict.level == 'ok' else '!' }} {{ c.verdict.title }}</span>{% endif %}</span>
+{% if c.verdict and c.verdict.why %}<span class="muted dz-why">{{ c.verdict.why[0] }}</span>{% endif %}
+<span class="dz-pay-cta">{{ _("Voir les preuves et décider") }}<span aria-hidden="true">→</span></span>
+</span>
+</a>
+{% endfor %}
+{% endif %}
+
+{# ---------------------------------------------------------------- Photos et objectifs : un glissement #}
+{% if swipe %}
+<h2 class="dz-sec">{{ _("Photos et objectifs") }}<span id="dz-sw-n">{{ swipe|length }}</span></h2>
+<p class="muted dz-hint">{{ _("Acceptés d'office après %(h)s h. Glissez à droite si c'est bon, à gauche pour contester.", h=CONTEST_H) }}</p>
+<div class="dz-deck" id="dz-deck" data-csrf="{{ csrf_token() }}" data-undo="{{ _("Annuler") }}" data-okmsg="{{ _("Approuvé") }}"
+     data-contested="{{ _("Contesté : le chef est prévenu") }}" data-err="{{ _("Pas de réseau : réessayez") }}">
+{% for c in swipe %}
+<article class="dz-card" data-kind="{{ c.kind }}" data-ok="{{ c.ok_url }}" data-undo-url="{{ c.undo_url }}" data-contest="{{ c.contest_url }}" style="--i:{{ loop.index0 }}" tabindex="0"
+         aria-label="{{ c.kicker }} : {{ c.title }}">
+<span class="dz-media">{% if c.img %}<img src="{{ url_for('proof_thumb', proof_id=c.img) }}" alt="" loading="{{ 'eager' if loop.index < 3 else 'lazy' }}" draggable="false">{% else %}<span class="dz-noimg" aria-hidden="true">{{ icon('check') }}</span>{% endif %}
+<span class="dz-stamp ok" aria-hidden="true">{{ _("C'est bon") }}</span><span class="dz-stamp no" aria-hidden="true">{{ _("Contester") }}</span></span>
+<span class="dz-card-b"><small>{{ c.kicker }} · {{ ago(c.at) }}</small><b>{{ c.title }}</b><span class="muted">{{ c.project }}{% if c.sub %} · {{ c.sub }}{% endif %}</span></span>
+</article>
+{% endfor %}
+<div class="dz-deck-end" aria-hidden="true"><span class="dz-done sm"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></span>{{ _("Tout est vu") }}</div>
+</div>
+<div class="dz-acts" id="dz-acts">
+<button type="button" class="dz-act no" data-act="no" aria-label="{{ _("Contester") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>{{ _("Contester") }}</span></button>
+<button type="button" class="dz-act ok" data-act="ok" aria-label="{{ _("C'est bon") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>{{ _("C'est bon") }}</span></button>
+</div>
+{% endif %}
+
+{# ---------------------------------------------------------------- Le reste #}
+{% if links %}
+<h2 class="dz-sec">{{ _("Autres décisions") }}<span>{{ links|length }}</span></h2>
+<div class="dz-links">
+{% for c in links %}
+<a class="dz-link{% if c.urgent %} urgent{% endif %}" href="{{ c.url }}">
+<span class="dz-link-ic" aria-hidden="true">{{ icon(c.icon or 'check') }}</span>
+<span class="dz-link-t"><small>{{ c.kicker }} · {{ c.project }}</small><b>{{ c.title }}</b>{% if c.sub %}<span class="muted">{{ c.sub }}</span>{% endif %}</span>
+{% if c.amount %}<span class="dz-link-a">{{ compact(c.amount) }}<small>FCFA</small></span>{% endif %}
+<span class="dz-go" aria-hidden="true">›</span>
+</a>
+{% endfor %}
+</div>
+{% endif %}
+
+{# Motif de contestation #}
+<dialog class="dz-sheet" id="dz-why" aria-labelledby="dz-why-h">
+<form method="dialog" id="dz-why-f">
+<h2 id="dz-why-h">{{ _("Qu'est-ce qui ne va pas ?") }}</h2>
+<p class="muted">{{ _("Le chef est prévenu tout de suite et doit corriger.") }}</p>
+<div class="dz-reasons">{% for r in (_("Photo floue ou trop loin"), _("Ce n'est pas le bon endroit"), _("Le travail n'est pas fait"), _("Malfaçon visible")) %}<button type="button" data-r="{{ r }}">{{ r }}</button>{% endfor %}</div>
+<textarea id="dz-why-t" rows="3" maxlength="300" placeholder="{{ _("Précisez si besoin…") }}"></textarea>
+<div class="dz-sheet-acts"><button type="button" class="btn ghost" data-cancel>{{ _("Annuler") }}</button><button type="submit" class="btn" id="dz-why-go" disabled>{{ _("Contester") }}</button></div>
+</form>
+</dialog>
+<div class="dz-toast" id="dz-toast" role="status" aria-live="polite" hidden><span></span><button type="button">{{ _("Annuler") }}</button></div>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('decider.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,101 @@
+{# Vie du marché : délai et ordres de service, avenants, réception et réserves, groupement, paramètres. Variables : c, fg, role, LF, segs #}
+{% set TT = LF.T %}{% set mgr = is_manager(role) %}
+<section class="card er-vie er-panel" id="vie" data-tab="vie" role="tabpanel">
+<div class="er-h"><b>{{ _("Vie du marché") }}</b><span class="muted">{{ _("Délai et ordres de service, avenants, réception, groupement : tout ce qui change le marché après sa signature.") }}</span></div>
+<div class="er-vie-g">
+
+<article class="er-vc" id="delai">
+<h3>{{ _("Délai et ordres de service") }}</h3>
+<dl class="er-dl">
+<dt>{{ _("Démarrage") }}</dt><dd>{{ d(c.os_date) if c.os_date else '–' }}</dd>
+<dt>{{ _("Délai") }}</dt><dd>{{ fg.days0 or '–' }} {{ _("jours") }}{% if fg.days and fg.days != fg.days0 %} <b>→ {{ fg.days }}</b> <small>{{ _("avec les avenants") }}</small>{% endif %}</dd>
+<dt>{{ _("Arrêts") }}</dt><dd>{% if fg.susp_days %}{{ pl(fg.susp_days, "%(k)s jour(s) de suspension", k=fg.susp_days) }}{% else %}{{ _("aucun") }}{% endif %}</dd>
+<dt>{{ _("Fin prévue") }}</dt><dd><b>{{ fg.end.strftime('%d/%m/%Y') if fg.end else '–' }}</b>{% if fg.late_days %} <span class="tag bad">+{{ fg.late_days }} j</span>{% endif %}</dd>
+</dl>
+{% if fg.suspended %}<p class="er-banner">{{ _("Travaux arrêtés depuis le %(d)s : le délai et les pénalités sont suspendus.", d=fg.susp_since.strftime('%d/%m/%Y')) }}</p>{% endif %}
+{% if fg.orders %}<ul class="er-tl">{% for o in fg.orders %}<li class="os-{{ o.kind }}"><b>{{ TT.OS.get(o.kind) }}</b> · {{ d(o.day) }}{% if o.reason %}<small>{{ o.reason }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if mgr and not fg.rp and not c.closed %}
+<form method="post" class="er-mini">{{ csrf() }}<input type="hidden" name="anchor" value="#delai">
+{% if fg.suspended %}<input type="hidden" name="action" value="os_reprise"><label>{{ _("Reprise le") }}<input type="date" name="day" value="{{ LF.today }}"></label><button class="btn small" type="submit">{{ _("Ordre de reprise") }}</button>
+{% else %}<input type="hidden" name="action" value="os_arret"><label>{{ _("Arrêt à partir du") }}<input type="date" name="day" value="{{ LF.today }}"></label>
+<label class="grow">{{ _("Motif") }}<input name="reason" maxlength="300" required placeholder="{{ _('Ex. saison des pluies, pistes impraticables') }}"></label><button class="btn ghost small" type="submit">{{ _("Ordre d'arrêt") }}</button>{% endif %}
+</form>{% endif %}
+</article>
+
+<article class="er-vc" id="avenants">
+<h3>{{ _("Avenants") }}{% if fg.av_delta %} <small class="{{ 'bad' if fg.av_alert else 'muted' }}">{{ '+' if fg.av_delta > 0 }}{{ fg.av_pct|round(1) }} %</small>{% endif %}</h3>
+<dl class="er-dl"><dt>{{ _("Montant initial") }}</dt><dd>{{ fcfa(fg.amount0) }}</dd><dt>{{ _("Montant actuel") }}</dt><dd><b>{{ fcfa(fg.amount) }}</b></dd></dl>
+{% if fg.av_alert %}<p class="er-banner bad">{{ _("Les avenants dépassent %(s)s %% du montant initial : vérifiez les règles de votre code des marchés.", s=20) }}</p>{% endif %}
+{% if fg.avenants %}<ul class="er-avl">{% for av in fg.avenants %}<li class="av-{{ av.status }}">
+<div><b>{{ _("Avenant n° %(n)s", n=av.num) }}</b> · {{ av.object }}<small>{% if av.amount_delta %}{{ '+' if av.amount_delta > 0 }}{{ fcfa(av.amount_delta) }}{% endif %}{% if av.amount_delta and av.days_delta %} · {% endif %}{% if av.days_delta %}{{ '+' if av.days_delta > 0 }}{{ av.days_delta }} {{ _("jours") }}{% endif %}</small></div>
+<span class="tag {{ 'green' if av.status == 'approuve' else ('' if av.status == 'annule' else 'watch') }}">{{ TT.AV_STATUS.get(av.status) }}</span>
+{% if av.status == 'projet' and role == 'pme' %}<form method="post">{{ csrf() }}<input type="hidden" name="av_id" value="{{ av.id }}"><input type="hidden" name="anchor" value="#avenants"><button class="btn small" name="action" value="av_sign">{{ _("Signer") }}</button></form>{% endif %}
+{% if mgr and av.status in ('projet', 'signe') %}<form method="post">{{ csrf() }}<input type="hidden" name="av_id" value="{{ av.id }}"><input type="hidden" name="anchor" value="#avenants">{% if av.status == 'signe' %}<button class="btn small" name="action" value="av_approve">{{ _("Approuver") }}</button>{% endif %}<button class="btn ghost small" name="action" value="av_cancel">{{ _("Annuler") }}</button></form>{% endif %}
+</li>{% endfor %}</ul>{% else %}<p class="muted small">{{ _("Aucun avenant.") }}</p>{% endif %}
+{% if mgr and not fg.final %}<details class="er-new"><summary>{{ _("Préparer un avenant") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="av_new"><input type="hidden" name="anchor" value="#avenants">
+<label>{{ _("Objet") }}<input name="object" required maxlength="300" placeholder="{{ _('Ex. travaux supplémentaires sur le PK 12, prolongation du délai') }}"></label>
+<div class="grid2"><label>{{ _("Montant en plus ou en moins (FCFA)") }}<input name="amount_delta" inputmode="numeric" placeholder="+12 000 000"></label><label>{{ _("Jours en plus") }}<input name="days_delta" inputmode="numeric" placeholder="30"></label></div>
+<p class="muted small">{{ _("Nouveaux prix (facultatif) : ils entrent au bordereau quand l'avenant est approuvé.") }}</p>
+{% for i in range(3) %}<div class="er-nl"><input name="nl_code_{{ i }}" placeholder="{{ _('Code') }}"><input name="nl_label_{{ i }}" placeholder="{{ _('Désignation') }}"><input name="nl_unit_{{ i }}" placeholder="{{ _('Unité') }}"><input name="nl_price_{{ i }}" inputmode="numeric" placeholder="{{ _('Prix') }}"><input name="nl_qty_{{ i }}" inputmode="decimal" placeholder="{{ _('Qté') }}"></div>{% endfor %}
+<button class="btn" type="submit">{{ _("Préparer l'avenant") }}</button>
+<small class="muted">{{ _("La PME le signe, puis vous l'approuvez : il ne compte qu'une fois approuvé.") if not fg.regie else _("En régie, vous l'approuvez directement.") }}</small>
+</form></details>{% endif %}
+</article>
+
+<article class="er-vc" id="reception">
+<h3>{{ _("Réception et garantie") }}</h3>
+<ol class="er-steps no-gloss">
+<li class="{{ 'done' if fg.rp }}"><b>{{ _("Réception provisoire") }}</b><small>{% if fg.rp %}{{ fg.rp.strftime('%d/%m/%Y') }}{% if c.rp_with_reserves %} · {{ _("avec réserves") }}{% else %} · {{ _("sans réserve") }}{% endif %}{% else %}{{ _("à prononcer à la fin des travaux") }}{% endif %}</small></li>
+<li class="{{ 'done' if fg.rp and not fg.open_res }}"><b>{{ _("Levée des réserves") }}</b><small>{% if fg.reserves %}{{ fg.reserves|length - fg.open_res|length }} / {{ fg.reserves|length }}{% else %}–{% endif %}</small></li>
+<li class="{{ 'done' if fg.rd }}"><b>{{ _("Réception définitive") }}</b><small>{% if fg.rd %}{{ fg.rd.strftime('%d/%m/%Y') }}{% elif fg.rd_due %}{{ _("fin de la garantie le %(d)s", d=fg.rd_due.strftime('%d/%m/%Y')) }}{% else %}{{ _("après %(m)s mois de garantie", m=c.guarantee_months or 12) }}{% endif %}</small></li>
+<li class="{{ 'done' if fg.lib }}"><b>{{ _("Retenue de garantie") }}</b><small>{{ _("retenue : %(v)s FCFA", v=fcfa(fg.held)) }}{% if fg.released %} · {{ _("libérée : %(v)s", v=fcfa(fg.released)) }}{% endif %}</small></li>
+</ol>
+{% if fg.reserves %}<ul class="er-res">{% for r in fg.reserves %}<li class="rs-{{ r.status }}"><div><b>{{ r.text }}</b><small>{% if r.seg_name %}{{ r.road_code or '' }} {{ r.seg_name }} · {% endif %}{{ TT.RES.get(r.status) }}{% if r.done_note %} · {{ r.done_note }}{% endif %}{% if r.lift_note %} · {{ _("contrôle") }} : {{ r.lift_note }}{% endif %}</small>
+{% if r.photo_id %}<a href="{{ url_for('road_photo', photo_id=r.photo_id) }}" target="_blank" class="er-res-ph"><img src="{{ url_for('road_photo', photo_id=r.photo_id) }}" alt="{{ _('Photo de la levée') }}" loading="lazy"></a>{% endif %}</div>
+{% if r.status == 'ouverte' and role in ('pme', 'soustraitant') %}<form method="post" enctype="multipart/form-data" class="er-mini">{{ csrf() }}<input type="hidden" name="action" value="res_done"><input type="hidden" name="res_id" value="{{ r.id }}"><input type="hidden" name="anchor" value="#reception">
+<label class="er-file sm">{{ _("Photo après reprise") }}<input type="file" name="photo" accept="image/*" capture="environment" required></label><input name="note" maxlength="300" placeholder="{{ _('Ce qui a été repris') }}"><button class="btn small" type="submit">{{ _("Réserve levée") }}</button></form>{% endif %}
+{% if r.status == 'faite' and role in ('controle', 'gestionnaire', 'moad') %}<form method="post" class="er-mini">{{ csrf() }}<input type="hidden" name="res_id" value="{{ r.id }}"><input type="hidden" name="anchor" value="#reception"><input name="note" maxlength="300" placeholder="{{ _('Constat (obligatoire pour refuser)') }}"><button class="btn small" name="action" value="res_lift">{{ _("Confirmer la levée") }}</button><button class="btn ghost small danger" name="action" value="res_reopen">{{ _("Refuser") }}</button></form>{% endif %}
+</li>{% endfor %}</ul>{% endif %}
+{% if mgr and fg.can_rp %}<details class="er-new"{% if fg.phys >= 95 %} open{% endif %}><summary>{{ _("Prononcer la réception provisoire") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="rp"><input type="hidden" name="anchor" value="#reception">
+<div class="grid2"><label>{{ _("Date") }}<input type="date" name="day" value="{{ LF.today }}"></label><label>{{ _("Tronçon des réserves (facultatif)") }}<select name="segment_id"><option value="">–</option>{% for s in segs %}<option value="{{ s.id }}">{{ s.road_code or '' }} {{ s.name }}</option>{% endfor %}</select></label></div>
+<label>{{ _("Réserves, une par ligne (laisser vide : sans réserve)") }}<textarea name="reserves" rows="3" placeholder="{{ _('Ex. fossé gauche à reprendre au PK 4+200') }}"></textarea></label>
+<button class="btn" type="submit">{{ _("Prononcer la réception provisoire") }}</button></form></details>{% endif %}
+{% if (mgr or role == 'controle') and fg.rp and not fg.rd %}<form method="post" class="er-mini">{{ csrf() }}<input type="hidden" name="action" value="res_add"><input type="hidden" name="anchor" value="#reception"><input name="text" class="grow" maxlength="300" placeholder="{{ _('Ajouter une réserve (pendant la garantie)') }}" required><button class="btn ghost small" type="submit">{{ _("Ajouter") }}</button></form>{% endif %}
+{% if mgr and fg.can_rd %}<form method="post" class="er-mini">{{ csrf() }}<input type="hidden" name="action" value="rd"><input type="hidden" name="anchor" value="#reception"><label>{{ _("Réception définitive le") }}<input type="date" name="day" value="{{ fg.rd_due.isoformat() if fg.rd_due and fg.rd_due.isoformat() > LF.today else LF.today }}"></label><button class="btn small" type="submit">{{ _("Prononcer la réception définitive") }}</button></form>{% endif %}
+{% if mgr and c.closed %}<form method="post" class="er-mini">{{ csrf() }}<input type="hidden" name="action" value="close"><button class="btn ghost small" type="submit">{{ _("Rouvrir le marché") }}</button></form>{% endif %}
+</article>
+
+<article class="er-vc" id="groupement">
+<h3>{{ _("Titulaire, groupement et sous-traitants") }}</h3>
+<ul class="er-pt"><li><b>{{ c.pme or ('Équipe de régie' if fg.regie else '–') }}</b><small>{{ _("Équipe de régie") if fg.regie else (TT.PARTY.mandataire if fg.parties else _("Titulaire")) }}</small></li>
+{% for pt in fg.parties %}<li><b>{{ pt.name }}</b><small>{{ TT.PARTY.get(pt.kind) }}{% if pt.share_pct %} · {{ pt.share_pct|qte }} %{% endif %}{% if pt.scope %} · {{ pt.scope }}{% endif %}{% if pt.email %} · {{ pt.email }}{% endif %}</small>
+{% if mgr %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="party_del"><input type="hidden" name="party_id" value="{{ pt.id }}"><input type="hidden" name="anchor" value="#groupement"><button class="btn ghost small" type="submit">{{ _("Retirer") }}</button></form>{% endif %}</li>{% endfor %}</ul>
+<p class="muted small">{{ _("Chaque entreprise déclare ses propres interventions ; le décompte montre la part de chacune. Un sous-traitant ne prépare pas de décompte : c'est le titulaire qui le fait.") }}</p>
+{% if mgr %}<details class="er-new"><summary>{{ _("Ajouter un cotraitant ou un sous-traitant") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="party_add"><input type="hidden" name="anchor" value="#groupement">
+<div class="grid2"><label>{{ _("Rôle") }}<select name="kind"><option value="soustraitant">{{ TT.PARTY.soustraitant }}</option><option value="cotraitant">{{ TT.PARTY.cotraitant }}</option></select></label><label>{{ _("Entreprise") }}<input name="name" required maxlength="120"></label></div>
+<div class="grid3"><label>{{ _("E-mail") }}<input name="email" type="email" maxlength="160"></label><label>{{ _("Part (%)") }}<input name="share" inputmode="decimal"></label><label>{{ _("Travaux confiés") }}<input name="scope" maxlength="200" placeholder="{{ _('Ex. curage des ouvrages') }}"></label></div>
+<button class="btn" type="submit">{{ _("Ajouter") }}</button></form></details>{% endif %}
+</article>
+
+{% if mgr %}<article class="er-vc" id="parametres">
+<h3>{{ _("Paramètres du marché") }}</h3>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="settings"><input type="hidden" name="anchor" value="#parametres">
+<div class="grid3"><label>{{ _("Retenue de garantie (%)") }}<input name="retention" inputmode="decimal" value="{{ c.retention_pct|qte }}"{% if fg.decs %} disabled{% endif %}></label>
+<label>{{ _("Avance de démarrage (%)") }}<input name="advance" inputmode="decimal" value="{{ c.advance_pct|qte }}"{% if fg.decs %} disabled{% endif %}></label>
+<label>{{ _("Pénalité par jour (‰)") }}<input name="penalty" inputmode="decimal" value="{{ c.penalty_permil|qte }}"{% if fg.decs %} disabled{% endif %}></label></div>
+{% if fg.decs %}<small class="muted">{{ _("Les taux sont figés depuis le premier décompte.") }}</small>{% endif %}
+<label>{{ _("Période de garantie (mois)") }}<input name="guarantee_months" inputmode="numeric" value="{{ c.guarantee_months or 12 }}"></label>
+<label class="er-check"><input type="checkbox" name="revision" value="1"{% if c.revision %} checked{% endif %}> {{ _("Prix révisables : K = a + (1 − a) × In / I0") }}</label>
+<div class="grid3"><label>{{ _("Part fixe a") }}<input name="rev_fixed" inputmode="decimal" value="{{ c.rev_fixed if c.rev_fixed is not none else 0.15 }}"></label><label>{{ _("Indice de base I0") }}<input name="rev_index0" inputmode="decimal" value="{{ c.rev_index0 or '' }}"></label><label>{{ _("Indice utilisé") }}<input name="rev_label" maxlength="80" value="{{ c.rev_label or '' }}" placeholder="{{ _('Ex. indice TP routes') }}"></label></div>
+{% set SL = er_sla_table(c) %}<fieldset class="er-slaf"><legend>{{ _("Urgences : délais du cahier des charges") }}</legend>
+<div class="er-sla-grid"><span></span><b>{{ _("Prise en charge (heures)") }}</b><b>{{ _("Résolution (jours)") }}</b>
+{% for sev in (3, 2, 1) %}<span>{{ {3: _("Grave"), 2: _("Moyenne"), 1: _("Faible")}[sev] }}</span><input name="sla_take{{ sev }}" inputmode="numeric" value="{{ SL[sev][0] }}" aria-label="{{ _('Prise en charge (heures)') }}"><input name="sla_fix{{ sev }}" inputmode="decimal" value="{{ (SL[sev][1] / 24)|qte }}" aria-label="{{ _('Résolution (jours)') }}">{% endfor %}</div>
+<label>{{ _("Retenue par urgence et par jour de retard (FCFA)") }}<input name="sla_penalty" inputmode="numeric" value="{{ c.sla_penalty or '' }}" placeholder="{{ _('Vide : pas de retenue') }}"></label>
+<small class="muted">{{ _("La retenue est proposée sur le décompte suivant ; le gestionnaire peut l'écarter. Avec les pénalités de retard, elle ne dépasse pas 10 % du marché.") }}</small></fieldset>
+<button class="btn ghost" type="submit">{{ _("Enregistrer") }}</button></form>
+</article>{% endif %}
+</div>
+</section>

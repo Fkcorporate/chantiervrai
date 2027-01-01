@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Travaux supplémentaires") }} · {{ p.name }}{% endblock %}
+{% block content %}
+{% set cc = change_cap(p) %}
+<div class="plots-hero">
+<span class="eyebrow">{{ p.name }}</span>
+<h1>{{ _("Travaux supplémentaires (avenants)") }}</h1>
+<p class="muted">{{ _("Tout travail en plus du contrat est proposé ici avec son prix et son délai, et accepté avant d'être fait. Une fois accepté, il devient une étape payée comme les autres.") }}</p>
+</div>
+<div class="buy-kpis co-kpis">
+<div class="card"><span class="muted">{{ _("Contrat de départ") }}</span><b>{{ fcfa(base) }} <small>FCFA</small></b></div>
+<div class="card"><span class="muted">{{ _("Acceptés en plus") }}</span><b>{{ '+' if extra else '' }}{{ fcfa(extra) }} <small>FCFA</small></b><small>{{ _("%(u)s %% du marché", u=cc.used_pct|round(1)) }}</small></div>
+<div class="card co-cap{% if cc.left <= 0 %} full{% endif %}"><span class="muted">{{ _("Plafond des avenants") }}</span><b>{{ cc.pct|int }} %</b><small>{{ _("Reste %(r)s FCFA", r=fcfa(cc.left)) }}</small>
+<div class="bar"><div style="width:{{ [100, (100 * (cc.accepted + cc.proposed) / cc.cap) if cc.cap else 100]|min|round(1) }}%"></div></div></div>
+</div>
+{% if role in ('chef', 'owner') %}
+{% if cc.left <= 0 and cc.base %}<p class="card alert">{{ _("Plafond atteint : aucun avenant de plus ne peut être proposé.") }}{% if role == 'owner' %} <a href="{{ url_for('site_pilot', project_id=p.id) }}#reglages">{{ _("Relever le plafond") }}</a>{% endif %}</p>{% endif %}
+<details class="card fold-upload"{% if role == 'chef' and not rows %} open{% endif %}><summary>{{ _("Proposer des travaux") if role == 'chef' else _("Ajouter des travaux décidés avec le chef") }}</summary>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="create">
+<label>{{ _("Travaux") }}<input name="title" required maxlength="120" placeholder="{{ _("Ex. Pièce en plus au rez-de-chaussée") }}"></label>
+<div class="grid2">
+<label>{{ _("Montant (FCFA)") }}<span class="money"><input name="amount" inputmode="numeric" required data-money placeholder="2 000 000"><em>FCFA</em></span></label>
+<label>{{ _("Délai en plus (jours)") }}<input name="extra_days" inputmode="numeric" value="0"></label>
+</div>
+<label>{{ _("Pourquoi") }}<textarea name="reason" maxlength="1500" placeholder="{{ _("Ex. le sol est argileux : il faut 30 cm de fondation en plus") }}"></textarea></label>
+<p class="muted small">{{ _("Au plus %(r)s FCFA d'avenants encore possibles sur ce chantier.", r=fcfa(cc.left)) }}</p>
+<button class="btn">{{ _("Envoyer au propriétaire") if role == 'chef' else _("Ajouter au chantier") }}</button>
+</form></details>
+{% endif %}
+{% for c in rows %}
+<article class="card stack" id="c{{ c.id }}">
+<div class="row"><b>{{ c.title }}</b><span class="tag {{ {'proposee': 'amber', 'acceptee': 'green', 'refusee': 'bad'}[c.status] }}">{{ CO_STATUS[c.status]|tr }}</span></div>
+<div class="buy-amt">+{{ fcfa(c.amount) }} <small>FCFA</small>{% if c.extra_days %} · <small>+{{ c.extra_days }} {{ _("jours") }}</small>{% endif %}</div>
+<span class="muted">{{ c.author }} · {{ d(c.created_at) }}</span>
+{% if c.reason %}<p class="buy-details">{{ c.reason }}</p>{% endif %}
+{% if c.refusal %}<span class="tag bad">{{ _("Motif :") }} {{ c.refusal }}</span>{% endif %}
+{% if c.step_id %}<a class="btn ghost small" href="{{ url_for('step_page', project_id=p.id, step_id=c.step_id) }}">{{ _("Voir l'étape créée") }}</a>{% endif %}
+{% if role == 'owner' and c.status == 'proposee' %}{% set im = budget_impact(p, c.amount) %}
+{% set bq = budget_of(p) %}{% if im and bq and bq.initial %}{% set lim = bq.initial + bq.reserve %}{% set sc = [im.current, lim, bq.current]|max %}
+<div class="co-bars" aria-label="{{ _("Le budget avant et après") }}">
+<span class="co-bl">{{ _("Avant") }} · {{ compact(bq.current) }}{% if bq.reserve %} · {{ _("réserve jusqu'à %(a)s", a=compact(lim)) }}{% endif %}</span>
+<span class="co-bar"><i class="base" style="width:{{ (100 * [bq.current, bq.initial]|min / sc)|round(1) }}%"></i>{% if bq.current > bq.initial %}<i class="used" style="left:{{ (100 * bq.initial / sc)|round(1) }}%;width:{{ (100 * (bq.current - bq.initial) / sc)|round(1) }}%"></i>{% endif %}<i class="res" style="left:{{ (100 * bq.initial / sc)|round(1) }}%;width:{{ (100 * bq.reserve / sc)|round(1) }}%"></i></span>
+<span class="co-bl">{{ _("Après") }} · <b>{{ compact(im.current) }}</b>{% if im.current > lim %} · <b class="bad">{{ _("+%(a)s au-delà de la réserve", a=compact(im.current - lim)) }}</b>{% endif %}</span>
+<span class="co-bar"><i class="base" style="width:{{ (100 * bq.initial / sc)|round(1) }}%"></i><i class="{{ 'over' if im.current > lim else 'used' }}" style="left:{{ (100 * bq.initial / sc)|round(1) }}%;width:{{ (100 * (im.current - bq.initial) / sc)|round(1) if im.current > bq.initial else 0 }}%"></i><i class="res" style="left:{{ (100 * bq.initial / sc)|round(1) }}%;width:{{ (100 * bq.reserve / sc)|round(1) }}%"></i></span>
+</div>{% endif %}
+{% if im %}<p class="co-impact bg-{{ im.level }}">{% if im.level == 'over' %}{{ _("Si vous acceptez, le budget est dépassé : %(c)s FCFA, au-delà de la réserve pour imprévus.", c=fcfa(im.current)) }}{% else %}{{ _("Si vous acceptez : budget de %(c)s FCFA, réserve pour imprévus utilisée à %(u)s %%.", c=fcfa(im.current), u=im.used_pct|round|int) }}{% endif %} <a href="{{ url_for('budget_page', project_id=p.id) }}">{{ _("Voir le budget") }}</a></p>{% endif %}
+<div class="buy-acts">
+<form method="post">{{ csrf() }}<input type="hidden" name="action" value="accept"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn">{{ _("Accepter : ajouter l'étape") }}</button></form>
+<details class="fold"><summary>{{ _("Refuser") }}</summary><form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="refuse"><input type="hidden" name="id" value="{{ c.id }}">
+<label>{{ _("Motif") }}<input name="refusal" required maxlength="500"></label><button class="btn ghost small">{{ _("Refuser") }}</button></form></details>
+</div>
+{% endif %}
+</article>
+{% else %}<div class="card muted">{{ _("Aucuns travaux supplémentaires.") }}</div>{% endfor %}
+{% endblock %}

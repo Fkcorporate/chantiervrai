@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Facture") }} {{ inv.number }} · Fondarox{% endblock %}
+{% block content %}
+<a href="{{ (url_for('subscription') if inv.kind != 'inspection' else url_for('home')) if me.id == inv.user_id else url_for('admin', _anchor='abonnements') }}" class="muted noprint">{{ _("← Retour") }}</a>
+<article class="inv-doc">
+<header class="inv-head">
+<div class="inv-brand"><span class="inv-mark" aria-hidden="true">F</span><span><b>Fondarox</b><small>{{ _("Facture") }}</small></span></div>
+<div class="inv-no"><span class="muted">{{ _("N°") }}</span><b>{{ inv.number }}</b><span class="tag inv-st{% if inv.status == 'a_payer' %} amber{% elif inv.status == 'annulee' %} grey{% endif %}">{{ INV_STATUS[inv.status] }}{% if inv.paid_at %} · {{ d(inv.paid_at) }}{% endif %}{% if inv.method %} · {{ INV_METHODS[inv.method] }}{% endif %}{% if inv.reference %} · {{ inv.reference }}{% endif %}</span></div>
+</header>
+<div class="inv-parties">
+<div><span class="inv-k">{{ _("Émise par") }}</span><div class="inv-v" style="white-space:pre-line">{{ seller }}</div></div>
+<div><span class="inv-k">{{ _("Client") }}</span><div class="inv-v">{{ buyer.company or buyer.name }}{% if buyer.company %}<br>{{ buyer.name }}{% endif %}<br>{{ buyer.email }}{% if buyer.phone %}<br>{{ buyer.phone }}{% endif %}</div></div>
+<div class="inv-dates"><span class="inv-k">{{ _("Date") }}</span><b>{{ d(inv.created_at) }}</b><span class="inv-k">{{ _("Échéance") }}</span><b>{{ d(inv.due_date) }}</b></div>
+</div>
+<div class="inv-line"><span class="inv-k">{{ _("Désignation") }}</span><p>{% if inv.kind == 'inspection' %}{{ _("Inspection indépendante Fondarox") }}{% else %}{{ _("Abonnement Fondarox") }} {{ _(PLANS[inv.plan].label) }} · {{ CYCLES[inv.cycle] }} · {{ d(inv.period_start) }} → {{ d(inv.period_end) }}{% endif %}</p></div>
+<dl class="inv-tot">
+<div><dt>{{ _("Montant HT") }}</dt><dd>{{ fcfa(inv.amount_ht) }} <small>FCFA</small></dd></div>
+<div><dt>{{ _("TVA") }} ({{ "%g"|format(inv.vat_rate) }} %)</dt><dd>{{ fcfa(inv.vat) }} <small>FCFA</small></dd></div>
+<div class="ttc"><dt>{{ _("Total TTC") }}</dt><dd>{{ fcfa(inv.amount) }} <small>FCFA</small></dd></div>
+</dl>
+<button class="btn ghost small noprint inv-print" onclick="window.print()">{{ _("Imprimer ou enregistrer en PDF") }}</button>
+</article>
+{% if inv.status == 'a_payer' and me.id == inv.user_id %}
+<form method="post" class="card noprint">{{ csrf() }}
+<b>{{ _("Payer en ligne") }}</b>
+<span class="muted">{{ _("Wave, Orange Money, MTN, Moov ou carte bancaire.") }} {{ _("L'inspecteur est attribué dès la confirmation.") if inv.kind == 'inspection' else _("L'abonnement est activé dès la confirmation.") }}{% if not provider.real %} {{ _("(simulation : aucun argent réel)") }}{% endif %}</span>
+<button class="btn">{{ _("Payer") }} {{ fcfa(inv.amount) }} FCFA</button>
+</form>
+{% if bank %}<div class="card noprint"><b>{{ _("Ou par virement") }}</b><span class="muted" style="white-space:pre-line">{{ bank }}</span><span class="muted">{{ _("Indiquez le numéro de facture") }} {{ inv.number }} {{ _("dans le libellé. L'équipe valide le paiement à réception.") }}</span></div>{% endif %}
+{% endif %}
+{% endblock %}

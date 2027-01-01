@@ -1,19 +1,41 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Mon compte · ChantierVrai") }}{% endblock %}
+{% block title %}{{ _("Mon compte · Fondarox") }}<script>
+(function () {
+  var f = document.getElementById('acct-form'), bar = document.getElementById('acct-save');
+  if (!f || !bar) return;
+  f.addEventListener('input', function () { bar.classList.add('dirty'); });
+  f.addEventListener('change', function () { bar.classList.add('dirty'); });
+})();
+</script>
+{% endblock %}
 {% block content %}
-<h1>{{ _("Mon compte") }}</h1>
-<form method="post" class="card">
+<div class="ag-hd"><span class="ag-k">{{ _("Réglages") }}</span><h1>{{ _("Mon compte") }}</h1></div>
+{% if not me.email_confirmed_at %}
+<form method="post" action="{{ url_for('email_confirm_resend') }}" class="card acct-confirm">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<span class="muted">{{ ROLES[me.role] }} · {{ me.email }}</span>
+<div><b>{{ _("Confirmez votre adresse e-mail") }}</b>
+<span class="muted">{{ _("Pour recevoir à coup sûr les alertes importantes à %(e)s.", e=me.email) }}</span></div>
+<button class="btn ghost small" type="submit">{{ _("Renvoyer le lien") }}</button>
+</form>
+{% endif %}
+<form method="post" class="acct-form" id="acct-form">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+{% set bo = buyer_only(me) %}{% set has_pro = me.role in ('chef', 'inspecteur', 'fournisseur') or (me.role == 'pro' and me.profession in ('entrepreneur', 'pilote_drone')) %}<div class="acct-me"><span class="acct-av" aria-hidden="true">{{ (me.name or me.email)[:1]|upper }}{{ ((me.name or "").split(" ")[1] if (me.name or "").split(" ")|length > 1 else "")[:1]|upper }}</span><span class="acct-id"><b>{{ me.name }}</b><span class="muted">{{ _("Acquéreur") if bo else ROLES[me.role] }} · {{ me.email }}{% if me.email_confirmed_at %} · <span class="acct-ok">{{ _("adresse confirmée") }}</span>{% endif %}{% if my_org %} · <a href="{{ url_for('org_page') }}">{{ my_org.name }}</a>{% elif me.role in ('proprio', 'pro') and not bo %} · <a href="{{ url_for('org_page') }}">{{ _("Créer un espace entreprise") }}</a>{% endif %}</span></span></div>
+<details class="set-grp" open><summary><span class="set-ic" aria-hidden="true">◉</span><span><b>{{ _("Profil") }}</b><small>{{ me.name }}{% if me.phone %} · {{ me.phone }}{% endif %}</small></span></summary><div class="set-body">
 <label>{{ _("Nom complet") }}<input name="name" value="{{ me.name }}" required></label>
 <label>{{ _("Téléphone (WhatsApp, SMS, Mobile Money)") }}<input name="phone" value="{{ me.phone or '' }}" inputmode="tel" placeholder="{{ _("07 00 00 00 00 ou +225…") }}"></label>
+</div></details>
+<details class="set-grp"><summary><span class="set-ic" aria-hidden="true">◔</span><span><b>{{ _("Être prévenu") }}</b><small>{% set on = [] %}{% for ch, label in [('whatsapp', 'WhatsApp'), ('sms', 'SMS'), ('email', 'E-mail')] %}{% if me['notify_' ~ ch] and channels[ch] %}{% set _x = on.append(label) %}{% endif %}{% endfor %}{% if not (channels.whatsapp or channels.sms or channels.email) %}{{ _("dans l'appli (notifications)") }}{% else %}{{ on|join(', ') or _("aucun canal choisi") }}{% endif %}</small></span></summary><div class="set-body">
 <b>{{ _("Me prévenir des événements importants par") }}</b>
-<span class="muted">{{ _("Étape à valider, preuve refusée, paiement, rapport de la semaine, inspection.") }}</span>
+<span class="muted">{% if bo %}{{ _("Étape validée sur votre logement, appel de fonds, paiement confirmé.") }}{% elif me.role == 'fournisseur' %}{{ _("Nouvelle commande, livraison à faire, écart de comptage, paiement.") }}{% elif me.role == 'inspecteur' %}{{ _("Nouvelle inspection, rappel de visite, paiement.") }}{% else %}{{ _("Étape à valider, preuve refusée, paiement, rapport de la semaine, inspection.") }}{% endif %}</span>
 {% for ch, label in [('whatsapp', 'WhatsApp'), ('sms', 'SMS'), ('email', 'E-mail')] %}
-<label class="check check-2l"><input type="checkbox" name="notify_{{ ch }}" value="1"{% if me['notify_' ~ ch] %} checked{% endif %}> <span class="c2-txt"><span>{{ label }}</span>{% if not channels[ch] %}<span class="muted">{{ _("(pas encore activé sur ce serveur : message seulement enregistré)") }}</span>{% endif %}</span></label>
+{% if channels[ch] %}<label class="check check-2l"><input type="checkbox" name="notify_{{ ch }}" value="1"{% if me['notify_' ~ ch] %} checked{% endif %}> <span class="c2-txt"><span>{{ label }}</span></span></label>
+{% else %}{# canal pas encore branché sur ce serveur : le choix est gardé pour plus tard, sans faire croire qu'il marche déjà #}{% if me['notify_' ~ ch] %}<input type="hidden" name="notify_{{ ch }}" value="1">{% endif %}<label class="check check-2l is-off"><input type="checkbox" disabled{% if me['notify_' ~ ch] %} checked{% endif %}> <span class="c2-txt"><span>{{ label }}</span><span class="muted">{{ _("bientôt disponible : votre choix sera appliqué dès son ouverture") }}</span></span></label>{% endif %}
 {% endfor %}
+</div></details>
+{% if has_pro %}<details class="set-grp"><summary><span class="set-ic" aria-hidden="true">▣</span><span><b>{{ _("Profil professionnel") }}</b><small>{{ me.company or me.zone or _("visible par vos clients") }}</small></span></summary><div class="set-body">{% endif %}
 {% if me.role == 'chef' or (me.role == 'pro' and me.profession == 'entrepreneur') %}
-<b>{{ _("Profil d'entrepreneur") }}</b>
+<b class="set-sub">{{ _("Profil d'entrepreneur") }}</b>
 <span class="muted">{{ _("Une fois votre entreprise vérifiée, votre profil apparaît dans l'annuaire avec votre historique mesuré par l'application : chantiers terminés, retards, non-conformités, indice de confiance et avis des propriétaires.") }}</span>
 <label>{{ _("Entreprise et RCCM") }}<input name="company" value="{{ me.company or '' }}" placeholder="{{ _("Bâtir Plus SARL, RCCM CI-ABJ-2021-B-1234") }}"></label>
 <label>{{ _("Zone d'intervention") }}<input name="zone" value="{{ me.zone or '' }}"></label>
@@ -21,31 +43,45 @@
 <label class="check"><input type="checkbox" name="verify_requested" value="1"{% if me.verify_requested %} checked{% endif %}> {{ _("Apparaître dans l'annuaire des entrepreneurs (après vérification de l'entreprise)") }}</label>
 {% if me.verify_requested and not me.verified %}<span class="tag amber">{{ _("Vérification en cours") }}</span>{% elif me.verified and me.verify_requested %}<span class="tag blue">{{ _("Entreprise vérifiée") }}</span> <a href="{{ url_for('contractor', uid=me.id) }}">{{ _("Voir mon profil public") }}</a>{% endif %}
 {% elif me.role == 'pro' and me.profession == 'pilote_drone' %}
-<b>{{ _("Profil de télépilote") }}</b>
+<b class="set-sub">{{ _("Profil de télépilote") }}</b>
 <label>{{ _("Numéro d'autorisation d'exploitation (ANAC)") }}<input name="anac_ref" value="{{ me.anac_ref or '' }}" maxlength="80"></label>
 <label>{{ _("Zone d'intervention") }}<input name="zone" value="{{ me.zone or '' }}"></label>
 <label>{{ _("Présentation et matériel") }}<textarea name="bio" placeholder="{{ _("Ex. DJI Mavic 3 Enterprise, orthophotos avec WebODM") }}">{{ me.bio or '' }}</textarea></label>
 {% if me.verified %}<span class="tag blue">{{ _("Télépilote vérifié") }}</span>{% elif me.anac_ref %}<span class="tag amber">{{ _("Vérification en cours") }}</span>{% endif %}
 {% elif me.role in ('inspecteur', 'fournisseur') %}
-<b>{{ _("Profil d'inspecteur") if me.role == 'inspecteur' else _("Profil du fournisseur") }}</b>
+<b id="profil-inspecteur" class="anchor-target set-sub">{{ _("Profil d'inspecteur") if me.role == 'inspecteur' else _("Profil du fournisseur") }}</b>
 <label>{{ _("Zone d'intervention") if me.role == 'inspecteur' else _("Zone de livraison") }}<input name="zone" value="{{ me.zone or '' }}"></label>
-{% if me.role == 'inspecteur' %}<span class="muted">{{ _("ChantierVrai vous attribue les inspections de votre zone et vous verse la rémunération fixée pour chaque visite, après votre rapport. Vous ne traitez pas d'argent avec le propriétaire.") }}</span>{% endif %}
+{% if me.role == 'inspecteur' %}<span class="muted">{{ _("Fondarox vous attribue les inspections de votre zone et vous verse la rémunération fixée pour chaque visite, après votre rapport. Vous ne traitez pas d'argent avec le propriétaire.") }}</span>{% endif %}
 <label>{{ _("Présentation") }}<textarea name="bio">{{ me.bio or '' }}</textarea></label>
 {% endif %}
+{% if has_pro %}</div></details>{% endif %}
 {% if me.role in ('proprio', 'chef') %}
-{% if me.role == 'proprio' %}<label class="check"><input type="checkbox" name="advanced" value="1"{% if me.advanced %} checked{% endif %}> {{ _("Mode complet : afficher toutes les fonctions sur mes chantiers (sinon l'essentiel d'abord, le reste dans « Autres fonctions »)") }}</label>
-{% else %}<label class="check"><input type="checkbox" name="advanced" value="1"{% if me.advanced %} checked{% endif %}> {{ _("Afficher les fonctions avancées : maquette numérique, capteurs, visites 360°, zones et quantités") }}</label>{% endif %}
+{% if me.role == 'proprio' and not bo %}<a class="card cardlink" href="{{ url_for('account_features') }}"><b>{{ _("Fonctions de l'appli") }}</b><span class="muted">{{ _("Activez seulement ce dont vous avez besoin sur vos chantiers") }}</span></a>
+{% elif not bo %}<label class="check"><input type="checkbox" name="advanced" value="1"{% if me.advanced %} checked{% endif %}> {{ _("Afficher les fonctions avancées : maquette numérique, capteurs, visites 360°, zones et quantités") }}</label>{% endif %}
 {% endif %}
-<button class="btn" type="submit">{{ _("Enregistrer") }}</button>
+<div class="acct-save" id="acct-save"><span>{{ _("Modifications non enregistrées") }}</span><button class="btn" type="submit">{{ _("Enregistrer") }}</button></div>
 </form>
+{% if me.role in ('proprio', 'chef') and not bo %}
+{% from "_beton_macros.html" import frame_switch with context %}
+<div class="card stack"><b>{{ _("Affichage") }}</b><span class="muted">{{ _("Standard : l'essentiel, en mots simples. Expert : les chiffres et le vocabulaire technique.") }}</span>{{ frame_switch(url_for('account')) }}</div>
+{% endif %}
 <nav class="set-list" aria-label="{{ _("Réglages") }}">
-{% if me.role == 'proprio' %}<a class="set-row" href="{{ url_for('api_settings') }}">{{ _("API et webhooks : connecter d'autres logiciels") }}</a>{% endif %}
+{% if me.role == 'proprio' and not bo %}<a class="set-row" href="{{ url_for('api_settings') }}">{{ _("API et webhooks : connecter d'autres logiciels") }}</a>{% endif %}
 <a class="set-row" href="{{ url_for('security') }}">{{ _("Sécurité, double authentification et mes données") }}</a>
-{% if me.role == 'proprio' %}<a class="set-row" href="{{ url_for('subscription') }}">{{ _("Mon abonnement et mes factures") }}</a>{% endif %}
+{% if me.role == 'proprio' and not bo %}<a class="set-row" href="{{ url_for('subscription') }}">{{ _("Mon abonnement et mes factures") }}</a>{% endif %}
 {% if me.is_admin %}<a class="set-row" href="{{ url_for('admin') }}">{{ _("Administration") }}</a>{% endif %}
 {% if me.role == 'fournisseur' %}<a class="set-row" href="{{ url_for('supplier_catalog') }}">{{ _("Mon catalogue de produits") }}</a>{% endif %}
 </nav>
 {% if me.role == 'fournisseur' and not me.verified %}<div class="card alert"><b>{{ _("Entreprise en attente de vérification") }}</b><span class="muted">{{ _("Envoyez votre RCCM et l'adresse de votre dépôt au support. Vos produits seront proposés aux chantiers une fois vérifiés.") }}</span></div>{% endif %}
 {% if me.role == 'inspecteur' and not me.verified %}<div class="card alert"><b>{{ _("Profil en attente de vérification") }}</b><span class="muted">{{ _("Envoyez vos diplômes et références au support. Votre profil sera proposé aux propriétaires une fois vérifié.") }}</span></div>{% endif %}
-<div class="card"><b>{{ _("Installer l'application") }}</b><span class="muted">{{ _("Sur Android : menu ⋮ du navigateur, « Installer l'application ». Sur iPhone : bouton Partager de Safari, « Sur l'écran d'accueil ». ChantierVrai s'ouvre alors comme une application, en plein écran.") }}</span></div>
+<div class="card"><b>{{ _("Installer l'application") }}</b><span class="muted">{{ _("Sur Android : menu ⋮ du navigateur, « Installer l'application ». Sur iPhone : bouton Partager de Safari, « Sur l'écran d'accueil ». Fondarox s'ouvre alors comme une application, en plein écran.") }}</span></div>
+<form method="post" action="{{ url_for('logout') }}" class="acct-out">{{ '' }}<input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn ghost" type="submit">{{ _("Déconnexion") }}</button></form>
+<script>
+(function () {
+  var f = document.getElementById('acct-form'), bar = document.getElementById('acct-save');
+  if (!f || !bar) return;
+  f.addEventListener('input', function () { bar.classList.add('dirty'); });
+  f.addEventListener('change', function () { bar.classList.add('dirty'); });
+})();
+</script>
 {% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("E-mails") }} · {{ _("Administration") }}{% endblock %}
+{% block content %}
+<div class="plots-hero">
+<span class="eyebrow">{{ _("Administration") }}</span>
+<h1>{{ _("E-mails") }}</h1>
+<p class="muted">{{ _("Bienvenue, confirmation d'adresse, invitations, alertes de sécurité et notifications importantes partent d'ici.") }}</p>
+</div>
+<div class="buy-kpis">
+<div class="card"><span class="muted">{{ _("Service") }}</span><b class="mail-prov">{{ {'brevo': 'Brevo', 'resend': 'Resend', 'smtp': 'SMTP', 'aucun': _('Aucun')}[conf.provider] }}</b>{% if conf.smtp %}<small>{{ conf.smtp }}</small>{% endif %}</div>
+<div class="card"><span class="muted">{{ _("Envoyés (7 j)") }}</span><b>{{ stats.envoye }}</b></div>
+<div class="card{% if stats.echec %} org-alert{% endif %}"><span class="muted">{{ _("Échecs (7 j)") }}</span><b>{{ stats.echec }}</b></div>
+<div class="card"><span class="muted">{{ _("Simulés (7 j)") }}</span><b>{{ stats.simule }}</b></div>
+</div>
+<div class="card stack">
+<div class="row"><b>{{ _("Expéditeur") }}</b><span>{{ conf['from'] }}</span></div>
+<div class="row"><b>{{ _("Réponses à") }}</b><span>{{ conf.reply_to }}</span></div>
+<div class="row"><b>{{ _("Connexion Microsoft / Google") }}</b><span>{{ sso|join(', ')|capitalize if sso else _("non configurée") }}</span></div>
+{% if conf.provider == 'aucun' %}
+<p class="mail-help">{{ _("Aucun service n'est configuré : les e-mails sont seulement simulés. Sur Render gratuit, les ports SMTP sont bloqués : utilisez Brevo (gratuit jusqu'à 300 e-mails par jour). Créez un compte Brevo, validez l'expéditeur, puis ajoutez BREVO_API_KEY dans Environment sur Render.") }}</p>
+{% elif conf.provider == 'smtp' %}
+<p class="muted small">{{ _("Attention : sur Render gratuit, les ports SMTP sont bloqués. Si l'envoi échoue avec un délai dépassé, passez à Brevo (BREVO_API_KEY).") }}</p>
+{% endif %}
+<form method="post" class="row mail-test">{{ csrf() }}
+<label>{{ _("Envoyer un e-mail de test à") }}<input type="email" name="to" value="{{ me.email }}"></label>
+<button class="btn">{{ _("Envoyer le test") }}</button>
+</form>
+</div>
+<h2>{{ _("Derniers e-mails") }}</h2>
+<div class="card table-wrap"><table>
+<thead><tr><th>{{ _("Date") }}</th><th>{{ _("Destinataire") }}</th><th>{{ _("Objet") }}</th><th>{{ _("Type") }}</th><th>{{ _("État") }}</th></tr></thead>
+<tbody>{% for r in rows %}<tr>
+<td>{{ dt(r.at) }}</td><td>{{ r.to_email }}</td><td>{{ r.subject }}</td><td>{{ r.kind or '' }}</td>
+<td><span class="tag {{ {'envoye': 'green', 'echec': 'bad', 'simule': 'grey'}.get(r.status, 'amber') }}">{{ {'envoye': _('Envoyé'), 'echec': _('Échec'), 'simule': _('Simulé'), 'en_attente': _('En attente')}.get(r.status, r.status) }}</span>{% if r.detail and r.status == 'echec' %}<br><small class="muted">{{ r.detail }}</small>{% endif %}</td>
+</tr>{% else %}<tr><td colspan="5" class="muted">{{ _("Aucun e-mail pour l'instant.") }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

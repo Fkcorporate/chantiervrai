@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Commercialisation") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="plots-hero cm-hero">
+<span class="eyebrow"><a href="{{ url_for('units_page', project_id=p.id) }}">{{ p.name }}</a></span>
+<h1>{{ _("Commercialisation") }}</h1>
+<p class="muted">{{ _("Le plan de vente du programme, la grille des prix et les options posées pour vos prospects. La réservation se fait sur la fiche du logement.") }}</p>
+<div class="cm-hero-act"><a class="btn ghost small" href="{{ url_for('sales_plan', project_id=p.id, format='csv') }}">{{ _("Exporter la grille (CSV)") }}</a><a class="btn ghost small" href="{{ url_for('sales_page', project_id=p.id) }}">{{ _("Ventes et appels de fonds") }}</a></div>
+</div>
+
+<div class="cm-kpis">
+<div class="card cm-k cm-k-main"><span class="muted">{{ _("Commercialisé") }}</span>
+<div class="cm-ring" style="--v:{{ fg.pct_n }}"><b>{{ fg.pct_n }}<small>%</small></b></div>
+<small>{{ _("%(t)s logement(s) sur %(n)s réservés ou vendus", t=fg.taken, n=fg.total) }}</small></div>
+<div class="card cm-k"><span class="muted">{{ _("En valeur") }}</span><b title="{{ fcfa(fg.v_taken) }} FCFA">{{ compact(fg.v_taken) }}</b>
+<small>{{ _("sur %(t)s FCFA · %(p)s %%", t=compact(fg.v_total), p=fg.pct_v) }}</small><span class="cm-mini"><i style="width:{{ fg.pct_v }}%"></i></span></div>
+<div class="card cm-k"><span class="muted">{{ _("Reste à vendre") }}</span><b title="{{ fcfa(fg.v_free) }} FCFA">{{ compact(fg.v_free) }}</b>
+<small>{{ pl(fg.free, "%(k)s logement(s) disponible(s)", k=fg.free) }}{% if fg.options %} · {{ pl(fg.options, "%(k)s sous option", k=fg.options) }}{% endif %}</small></div>
+<div class="card cm-k"><span class="muted">{{ _("Rythme de vente") }}</span><b>{{ fg.per_month|qte }}<small> / {{ _("mois") }}</small></b>
+<small>{% if fg.months %}{{ _("stock écoulé en %(m)s mois environ", m=fg.months|qte) }}{% elif fg.free %}{{ _("aucune vente ces 90 derniers jours") }}{% else %}{{ _("tout est vendu") }}{% endif %}</small></div>
+<div class="card cm-k"><span class="muted">{{ _("Prix moyen au m²") }}</span><b>{% if fg.ppm2_free %}{{ compact(fg.ppm2_free) }}{% else %}–{% endif %}</b>
+<small>{{ _("disponibles") }}{% if fg.ppm2_taken %} · {{ _("%(v)s pour les vendus", v=compact(fg.ppm2_taken)) }}{% endif %}</small></div>
+</div>
+
+<nav class="cm-tabs" aria-label="{{ _('Vue') }}">
+<a href="{{ url_for('sales_plan', project_id=p.id, vue='plan') }}"{% if view != 'grille' %} class="on" aria-current="page"{% endif %}>{{ _("Plan de vente") }}</a>
+<a href="{{ url_for('sales_plan', project_id=p.id, vue='grille') }}"{% if view == 'grille' %} class="on" aria-current="page"{% endif %}>{{ _("Grille des prix") }}</a>
+</nav>
+
+{% if not units %}
+<p class="card muted">{{ _("Aucun logement pour l'instant.") }} <a href="{{ url_for('units_page', project_id=p.id) }}">{{ _("Ajoutez ceux du programme") }}</a></p>
+{% elif view != 'grille' %}
+<div class="cm-filters card" id="cm-filters">
+<label>{{ _("Type") }}<select id="cmf-kind"><option value="">{{ _("Tous") }}</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+<label>{{ _("Prix au plus") }}<select id="cmf-price"><option value="">{{ _("Tous") }}</option>{% for v in [20000000, 25000000, 30000000, 35000000, 40000000, 50000000, 75000000, 100000000] %}{% if v < max_price * 1.3 %}<option value="{{ v }}">{{ compact(v) }} FCFA</option>{% endif %}{% endfor %}</select></label>
+<div class="cm-chips" role="group" aria-label="{{ _('Statut') }}">{% for k, v in STATUS_PLAN.items() %}<button type="button" class="cm-chip on" data-st="{{ k }}" aria-pressed="true"><i class="cm-sw cm-{{ k }}"></i>{{ v }} <em>{{ units|selectattr('plan', 'equalto', k)|list|length }}</em></button>{% endfor %}</div>
+</div>
+
+<div class="cm-wrap">
+<div class="cm-plan">
+{% for b in plan %}
+<section class="cm-bld" style="--w:{{ b.width }}">
+<div class="cm-bh"><b>{{ b.name }}</b><span class="muted">{{ pl(b.free, "%(k)s libre(s)", k=b.free) }} / {{ b.n }}</span></div>
+<div class="cm-roof" aria-hidden="true"></div>
+<div class="cm-facade">
+{% for lbl, row in b.levels %}<div class="cm-level"><span class="cm-fl">{{ lbl }}</span><div class="cm-row">
+{% for u in row %}<button type="button" class="cm-u cm-{{ u.plan }}" data-id="{{ u.id }}" data-code="{{ u.code }}" data-b="{{ u.building }}" data-kind="{{ u.kind or '' }}"
+ data-surface="{{ u.surface|int if u.surface else '' }}" data-price="{{ u.price }}" data-pricef="{{ fcfa(u.price) }}" data-ppm2="{{ fcfa(u.ppm2) if u.ppm2 else '' }}"
+ data-st="{{ u.plan }}" data-stl="{{ STATUS_PLAN[u.plan] }}" data-floor="{{ lbl }}" data-who="{{ u.buyer_name or u.option_name or '' }}" data-phone="{{ u.option_phone or '' }}"
+ data-until="{{ d(u.option_until) if u.option_until else '' }}" data-url="{{ url_for('unit_page', project_id=p.id, unit_id=u.id) }}"
+ aria-label="{{ u.code }} · {{ u.kind or '' }} · {{ STATUS_PLAN[u.plan] }}">
+<b>{{ u.code }}</b><span>{{ u.kind or '' }}</span><em>{% if u.plan in ('disponible', 'option') %}{{ compact(u.price) }}{% else %}{{ STATUS_PLAN[u.plan] }}{% endif %}</em></button>{% endfor %}
+</div></div>{% endfor %}
+</div>
+<div class="cm-ground" aria-hidden="true"></div>
+</section>
+{% endfor %}
+</div>
+
+<aside class="card cm-panel" id="cm-panel" aria-live="polite">
+<div class="cm-empty" id="cm-empty"><b>{{ _("Choisissez un logement") }}</b><p class="muted">{{ _("Cliquez sur un logement du plan pour voir son prix, son statut, et poser une option pour un prospect.") }}</p></div>
+<div class="cm-detail" id="cm-detail" hidden>
+<button type="button" class="cm-close" id="cm-close" aria-label="{{ _('Fermer') }}">×</button>
+<span class="cm-tag" id="cmd-tag"></span>
+<h2 id="cmd-code"></h2>
+<p class="muted" id="cmd-sub"></p>
+<dl class="cm-dl"><div><dt>{{ _("Prix") }}</dt><dd id="cmd-price"></dd></div><div><dt>{{ _("Prix au m²") }}</dt><dd id="cmd-ppm2"></dd></div></dl>
+<p class="cm-who" id="cmd-who" hidden></p>
+<form method="post" id="cmd-opt" class="cm-form" hidden>{{ csrf() }}<input type="hidden" name="action" value="option"><input type="hidden" name="unit_id" value="">
+<b>{{ _("Poser une option") }}</b>
+<label>{{ _("Prospect") }}<input name="name" maxlength="80" required placeholder="{{ _('Nom et ville') }}"></label>
+<label>{{ _("Téléphone") }}<input name="phone" maxlength="30" inputmode="tel"></label>
+<label>{{ _("Durée") }}<select name="days">{% for k in [3, 7, 15, 30] %}<option value="{{ k }}"{% if k == OPTION_DAYS %} selected{% endif %}>{{ _("%(k)s jours", k=k) }}</option>{% endfor %}</select></label>
+<button class="btn" type="submit">{{ _("Bloquer ce logement") }}</button>
+<small class="muted">{{ _("L'option tombe toute seule à l'échéance. Personne d'autre ne peut le réserver pendant ce temps.") }}</small></form>
+<form method="post" id="cmd-lift" class="cm-form" hidden>{{ csrf() }}<input type="hidden" name="action" value="lift"><input type="hidden" name="unit_id" value="">
+<button class="btn ghost small" type="submit">{{ _("Lever l'option") }}</button></form>
+<a class="btn" id="cmd-open" href="#">{{ _("Ouvrir la fiche du logement") }}</a>
+</div>
+</aside>
+</div>
+<script>
+(function(){
+  var panel=document.getElementById('cm-panel'),det=document.getElementById('cm-detail'),emp=document.getElementById('cm-empty');
+  var $=function(i){return document.getElementById(i)};
+  function show(b){
+    document.querySelectorAll('.cm-u.sel').forEach(function(x){x.classList.remove('sel')}); b.classList.add('sel');
+    var s=b.dataset; emp.hidden=true; det.hidden=false; panel.classList.add('open');
+    $('cmd-tag').textContent=s.stl; $('cmd-tag').className='cm-tag cm-'+s.st;
+    $('cmd-code').textContent=(s.b?s.b+' · ':'')+s.code;
+    $('cmd-sub').textContent=[s.kind, s.surface?s.surface+' m²':'', s.floor].filter(Boolean).join(' · ');
+    $('cmd-price').textContent=s.pricef+' FCFA'; $('cmd-ppm2').textContent=s.ppm2?s.ppm2+' FCFA':'–';
+    var w=$('cmd-who'); w.hidden=!s.who;
+    w.textContent=s.st==='option'?{{ _("Option : ")|tojson }}+s.who+(s.phone?' · '+s.phone:'')+' · '+{{ _("jusqu'au ")|tojson }}+s.until:s.who;
+    $('cmd-opt').hidden=s.st!=='disponible'; $('cmd-lift').hidden=s.st!=='option';
+    document.querySelectorAll('#cm-panel input[name=unit_id]').forEach(function(i){i.value=s.id});
+    $('cmd-open').href=s.url;
+  }
+  document.querySelectorAll('.cm-u').forEach(function(b){b.addEventListener('click',function(){show(b)})});
+  $('cm-close').addEventListener('click',function(){panel.classList.remove('open');det.hidden=true;emp.hidden=false;document.querySelectorAll('.cm-u.sel').forEach(function(x){x.classList.remove('sel')})});
+  var off={};
+  function filt(){
+    var k=$('cmf-kind').value,pm=+($('cmf-price').value||0);
+    document.querySelectorAll('.cm-u').forEach(function(b){
+      var ok=!off[b.dataset.st]&&(!k||b.dataset.kind===k)&&(!pm||+b.dataset.price<=pm);
+      b.classList.toggle('dim',!ok);
+    });
+  }
+  document.querySelectorAll('.cm-chip').forEach(function(c){c.addEventListener('click',function(){
+    off[c.dataset.st]=!off[c.dataset.st]; c.classList.toggle('on',!off[c.dataset.st]); c.setAttribute('aria-pressed',!off[c.dataset.st]); filt();})});
+  $('cmf-kind').addEventListener('change',filt); $('cmf-price').addEventListener('change',filt);
+})();
+</script>
+{% else %}
+<form method="post" class="card cm-grid">{{ csrf() }}<input type="hidden" name="action" value="prices"><input type="hidden" name="vue" value="grille">
+<div class="cm-grid-h"><b>{{ _("Grille des prix") }}</b><span class="muted">{{ _("Les prix se changent tant que le logement n'est pas réservé. Chaque changement est gardé.") }}</span></div>
+<div class="cm-tbl"><table class="cm-table">
+<thead><tr><th>{{ _("Logement") }}</th><th>{{ _("Type") }}</th><th>{{ _("Étage") }}</th><th class="num">{{ _("Surface") }}</th><th class="num">{{ _("Prix (FCFA)") }}</th><th class="num">{{ _("Prix au m²") }}</th><th>{{ _("Statut") }}</th></tr></thead>
+<tbody>{% for u in units %}<tr>
+<td data-label="{{ _('Logement') }}"><b>{{ u.code }}</b> <small class="muted">{{ u.building }}</small></td>
+<td data-label="{{ _('Type') }}">{{ u.kind or '–' }}</td>
+<td data-label="{{ _('Étage') }}"><input class="cm-in-fl" name="f{{ u.id }}" value="{{ u.floor or '' }}" maxlength="12" placeholder="RDC, R+1…" aria-label="{{ _('Étage de %(u)s', u=u.code) }}"></td>
+<td class="num" data-label="{{ _('Surface') }}">{% if u.surface %}{{ u.surface|int }} m²{% else %}–{% endif %}</td>
+<td class="num" data-label="{{ _('Prix (FCFA)') }}">{% if u.status == 'disponible' %}<input class="cm-in-pr" name="p{{ u.id }}" value="{{ u.price }}" inputmode="numeric" aria-label="{{ _('Prix de %(u)s', u=u.code) }}">{% else %}{{ fcfa(u.price) }}{% endif %}</td>
+<td class="num" data-label="{{ _('Prix au m²') }}">{{ fcfa(u.ppm2) if u.ppm2 else '–' }}</td>
+<td data-label="{{ _('Statut') }}"><span class="cm-tag cm-{{ u.plan }}">{{ STATUS_PLAN[u.plan] }}</span>{% if u.buyer_name or u.option_name %} <small class="muted">{{ u.buyer_name or u.option_name }}</small>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+<div class="cm-grid-act"><button class="btn" type="submit">{{ _("Enregistrer la grille") }}</button></div>
+</form>
+
+<div class="cm-two">
+<form method="post" class="card cm-adjust">{{ csrf() }}<input type="hidden" name="action" value="adjust"><input type="hidden" name="vue" value="grille">
+<b>{{ _("Ajuster les prix") }}</b>
+<p class="muted small">{{ _("Une hausse ou une baisse en %, sur les logements encore disponibles. Les réservés et vendus ne bougent pas.") }}</p>
+<div class="cm-adj-row">
+<label>{{ _("Variation (%)") }}<input name="pct" inputmode="decimal" placeholder="+3" required></label>
+<label>{{ _("Bâtiment") }}<select name="building"><option value="">{{ _("Tous") }}</option>{% for b in buildings %}<option>{{ b }}</option>{% endfor %}</select></label>
+<label>{{ _("Type") }}<select name="kind"><option value="">{{ _("Tous") }}</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+<label>{{ _("Étage") }}<select name="floor"><option value="">{{ _("Tous") }}</option>{% for r, l in floors %}<option value="{{ r }}">{{ l }}</option>{% endfor %}</select></label>
+<label>{{ _("Arrondi") }}<select name="round"><option value="10000">10 000</option><option value="100000" selected>100 000</option><option value="500000">500 000</option></select></label>
+</div>
+<button class="btn ghost" type="submit">{{ _("Appliquer") }}</button>
+</form>
+<section class="card cm-hist"><b>{{ _("Derniers changements de prix") }}</b>
+{% if history %}<ul>{% for h in history %}<li><span><b>{{ h.code }}</b> <small class="muted">{{ h.reason or '' }}</small></span><span class="cm-hist-v"><s>{{ compact(h.old_price) }}</s> → <b class="{{ 'up' if h.new_price > h.old_price else 'down' }}">{{ compact(h.new_price) }}</b></span><small class="muted">{{ d(h.created_at) }}{% if h.who %} · {{ h.who }}{% endif %}</small></li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("Aucun changement pour l'instant.") }}</p>{% endif %}
+</section>
+</div>
+{% endif %}
+{% endblock %}

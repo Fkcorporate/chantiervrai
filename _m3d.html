@@ -1,0 +1,42 @@
+{# Maison 3D : mode « full » (page du chantier) avec curseur, vues et plein écran ; « mini » (accueil) sans commandes. #}
+{% macro m3d_texts() %}<script type="application/json" class="m3d-t">{{ {
+  'today': _("Aujourd'hui"), 'start': _("Avant le premier coup de pioche"), 'after': _("Après « __S__ »"),
+  'living': _("Séjour"), 'kitchen': _("Cuisine"), 'master': _("Chambre parentale"), 'bed': _("Chambre"), 'bath': _("Salle d'eau"),
+  'guest': _("Chambre d'amis"), 'stairs': _("Escalier"), 'store': _("Rangement"), 'apA': _("Appartement A"), 'apB': _("Appartement B"),
+  'apC': _("Appartement C"), 'ext': _("Toute la maison"), 'rdc': _("RDC"), 'lvl': _("Étage %(n)s", n="__N__"), 'fond': _("Fondations"),
+  'st_done': _("Validé sur photos"), 'st_cur': _("En cours"), 'st_todo': _("À venir"), 'open': _("Voir l'étape"),
+  'nophoto': _("Pas encore de photo vérifiée"), 'close': _("Fermer")}|tojson }}</script>{% endmacro %}
+{% macro m3d(model, mode='full', title=None, hid='m3d-h', edit_url=None) %}
+{% if model %}{% set road = model.type == 'route' %}{% if road %}{% set edit_url = url_for('road_page', project_id=model.pid) if edit_url else None %}{% endif %}
+{% if mode == 'mini' %}
+<div class="m3d m3d-mini m3d-dark" data-m3d='{{ model|tojson }}'><canvas aria-hidden="true"></canvas></div>
+{% else %}
+{{ m3d_texts() }}<section id="{{ hid }}-box" class="m3d m3d-card m3d-dark" data-m3d='{{ model|tojson }}' aria-labelledby="{{ hid }}">
+<div class="m3d-top">
+<span><small>{{ _("Maquette 3D") }}</small><b id="{{ hid }}">{{ title or (_("La route en 3D") if road else _("Votre maison en 3D") if model.type == "maison" else _("Le bâtiment en 3D")) }}</b></span>
+<span class="m3d-acts">{% if model.goal %}<a class="m3d-goal" href="{{ model.goal.page }}" title="{{ _("Aujourd'hui / Demain") }}"><img src="{{ model.goal.url }}" alt="" loading="lazy"><span>{{ _("Objectif") }}</span></a>{% endif %}{% if edit_url %}<a class="m3d-edit" href="{{ edit_url|replace('/forme', '/atelier') if model.custom else edit_url }}">{{ _("Tracé") if road else (_("Atelier") if model.custom else _("Modifier")) }}</a>{% endif %}<button type="button" class="m3d-fs" aria-pressed="false" aria-label="{{ _("Plein écran") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></span>
+</div>
+<div class="m3d-stage"><canvas role="img" aria-label="{{ _("Maquette 3D de la route : chaque couche apparaît tronçon par tronçon, le front en cours est doré, ce qui reste à faire est en pointillés.") if road else _("Maquette 3D de la maison : les parties validées sur photos sont construites, l'étape en cours est dorée, les étapes à venir sont en pointillés.") }}"></canvas>
+<span class="m3d-hint" aria-hidden="true">{{ _("Faites glisser pour tourner") if model.type == "route" else _("Touchez pour ouvrir en grand") }}</span>
+<span class="m3d-fhint" aria-hidden="true">{{ _("Glissez pour tourner · deux doigts pour zoomer · touchez une partie pour voir son étape") }}</span>
+<span class="m3d-chips" aria-hidden="true"><i class="d"></i>{{ _("Validé") }}<i class="c"></i>{{ _("En cours") }}<i class="t"></i>{{ _("À venir") }}</span>
+<span class="m3d-fx">{% if not road %}<button type="button" class="m3d-tilt" aria-pressed="false">{{ _("Relief") }}</button>{% endif %}<button type="button" class="m3d-more" aria-expanded="false" aria-label="{{ _("Plus d'options") }}">⋯</button></span></div>
+{% if model.photo %}<div class="m3d-src" role="group" aria-label="{{ _("Ce que montre la maquette") }}" hidden>
+<button type="button" aria-pressed="true" data-src="ok">{{ _("Ce qui est validé") }}</button>
+<button type="button" aria-pressed="false" data-src="photo">{{ _("Ce que l'IA voit le %(d)s", d=model.photo.day) }}</button>
+</div>
+<p class="m3d-ph-note">{{ _("Estimation de l'IA d'après la photo, à confirmer par les preuves de chaque étape.") }}{% if model.photo.u %} <a href="{{ model.photo.u }}">{{ _("Voir la photo") }}</a>{% endif %}</p>{% endif %}
+<div class="m3d-legend"><span class="lg-done">{{ _("Réalisé") if road else _("Validé sur photos") }}</span><span class="lg-cur">{{ _("En cours") }}</span><span class="lg-todo">{{ _("À venir") }}</span></div>
+{% if not road %}<div class="m3d-view" role="group" aria-label="{{ _("Vue") }}">
+<button type="button" aria-pressed="true" data-floor="">{{ _("Toute la maison") }}</button>
+{% for f in range(model.floors - 1, -1, -1) %}<button type="button" aria-pressed="false" data-floor="{{ f }}">{{ _("RDC") if f == 0 else _("Étage %(n)s", n=f) }}</button>{% endfor %}
+<button type="button" aria-pressed="false" data-floor="-1">{{ _("Fondations") }}</button>
+</div>{% endif %}
+<div class="m3d-time"><div class="m3d-time-top"><span>{{ _("Revoir le chantier") }}</span><b class="m3d-when">{{ _("Aujourd'hui") }}</b></div>
+<input type="range" class="m3d-range" min="0" max="1" value="1" step="1" aria-label="{{ _("Revoir le chantier étape par étape") }}"></div>
+<p class="m3d-note">{% if road %}{{ _("Chaque couche apparaît tronçon par tronçon, d'après l'avancement déclaré au PK et les étapes validées. La largeur et les épaisseurs sont exagérées pour qu'on lise les couches.") }}{% if not model.axis %} {{ _("Le tracé est schématique tant que l'axe n'est pas dessiné sur la carte.") }}{% endif %}{% elif model.source == 'atelier' %}{{ _("Maquette dessinée dans l'atelier, à la forme exacte du projet.") }}{% if model.ref == 'ok' %} {{ _("Validée par le propriétaire.") }}{% elif model.ref == 'changed' %} {{ _("Modifiée depuis la validation du propriétaire.") }}{% endif %}{% elif model.source == 'ifc' %}{{ _("Forme et pièces tirées de la maquette de l'architecte (version %(v)s).", v=model.ifc_version) }}{% elif model.source == 'plan_ia' %}{{ _("Forme et pièces lues sur le plan de l'architecte, puis vérifiées.") }}{% elif model.source == 'photo_ia' %}{{ _("Niveaux, toiture, forme et couleurs lus sur une photo de façade, puis vérifiés.") }}{% elif model.source == 'carte' %}{{ _("Forme tracée sur la carte satellite.") }}{% elif model.source == 'saisie' %}{{ _("Forme d'après les cotes saisies.") }}{% else %}{{ _("Volume estimé d'après la surface : donnez-lui la vraie forme avec « Forme ».") if edit_url else _("Volume estimé d'après la surface.") }}{% endif %}
+{% if not road %}{{ _("Une partie n'apparaît construite qu'une fois son étape validée sur photos.") }}{% endif %}{% if model.source != 'ifc' and not road %} {{ _("Les pièces sont à faire valider par votre architecte.") }}{% endif %}</p>
+</section>
+{% endif %}
+{% endif %}
+{% endmacro %}

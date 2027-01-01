@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% from "_m3d.html" import m3d_texts %}
+{% block title %}{{ _("Atelier maquette") }} · {{ p.name }}{% endblock %}
+{% block bodyclass %}at-body{% endblock %}
+{% block content %}
+<a class="backlink" href="{{ url_for('project', project_id=p.id) }}">← {{ p.name }}</a>
+<div class="at-head">
+<div><span class="eyebrow">{{ _("Atelier maquette") }}</span>
+<h1>{{ _("Dessinez la maquette de votre maison") }}</h1>
+<p class="muted">{{ _("Posez les volumes de chaque niveau, placez les fenêtres et les portes à leur vraie place. Les étapes du chantier s'affichent toutes seules sur ce dessin.") }}</p></div>
+<span class="at-ref at-ref-{{ ref }}" id="at-ref">{% if ref == 'ok' %}{{ _("Maquette de référence validée le %(d)s", d=d(ref_at)) }}{% elif ref == 'changed' %}{{ _("Modifiée depuis la validation") }}{% elif data %}{{ _("Pas encore validée par le propriétaire") }}{% else %}{{ _("Brouillon : point de départ automatique") }}{% endif %}</span>
+</div>
+{% if started and ref != 'none' %}<p class="at-warn">{{ _("Les travaux ont commencé : chaque modification est gardée dans l'historique et le propriétaire est prévenu.") }}</p>{% endif %}
+
+<div class="at-grid" id="at">
+<section class="at-plan" aria-label="{{ _("Plan vu de dessus") }}">
+<div class="at-bar">
+<div class="at-levels" id="at-levels" role="tablist" aria-label="{{ _("Niveau") }}"></div>
+<div class="at-tools" role="toolbar" aria-label="{{ _("Outils") }}">
+<button type="button" data-tool="sel" aria-pressed="true" title="{{ _("Choisir et déplacer") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z" fill="currentColor"/></svg><span>{{ _("Choisir") }}</span></button>
+<button type="button" data-tool="fen" aria-pressed="false"><i class="at-k at-k-fen"></i><span>{{ _("Fenêtre") }}</span></button>
+<button type="button" data-tool="porte" aria-pressed="false"><i class="at-k at-k-porte"></i><span>{{ _("Porte") }}</span></button>
+<button type="button" data-tool="baie" aria-pressed="false"><i class="at-k at-k-baie"></i><span>{{ _("Baie vitrée") }}</span></button>
+<button type="button" data-tool="garage" aria-pressed="false"><i class="at-k at-k-garage"></i><span>{{ _("Porte de garage") }}</span></button>
+</div>
+<div class="at-acts">
+<button type="button" class="btn ghost small" id="at-add">+ {{ _("Volume") }}</button>
+<button type="button" class="at-ic" id="at-undo" title="{{ _("Annuler") }}" aria-label="{{ _("Annuler") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4V2M4 7a9 9 0 1 1-1 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<button type="button" class="at-ic" id="at-redo" title="{{ _("Rétablir") }}" aria-label="{{ _("Rétablir") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7h5V2M20 7a9 9 0 1 0 1 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</div>
+<div class="at-svgwrap"><svg id="at-svg" class="at-svg" role="application" aria-label="{{ _("Plan de la maison : touchez un volume pour le modifier, faites glisser pour le déplacer") }}"></svg>
+<p class="at-hint" id="at-hint"></p></div>
+<div class="at-insp" id="at-insp" aria-live="polite"></div>
+
+<details class="at-calque" id="at-calque"{% if not calque %} open{% endif %}>
+<summary><b>{{ _("Calque") }}</b> <span class="muted">{{ _("le plan en transparence, pour décalquer") }}</span></summary>
+<div class="at-cq-body">
+<label class="btn ghost small at-cq-up"><input type="file" accept="image/*,application/pdf,.pdf" id="at-cq-file" hidden>{% if calque %}{{ _("Changer de plan") }}{% else %}{{ _("Ajouter le plan (photo ou capture)") }}{% endif %}</label>
+<div class="at-cq-ctl" id="at-cq-ctl"{% if not calque %} hidden{% endif %}>
+<label>{{ _("Transparence") }} <input type="range" min="0" max="100" id="at-cq-alpha"></label>
+<label>{{ _("Rotation") }} <input type="range" min="-180" max="180" step="0.5" id="at-cq-rot"></label>
+<div class="at-cq-btns">
+<button type="button" class="btn ghost small" id="at-cq-scale">{{ _("Mettre à l'échelle") }}</button>
+<button type="button" class="btn ghost small" id="at-cq-move" aria-pressed="false">{{ _("Déplacer le plan") }}</button>
+<button type="button" class="btn ghost small" id="at-cq-hide" aria-pressed="false">{{ _("Masquer") }}</button>
+<button type="button" class="btn ghost small danger" id="at-cq-del">{{ _("Retirer") }}</button>
+</div>
+<p class="muted small">{{ _("Plan en PDF : la première page est utilisée.") }} {{ _("Mise à l'échelle : touchez les deux bouts d'un mur dont vous connaissez la longueur, puis donnez cette longueur.") }}</p>
+</div>
+</div>
+</details>
+</section>
+
+<section class="at-view" aria-label="{{ _("Maquette 3D") }}">
+<div class="at-3d m3d m3d-dark" id="at-3d" data-auto="0"><canvas></canvas>
+{% if goal %}<img class="at-goal" id="at-goal" src="{{ goal.url }}" alt="" hidden>{% endif %}
+<span class="at-3d-hint">{{ _("Faites glisser pour tourner") }}</span>
+</div>
+{% if goal %}<div class="at-goalbar"><button type="button" class="btn ghost small" id="at-goal-btn" aria-pressed="false">{{ _("Comparer à l'image du projet") }}</button>
+<input type="range" min="10" max="90" value="45" id="at-goal-a" aria-label="{{ _("Transparence de l'image du projet") }}" hidden></div>{% endif %}
+<dl class="at-sum" id="at-sum"></dl>
+</section>
+</div>
+
+<div class="at-foot">
+{% if can_edit %}<button type="button" class="btn" id="at-save">{{ _("Enregistrer la maquette") }}</button>{% endif %}
+{% if is_owner %}<form method="post" action="{{ url_for('atelier_validate', project_id=p.id) }}" id="at-val-f">{{ csrf() }}
+<button type="submit" class="btn ghost" id="at-val"{% if not data or ref == 'ok' %} disabled{% endif %}>{{ _("Valider comme maquette de référence") }}</button></form>{% endif %}
+<span class="at-status muted" id="at-status" aria-live="polite"></span>
+</div>
+
+<section class="card at-exp" id="at-exp" aria-labelledby="at-exp-h">
+<div class="at-exp-top"><span class="at-exp-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></span>
+<span><b id="at-exp-h">{{ _("Échanger avec l'architecte") }}</b><small>{{ _("Envoyez-lui l'esquisse ; il vous renvoie la vraie maquette, que Fondarox reprend.") }}</small></span></div>
+<div class="at-exp-btns">
+<button type="button" class="btn" data-exp="zip">{{ _("Dossier pour l'architecte") }} <small>ZIP</small></button>
+<button type="button" class="btn ghost" data-exp="pdf">{{ _("Programme de la maison") }} <small>PDF</small></button>
+<button type="button" class="btn ghost" data-exp="dxf">{{ _("Plans cotés") }} <small>DXF · AutoCAD</small></button>
+<button type="button" class="btn ghost" data-exp="ifc">{{ _("Maquette 3D") }} <small>IFC · Revit, ArchiCAD</small></button>
+</div>
+<p class="muted small" id="at-exp-note">{{ _("L'export reprend la dernière version enregistrée. C'est une esquisse : l'architecte en fait les vrais plans.") }}</p>
+<a class="at-exp-back" href="{{ url_for('bim', project_id=p.id) }}">{{ _("L'architecte vous a renvoyé un fichier IFC ? Importez-le ici") }} →</a>
+<form method="post" id="at-exp-f" hidden>{{ csrf() }}<input type="hidden" name="view" id="at-exp-view"></form>
+</section>
+
+<details class="card at-more">
+<summary>{{ _("Historique et retour à la forme automatique") }}</summary>
+{% if hist %}<ul class="at-hist">{% for v in hist %}<li><span>{{ d(v.created_at) }} · {{ v.name or "" }} · {% if v.kind == 'ref' %}<b>{{ _("validée") }}</b>{% elif v.kind == 'restore' %}{{ _("version reprise") }}{% else %}{{ _("enregistrée") }}{% endif %}{% if v.after_start %} · <em>{{ _("après le démarrage") }}</em>{% endif %}</span>
+{% if can_edit and not loop.first %}<form method="post" action="{{ url_for('atelier_restore', project_id=p.id, vid=v.id) }}">{{ csrf() }}<button class="btn ghost small" type="submit">{{ _("Reprendre") }}</button></form>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("Aucune version enregistrée pour l'instant.") }}</p>{% endif %}
+{% if data and can_edit %}<form method="post" action="{{ url_for('atelier_reset', project_id=p.id) }}">{{ csrf() }}<button class="btn ghost small" type="submit">{{ _("Revenir à la forme automatique") }}</button></form>{% endif %}
+</details>
+
+{{ m3d_texts() }}
+<script type="application/json" id="at-data">{{ {"data": data, "hm": hm, "calque": calque, "can": can_edit, "save": url_for('atelier_save', project_id=p.id), "exp": url_for('atelier_export', project_id=p.id, fmt='FMT'), "cq": url_for('atelier_calque', project_id=p.id), "cqdel": url_for('atelier_calque_remove', project_id=p.id), "csrf": csrf_token()}|tojson }}</script>
+<script type="application/json" id="at-t">{{ {
+  "lv0": _("Rez-de-chaussée"), "lvn": _("Étage %(n)s", n="__N__"), "maison": _("Maison"), "garage": _("Garage"), "annexe": _("Annexe"),
+  "fen": _("Fenêtre"), "porte": _("Porte"), "baie": _("Baie vitrée"), "pgarage": _("Porte de garage"),
+  "kind": _("Type"), "w": _("Longueur (m)"), "d": _("Profondeur (m)"), "f0": _("Commence au"), "nf": _("Niveaux"), "roof": _("Toit"),
+  "dalle": _("Toit-terrasse"), "tole": _("Tôles"), "tuile": _("Tuiles"), "under": _("Un autre volume est posé dessus : son toit est la terrasse de l'étage."),
+  "del": _("Supprimer"), "up": _("Ajouter un étage en retrait"), "ow": _("Largeur (m)"), "ou": _("Position depuis le coin (m)"),
+  "h_sel": _("Touchez un volume pour le modifier. Faites glisser un volume ou ses coins pour le déplacer ou l'agrandir."),
+  "h_op": _("Touchez un mur pour y placer : %(k)s.", k="__K__"), "h_scale1": _("Touchez le premier bout du mur."), "h_scale2": _("Touchez l'autre bout du mur."),
+  "h_move": _("Faites glisser le plan pour le caler sous les volumes."), "real": _("Longueur réelle de ce mur (m)"), "ok": _("Appliquer"), "cancel": _("Annuler"),
+  "street": _("Rue · façade"), "empty": _("Rien de choisi. Ajoutez un volume ou touchez-en un."), "saved": _("Enregistré."), "saving": _("Enregistrement…"),
+  "dirty": _("Modifications non enregistrées."), "err": _("L'enregistrement a échoué. Réessayez."), "s_area": _("Emprise au sol"), "s_lv": _("Niveaux"),
+  "s_op": _("Ouvertures"), "s_bl": _("Volumes"), "leave": _("Des modifications ne sont pas enregistrées."), "start": _("Point de départ : la maquette automatique. Corrigez les volumes et placez les ouvertures."),
+  "noground": _("Gardez au moins un volume au rez-de-chaussée."), "cqchg": _("Changer de plan"), "expdirty": _("Enregistrez d'abord la maquette : l'export reprend la dernière version enregistrée.")
+}|tojson }}</script>
+<script src="{{ asset('atelier.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{# Le terrain vu du ciel : chaque photo à sa place sur la parcelle, avec sa direction ; puis les photos par étape #}
+{% from "_macros.html" import csrf with context %}
+{% set tz = terrain_of(p) %}{% if tz %}{% set shown = tz.steps|selectattr('photos')|list + tz.steps|selectattr('status', 'in', ['en_cours', 'declare'])|rejectattr('photos')|list %}
+{% set shown = shown|sort(attribute='id') %}
+<section class="tz" id="terrain" data-focus="{{ tz.focus }}" aria-labelledby="tz-h">
+<div class="tz-map">
+<svg viewBox="0 0 {{ tz.w }} {{ tz.h }}" class="tz-svg" role="img" aria-label="{{ _("Plan du terrain avec l'endroit de chaque photo") }}">
+<defs>
+<pattern id="tz-g" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#ffffff10"/></pattern>
+<radialGradient id="tz-c"><stop offset="0" stop-color="#5FD39A" stop-opacity=".62"/><stop offset="1" stop-color="#5FD39A" stop-opacity="0"/></radialGradient>
+</defs>
+{% if tz.sat %}<g class="tz-sat">{% for t in tz.sat.tiles %}<image href="{{ t.href }}" x="{{ t.x }}" y="{{ t.y }}" width="{{ t.w }}" height="{{ t.h }}" preserveAspectRatio="none"/>{% endfor %}</g>
+<rect width="{{ tz.w }}" height="{{ tz.h }}" class="tz-veil"/>{% else %}<rect width="{{ tz.w }}" height="{{ tz.h }}" fill="url(#tz-g)"/>{% endif %}
+<polygon points="{{ tz.poly }}" class="tz-parcel"/>
+<g class="tz-house" transform="translate({{ tz.house[0] }} {{ tz.house[1] }})"><rect x="-17" y="-13" width="34" height="26" rx="3"/><path d="M-20 -12 L0 -27 L20 -12"/></g>
+{% for q in tz.pins %}<g class="tz-pin {{ 'ok' if q.ok else 'bad' }}" data-step="{{ q.step }}"{% if q.step != tz.focus %} hidden{% endif %}>
+{% if q.ok and q.head is not none %}<path d="{{ terrain_cone(q) }}" fill="url(#tz-c)"/>{% endif %}
+<circle cx="{{ q.x }}" cy="{{ q.y }}" r="14"/><text x="{{ q.x }}" y="{{ q.y + 4.5 }}">{{ q.n }}</text>
+{% if not q.ok and not q.inside %}<g transform="translate({{ q.lx }} {{ q.y + 24 }})"><rect x="-44" y="-10" width="88" height="20" rx="10" class="tz-out"/><text y="4" class="tz-out-t">{{ _("hors · %(d)s", d=q.dist_txt) }}</text></g>{% endif %}
+</g>{% endfor %}
+<g transform="translate(54 84)" class="tz-bar"><path d="M0 0 H{{ tz.bar_px }}"/><text x="{{ tz.bar_px + 6 }}" y="4">{{ tz.bar_m }} m</text></g>
+<g transform="translate(30 84)" class="tz-n"><circle r="13"/><path d="M0 -8 L4 3 L0 1 L-4 3 Z"/><text y="-16" class="tz-n-t">N</text></g>
+</svg>
+{% if tz.sat %}<span class="tz-credit">© {{ tz.sat.credit }}</span>{% endif %}
+<div class="tz-hd"><h2 id="tz-h">{{ _("Photos du terrain") }}</h2>{% if tz.area %}<span>{{ _("Parcelle · %(a)s m²", a=tz.area) }}</span>{% endif %}</div>
+{% for st in shown %}{% set nc = st.cov|length %}
+<div class="tz-cov" data-step="{{ st.id }}"{% if st.id != tz.focus %} hidden{% endif %}>
+<svg viewBox="0 0 60 60" width="52" height="52" aria-hidden="true"><circle cx="30" cy="30" r="22" class="tz-cov-bg"/>
+{% set arcs = {'n': 'M14.4 14.4 A22 22 0 0 1 45.6 14.4', 'e': 'M45.6 14.4 A22 22 0 0 1 45.6 45.6', 's': 'M45.6 45.6 A22 22 0 0 1 14.4 45.6', 'o': 'M14.4 45.6 A22 22 0 0 1 14.4 14.4'} %}
+{% for k in ['n', 'e', 's', 'o'] %}<path d="{{ arcs[k] }}" class="tz-arc{{ ' on' if k in st.cov }}"/>{% endfor %}
+<text x="30" y="35">{{ nc }}/4</text></svg>
+<span><b>{{ pl(nc, "%(k)s côté(s) sur 4", k=nc) }}</b><small>{% if st.miss %}{{ _("photographiés · manque : %(s)s", s=st.miss_txt|join(', ')) }}{% else %}{{ _("toute la maison est photographiée") }}{% endif %}</small></span>
+</div>{% endfor %}
+</div>
+<div class="tz-sheet">
+<div class="tz-seg" role="tablist">{% for st in shown %}<button type="button" role="tab" data-step="{{ st.id }}" aria-selected="{{ 'true' if st.id == tz.focus else 'false' }}">{{ st.name|tr }}{% if st.photos %} · {{ st.photos|length }}{% endif %}</button>{% endfor %}</div>
+{% for st in shown %}
+<div class="tz-step" data-step="{{ st.id }}"{% if st.id != tz.focus %} hidden{% endif %}>
+<div class="tz-gh"><b>{{ st.name|tr }}</b><small>{% if st.ok %}{{ pl(st.ok, "%(k)s vérifiée(s)", k=st.ok) }}{% endif %}{% if st.bad %} · {{ pl(st.bad, "%(k)s refusée(s)", k=st.bad) }}{% endif %}{% if not st.photos %}{{ _("aucune photo pour l'instant") }}{% endif %}</small></div>
+<div class="tz-grid">
+{% for ph in st.photos %}<a href="{{ ph.url }}" data-lb="tz{{ st.id }}" data-cap="{{ ph.label }}" data-meta="{{ ph.at }}{% if ph.author %} · {{ ph.author }}{% endif %}" data-trust='{{ proof_trust(ph.id) }}' class="{{ 'bad' if not ph.ok }}" style="background-image:url('{{ ph.thumb }}')">
+<em>{{ ph.n }}</em><i>{% if not ph.ok and ph.out %}{{ _("Hors parcelle") }}{% elif not ph.ok %}{{ _("Refusée") }}{% else %}{{ ph.label }}{% endif %}</i></a>{% endfor %}
+{% for it in st.todo %}<span class="tz-add"><b aria-hidden="true">○</b>{{ it.label }}</span>{% endfor %}
+{% if g.project_role == 'owner' and st.status in ('en_cours', 'declare') and st.ok and st.miss %}{% for k in st.miss[:2] %}
+<form method="post" action="{{ url_for('terrain_ask', project_id=p.id) }}" class="tz-ask">{{ csrf() }}<input type="hidden" name="step_id" value="{{ st.id }}"><input type="hidden" name="side" value="{{ k }}">
+<button><b aria-hidden="true">+</b>{{ _("Côté %(s)s : le demander au chef", s=st.miss_txt[loop.index0]) }}</button></form>{% endfor %}{% endif %}
+{% if tz.lapse|length > 2 and loop.first %}<button type="button" class="tz-lapse" data-lapse='{{ tz.lapse|tojson }}'><b aria-hidden="true">◷</b>{{ _("Revoir le chantier en accéléré") }}</button><a class="tz-lapse" href="{{ url_for('film_page', project_id=p.id) }}"><b aria-hidden="true">▶</b>{{ _("Le film à partager") }}</a>{% endif %}
+</div>
+</div>{% endfor %}
+</div>
+</section>
+<script type="application/json" id="lb-t">{{ {"close": _("Fermer"), "cmp": _("Comparer à l'image du projet"), "prev": _("Précédente"), "next": _("Suivante"), "today": _("Aujourd'hui"), "goal": _("Demain"), "before": _("Avant"), "now": _("Maintenant"), "same": _("Même angle qu'avant"), "inside": _("Dans la parcelle · %(d)s du centre"), "outside": _("Hors de la parcelle · %(d)s du centre"), "edge": _("En bordure de la parcelle · %(d)s du centre"), "acc": _("GPS précis à %(a)s m"), "app": _("Prise avec la caméra Fondarox"), "gallery": _("Photo importée"), "ai": _("Lu par l'IA :"), "compare": _("Avant / maintenant"), "validate": _("Valider cette étape"), "lapse": _("Le chantier en accéléré")}|tojson }}</script>
+<script src="{{ asset('lightbox.js') }}" defer></script>
+<script src="{{ asset('parcours.js') }}" defer></script>
+{% endif %}

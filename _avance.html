@@ -1,0 +1,65 @@
+{# Avance de démarrage de l'étape : demande du chef, décision du propriétaire, justificatifs. Données : advance_ctx (avance.py). #}
+{% set av = advance_ctx(p, st) %}
+{% if av.show and (av.a or av.is_chef or (role == 'owner' and st.status == 'en_cours')) %}
+<section class="card adv" id="avance">
+<div class="adv-head"><b>{{ _("Avance de démarrage") }}</b>{% if av.a %}<span class="tag {{ {'demandee': 'amber', 'versee': 'amber', 'justifiee': 'green', 'refusee': 'bad'}[av.a.status] }}">{{ av.STATUS[av.a.status] }}</span>{% endif %}</div>
+
+{% if not av.a or av.a.status == 'refusee' %}
+  {% if av.a and av.a.status == 'refusee' %}<p class="verdict-why vl-refus">{{ _("Avance refusée : %(m)s", m=av.a.decision_note) }}</p>{% endif %}
+  {% if av.can_request %}
+  <p class="muted">{{ _("Pour acheter et payer les ouvriers avant de commencer, vous pouvez demander jusqu'à %(p)s %% de l'étape, soit %(a)s FCFA. Elle sera déduite du paiement de l'étape, et vous devrez la justifier.", p=av.pct|qte, a=fcfa(av.max)) }}</p>
+  <form method="post" action="{{ url_for('step_advance', project_id=p.id, step_id=st.id) }}" class="stack">{{ csrf() }}
+  <input type="hidden" name="action" value="demander">
+  <label>{{ _("Montant demandé (FCFA)") }}<input name="amount" inputmode="numeric" value="{{ fcfa(av.max) }}" required></label>
+  <label>{{ _("À quoi elle servira") }}<input name="note" required maxlength="500" placeholder="{{ _("Ex. 40 sacs de ciment, fer de 10, ouvriers de la semaine") }}"></label>
+  <button class="btn" type="submit">{{ _("Demander l'avance") }}</button>
+  </form>
+  {% elif av.is_chef and av.blockers %}
+  <p class="muted">{{ av.blockers[0] }}</p>
+  {% elif role == 'owner' %}
+  <p class="muted">{{ _("Le chef peut demander jusqu'à %(p)s %% de l'étape (%(a)s FCFA) avant les travaux.", p=av.pct|qte, a=fcfa(av.max)) }} <a href="{{ url_for('project', project_id=p.id, onglet='etapes') }}#avance-reglage">{{ _("Régler") }}</a></p>
+  {% endif %}
+{% else %}
+  {% set a = av.a %}
+  <div class="adv-sum">
+  <div><span class="muted">{{ _("Avance") }}</span><b>{{ fcfa(a.amount) }} <small>FCFA</small></b><small class="muted">{{ _("%(p)s %% de l'étape", p=a.pct|qte) }}</small></div>
+  {% if a.status != 'demandee' %}<div><span class="muted">{{ _("Justifié") }}</span><b>{{ fcfa(av.justified) }} <small>FCFA</small></b><small class="muted">{% if av.left %}{{ _("reste %(a)s", a=fcfa(av.left)) }}{% else %}{{ _("tout est justifié") }}{% endif %}</small></div>{% endif %}
+  </div>
+  {% if a.status != 'demandee' %}<div class="bar adv-bar" role="img" aria-label="{{ _("%(n)s %% justifié", n=av.jpct) }}"><div style="width:{{ av.jpct }}%"></div></div>{% endif %}
+  <p class="adv-note"><span class="muted">{{ _("Demandée pour :") }}</span> {{ a.note }}</p>
+  {% if a.status in ('versee', 'justifiee') %}<p class="muted adv-meta">{{ _("Versée le %(d)s", d=d(a.paid_at)) }}{% if a.pay_ref %} · {{ _("réf. %(r)s", r=a.pay_ref) }}{% endif %} · {{ _("déduite du paiement de l'étape") }}{% if a.justified_by_owner %} · {{ _("acceptée par le propriétaire") }}{% endif %}</p>{% endif %}
+
+  {% if av.can_decide %}
+  <form method="post" action="{{ url_for('step_advance', project_id=p.id, step_id=st.id) }}" class="stack adv-decide">{{ csrf() }}
+  <label>{{ _("Référence du paiement Mobile Money (facultatif)") }}<input name="pay_ref" maxlength="80"></label>
+  <label>{{ _("Remarque (obligatoire si vous refusez)") }}<input name="note" maxlength="500"></label>
+  <div class="row2"><button class="btn" name="action" value="verser">{{ _("J'ai versé l'avance") }}</button><button class="btn ghost" name="action" value="refuser">{{ _("Refuser") }}</button></div>
+  <p class="muted adv-hint">{{ _("Payez le chef vous-même (Orange Money, Wave, MTN, virement), puis confirmez ici : l'avance sera déduite du paiement de l'étape.") }}</p>
+  </form>
+  {% endif %}
+
+  {% if av.lines %}
+  <ul class="adv-lines">{% for l in av.lines %}<li><span><b>{{ l.label }}</b><small class="muted">{{ av.KINDS[l.kind] }} · {{ d(l.created_at) }}{% if l.doc_id %} · <a href="{{ url_for('document', doc_id=l.doc_id) }}" target="_blank" rel="noopener">{{ _("pièce") }}</a>{% elif l.kind != 'ouvriers' %} · {{ _("sans pièce") }}{% endif %}</small></span><b>{{ fcfa(l.amount) }}</b></li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if av.can_justify %}
+  <details class="adv-add"{% if not av.lines %} open{% endif %}><summary>{{ _("+ Ajouter un justificatif") }}</summary>
+  <form method="post" action="{{ url_for('step_advance', project_id=p.id, step_id=st.id) }}" enctype="multipart/form-data" class="stack">{{ csrf() }}
+  <input type="hidden" name="action" value="justifier">
+  <label>{{ _("Type") }}<select name="kind">{% for k, v in av.KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+  <label>{{ _("Ce qui a été payé") }}<input name="label" required maxlength="200" placeholder="{{ _("Ex. 40 sacs de ciment CPJ 45") }}"></label>
+  <label>{{ _("Montant (FCFA)") }}<input name="amount" inputmode="numeric" required></label>
+  <label>{{ _("Photo de la facture ou de la livraison") }}<input type="file" name="file" accept="image/*,.pdf" capture="environment"></label>
+  <p class="muted adv-hint">{{ _("Pour les ouvriers payés, la photo de la liste signée suffit ; elle n'est pas obligatoire.") }}</p>
+  <button class="btn" type="submit">{{ _("Ajouter") }}</button>
+  </form></details>
+  {% endif %}
+  {% if av.can_accept_proofs and av.left %}
+  <form method="post" action="{{ url_for('step_advance', project_id=p.id, step_id=st.id) }}" class="adv-accept">{{ csrf() }}
+  <button class="btn ghost small" name="action" value="accepter">{{ _("Considérer l'avance comme justifiée") }}</button>
+  <span class="muted">{{ _("Le chef pourra demander l'avance de l'étape suivante.") }}</span>
+  </form>
+  {% endif %}
+{% endif %}
+</section>
+{% endif %}

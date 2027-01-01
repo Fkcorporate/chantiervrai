@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("Journal de chantier") }} · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="plots-hero">
+<span class="eyebrow">{{ p.name }}</span>
+<h1>{{ _("Journal de chantier") }}</h1>
+<p class="muted">{{ _("Chaque soir, en 30 secondes : qui était là, le temps qu'il a fait, ce qui a été fait. Les jours d'arrêt justifient les retards.") }}</p>
+</div>
+{% if role != 'chef' %}<div class="buy-kpis j-kpis">
+<div class="card"><span class="muted">{{ _("Jours remplis (30 j)") }}</span><b>{{ stats.days }}</b></div>
+<div class="card"><span class="muted">{{ _("Ouvriers par jour") }}</span><b>{{ stats.workers }}</b></div>
+<div class="card"><span class="muted">{{ _("Jours de pluie") }}</span><b>{{ stats.rain }}</b></div>
+<div class="card"><span class="muted">{{ _("Jours d'arrêt") }}</span><b>{{ stats.stopped }}</b></div>
+</div>
+{% endif %}{% if role == 'chef' %}
+<form method="post" class="card stack j-form">{{ csrf() }}
+{% set jv = todays or draft %}
+{% if draft and not todays %}<p class="ai-says"><b>{{ _("Pré-rempli d'après ce que vous avez dit") }}</b> {{ _("D'après votre note de %(h)s. Vérifiez et corrigez, puis enregistrez.", h=dts(draft_at)) }}</p>{% endif %}
+<div class="row"><b>{{ _("Aujourd'hui") if not todays else _("Modifier le journal d'aujourd'hui") }}</b><input type="date" name="day" aria-label="{{ _("Jour") }}" value="{{ today }}" min="{{ min_day }}" max="{{ today }}" style="max-width:170px"></div>
+<div class="j-workers"><span>{{ _("Ouvriers présents") }}</span>
+<div class="stepper"><button type="button" data-step="-1" aria-label="{{ _("Moins") }}">−</button><input name="workers" inputmode="numeric" value="{{ jv.workers if jv and jv.workers is defined and jv.workers is not none else ((rows|selectattr('workers')|map(attribute='workers')|first) if rows and rows|selectattr('workers')|list else 0) }}" aria-label="{{ _("Nombre d'ouvriers") }}"><button type="button" data-step="1" aria-label="{{ _("Plus") }}">+</button></div></div>
+<div class="j-weather" role="radiogroup" aria-label="{{ _("Météo") }}">
+{% for k, v in SKY.items() %}<label><input type="radio" name="weather" value="{{ k }}"{% if (jv and jv.weather == k) or (not (jv and jv.weather) and k == 'soleil') %} checked{% endif %}><span>{{ {'soleil': '☀️', 'nuageux': '⛅', 'pluie': '🌧️', 'forte_pluie': '⛈️'}[k] }}</span>{{ v|tr }}</label>{% endfor %}
+</div>
+<label>{{ _("Travaux faits aujourd'hui") }}<textarea name="done" id="j-done" maxlength="1500" placeholder="{{ _("Ex. murs du salon montés à 1,20 m, ferraillage des poteaux") }}">{{ jv.done if jv and jv.done else '' }}</textarea></label>
+<button type="button" class="j-dict" id="j-dict" hidden><span class="mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><span class="j-dict-l">{{ _("Dicter au lieu d'écrire") }}</span><small>{{ _("Parlez, le texte s'écrit tout seul") }}</small></span></button>
+<div class="j-chips" aria-label="{{ _("Ajouts rapides") }}">{% for c in (_("Murs montés"), _("Coulage fait"), _("Ferraillage posé"), _("Livraison reçue"), _("Nettoyage du chantier")) %}<button type="button" data-add="{{ c }}">+ {{ c }}</button>{% endfor %}</div>
+<label class="check"><input type="checkbox" name="stopped" value="1"{% if jv and jv.stopped %} checked{% endif %}> {{ _("Chantier arrêté aujourd'hui") }}</label>
+<details class="j-more"{% if jv and (jv.stopped or jv.problems or jv.stop_reason) %} open{% endif %}><summary>{{ _("Arrêt ou problème à signaler") }}</summary>
+<label>{{ _("Raison de l'arrêt") }}<input name="stop_reason" maxlength="300" value="{{ jv.stop_reason if jv and jv.stop_reason else '' }}" placeholder="{{ _("Ex. forte pluie, ciment pas livré, ouvriers absents") }}"></label>
+<label>{{ _("Problème à signaler (facultatif)") }}<textarea name="problems" maxlength="1500">{{ jv.problems if jv and jv.problems else '' }}</textarea></label>
+</details>
+<button class="btn">{{ _("Enregistrer le journal") }}</button>
+</form>
+{% endif %}
+{% if role == 'chef' %}<div class="buy-kpis j-kpis">
+<div class="card"><span class="muted">{{ _("Jours remplis (30 j)") }}</span><b>{{ stats.days }}</b></div>
+<div class="card"><span class="muted">{{ _("Ouvriers par jour") }}</span><b>{{ stats.workers }}</b></div>
+<div class="card"><span class="muted">{{ _("Jours de pluie") }}</span><b>{{ stats.rain }}</b></div>
+<div class="card"><span class="muted">{{ _("Jours d'arrêt") }}</span><b>{{ stats.stopped }}</b></div>
+</div>
+{% endif %}
+{% set jps = journal_photos(p, 24) %}{% if jps %}
+<section class="card"><div class="jp-h"><b>{{ _("Photos du jour") }}</b><small class="muted">{{ _("Livraisons, problèmes, vues d'ensemble : envoyées par le chef, position et date vérifiées") }}</small></div>
+{% include "_jp_grid.html" %}</section>{% endif %}
+<div class="j-list">
+{% for r in rows %}
+<article class="card j-day{% if r.stopped %} stopped{% endif %}">
+<div class="j-date"><b>{{ d(r.day)[:5] }}</b><span>{{ {'soleil': '☀️', 'nuageux': '⛅', 'pluie': '🌧️', 'forte_pluie': '⛈️'}.get(r.weather, '·') }}</span></div>
+<div class="j-txt">
+<div class="row jr-head"><span>{% if r.workers is not none %}{{ _("%(n)s ouvrier(s)", n=r.workers) }}{% else %}–{% endif %}{% if r.weather %} · {{ SKY[r.weather]|tr }}{% endif %}</span>{% if r.stopped %}<span class="tag bad tag-wrap">{{ _("Arrêt") }}{% if r.stop_reason %} · {{ r.stop_reason }}{% endif %}</span>{% endif %}</div>
+{% if r.done %}<p>{{ r.done }}</p>{% endif %}
+{% if r.problems %}<p class="j-pb">⚠ {{ r.problems }}</p>{% endif %}
+<span class="muted">{{ r.author }}</span>
+</div></article>
+{% else %}<div class="card muted">{{ _("Le journal est vide pour l'instant.") }}</div>{% endfor %}
+</div>
+<script>
+(function () {
+  var t = document.getElementById('j-done'); if (!t) return;
+  document.querySelectorAll('[data-add]').forEach(function (b) { b.addEventListener('click', function () {
+    t.value = (t.value.trim() ? t.value.trim().replace(/[.,;]?$/, ', ') : '') + b.dataset.add.toLowerCase(); t.focus(); }); });
+  var stop = document.querySelector('input[name=stopped]'), more = document.querySelector('.j-more');
+  if (stop && more) stop.addEventListener('change', function () { if (stop.checked) more.open = true; });
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = document.getElementById('j-dict');
+  if (location.hash === '#dicter' && !SR) t.focus();
+  if (!SR || !btn) return;   // pas de dictée sur ce navigateur : le clavier du téléphone a souvent son propre micro
+  btn.hidden = false;
+  if (location.hash === '#dicter') { btn.scrollIntoView({ block: 'center' }); btn.classList.add('sw-focus'); btn.focus({ preventScroll: true }); }
+  var r = new SR(), on = false, base = '', lab = btn.querySelector('.j-dict-l'), l0 = lab.textContent;
+  r.lang = (document.documentElement.lang || 'fr') === 'en' ? 'en-US' : 'fr-FR'; r.interimResults = true; r.continuous = true;
+  r.onresult = function (e) { var txt = ''; for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+    t.value = (base ? base + ' ' : '') + txt.trim(); };
+  r.onend = function () { on = false; btn.classList.remove('on'); lab.textContent = l0; };
+  r.onerror = r.onend;
+  btn.addEventListener('click', function () {
+    if (on) { r.stop(); return; }
+    base = t.value.trim(); try { r.start(); on = true; btn.classList.add('on'); lab.textContent = (window.CV_T && CV_T['Touchez pour arrêter']) || 'Touchez pour arrêter'; } catch (e) {}
+  });
+})();
+document.querySelectorAll('.stepper').forEach(function (s) {
+  var i = s.querySelector('input');
+  s.querySelectorAll('[data-step]').forEach(function (b) { b.addEventListener('click', function () { i.value = Math.max(0, (parseInt(i.value, 10) || 0) + +b.dataset.step); }); });
+});
+</script>
+{% endblock %}
