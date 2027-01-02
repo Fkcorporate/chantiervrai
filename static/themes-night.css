@@ -1319,3 +1319,12 @@ body.theme-nuit .step6 .q-sug-row{background:#101B16;color:#ECE8DD}
 body.theme-nuit .ctl-ic{background:#101B16;color:#93A69D}
 body.theme-nuit .ctl-req .ctl-ic{background:#251F14;color:#F3A188}
 body.theme-nuit .vf-seg i{background:#101B16;color:#ECE8DD}
+body.theme-nuit .qk-code{background:#101B16;color:#ECE8DD}
+body.theme-nuit .qk-code .qk-ic{background:#101B16;color:#ECE8DD}
+body.theme-nuit .qk-err{color:#F3A188}
+body.theme-nuit .otp-demo{background:#101B16;color:#ECE8DD}
+body.theme-nuit .cle-offer .btn{background:#251F14;color:#74DBA8}
+body.theme-nuit .stm-chips i{background:#101B16;color:#74DBA8}
+body.theme-nuit .stm-chips i.ok{background:#11271C;color:#74DBA8}
+body.theme-nuit .stm-chips i.wa{background:#251F14;color:#F3A188}
+body.theme-nuit .st-block6 small{color:#F3A188}

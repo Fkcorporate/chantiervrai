@@ -433,3 +433,15 @@
       });
   });
 })();
+
+/* v7 : depuis l'alerte « Prendre la photo », l'appareil s'ouvre tout de suite sur la prochaine photo à prendre */
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (!q.get('photo')) return;
+  try { q.delete('photo'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) {}
+  var tries = 0;
+  (function go() {
+    if (window.CV_openCamera) { var nx = document.querySelector('.cn-sh.next[data-shoot]'); window.CV_openCamera(nx ? nx.dataset.shoot : null); }
+    else if (tries++ < 20) setTimeout(go, 150);
+  })();
+})();

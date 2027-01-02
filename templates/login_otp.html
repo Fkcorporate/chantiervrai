@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Connexion par code · Fondarox") }}{% endblock %}
+{% block bodyclass %}auth-page{% endblock %}
+{% block content %}
+{% include "_auth_side.html" %}
+<div class="auth-main">
+{% if step == 'ident' %}
+<h1>{{ _("Recevoir un code") }}</h1>
+<p class="muted">{{ _("Pas de mot de passe à retenir : tapez votre e-mail ou votre numéro, vous recevez un code à 6 chiffres.") }}</p>
+<form method="post" class="card otp-card">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label>{{ _("E-mail ou numéro de téléphone") }}<input name="ident" required autocomplete="username" inputmode="email" autofocus placeholder="{{ _("vous@exemple.com ou +225 07 …") }}" value="{{ request.args.get('email', '') }}"></label>
+<button class="btn" type="submit">{{ _("Recevoir mon code") }}</button>
+<a href="{{ url_for('login') }}">{{ _("Se connecter avec le mot de passe") }}</a>
+</form>
+{% else %}
+<h1>{{ _("Tapez votre code") }}</h1>
+<p class="muted">{{ _("Si un compte existe pour %(d)s, un code vient d'y être envoyé (e-mail, WhatsApp ou SMS). Il est valable 10 minutes.", d=dest) }}</p>
+{% if demo %}<p class="card otp-demo">{{ _("Compte de démonstration : votre code est") }} <b>{{ demo }}</b></p>{% endif %}
+<form method="post" class="card otp-card" id="otp-form">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label class="otp-lab">{{ _("Code à 6 chiffres") }}
+<input class="otp-in" name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" autofocus></label>
+<button class="btn" type="submit">{{ _("Se connecter") }}</button>
+<a href="{{ url_for('login_otp') }}">{{ _("Recevoir un nouveau code") }}</a>
+</form>
+<script>(function(){var i=document.querySelector('.otp-in'),f=document.getElementById('otp-form');if(!i)return;i.addEventListener('input',function(){var v=i.value.replace(/\D/g,'').slice(0,6);if(i.value!==v)i.value=v;if(v.length===6&&!f.dataset.sent){f.dataset.sent=1;f.requestSubmit?f.requestSubmit():f.submit();}});})();</script>
+{% endif %}
+</div>
+{% endblock %}

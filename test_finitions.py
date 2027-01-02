@@ -95,7 +95,7 @@ dec = s.execute("SELECT id FROM steps WHERE project_id = ? AND status = 'declare
 h = owner.get(f"/chantiers/{pid}/etapes/{dec}").get_data(as_text=True)
 check("view-transition-name:step-" in h, "transition vers la page de l'étape")
 sw = open(os.path.join(BASE, "static", "sw.js"), encoding="utf-8").read()
-check("fondarox-v60" in sw, "cache du téléphone renouvelé")
+check("fondarox-v61" in sw, "cache du téléphone renouvelé")
 
 # 6. Anglais
 import json

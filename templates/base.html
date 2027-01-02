@@ -133,6 +133,12 @@
 <div class="flash {{ cat }}" role="status">{{ msg }}</div>
 {% endfor %}
 {% if sub_banner %}<a class="card alert row" href="{{ url_for('subscription') }}" style="text-decoration:none"><span>{{ sub_banner[1] }}</span><span class="btn small">{{ _("Voir mon abonnement") }}</span></a>{% endif %}
+{% if me and session.get('login_via') in ('code', 'mdp') and request.endpoint in ('home', 'project') and not my_passkeys(me) %}
+<div class="cle-offer" data-cle-box data-cle-offer hidden role="region" aria-label="{{ _("Connexion plus rapide") }}">
+<span class="cle-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 11v3M8.5 7.5a5 5 0 0 1 8.5 3.5v2a9 9 0 0 1-1.2 4.5M7 11a5 5 0 0 1 .3-1.7M7 14a12 12 0 0 0 1.3 5.4M10 11a2 2 0 0 1 4 0v3a12 12 0 0 1-1.5 5.8"/></svg></span>
+<span class="cle-tx"><b>{{ _("La prochaine fois, un toucher suffit") }}</b><small>{{ _("Activez Face ID ou l'empreinte sur cet appareil : plus de mot de passe ni de code.") }}</small></span>
+<span class="cle-b"><button type="button" class="btn small" data-cle-add hidden data-done="{{ _("Face ID / empreinte activé sur cet appareil") }}">{{ _("Activer") }}</button><button type="button" class="btn ghost small" data-cle-later>{{ _("Plus tard") }}</button></span>
+</div>{% endif %}
 {% block content %}{% endblock %}
 {% if me %}
 <form method="post" action="{{ url_for('logout') }}" class="logout">
@@ -188,6 +194,7 @@
 {% endif %}
 <script>window.CV_T = {{ JS_T|tojson }}; window.CV_GLOSS = {{ GLOSS|tojson }};</script>
 <script src="{{ asset('ui.js') }}" defer></script>
+{% if me and (session.get('login_via') or request.endpoint == 'account') %}<script src="{{ asset('cle.js') }}" defer></script>{% endif %}
 <script src="{{ asset('maison3d.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 <script>

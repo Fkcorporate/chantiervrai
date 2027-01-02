@@ -143,7 +143,7 @@ INSP_STATUS = {"demandee": "Demandée", "acceptee": "Acceptée", "refusee": "Ref
 VERDICTS = {"conforme": "Conforme", "reserves": "Conforme avec réserves", "non_conforme": "Non conforme"}
 # Textes du script de capture (static/chef.js), traduits et transmis a la page
 JS_STRINGS = [
-    "Même prise, la dernière fois", "Touchez pour arrêter", "Glissez une demande : à droite pour accepter, à gauche pour refuser", "Carte indisponible sans connexion. Le reste de la page fonctionne.", "Contestée par le propriétaire", "Contester cette photo", "Entourer un défaut", "Continuer", "Avant d'envoyer", "C'est bon", "Approuvée", "Glissez vers le haut pour la fiche", "Effacer", "Un mot pour le chef (facultatif)", "Annuler", "Envoyer au chef", "Entourez ce qui ne va pas", "Dessinez sur la photo pour montrer le défaut.", "Défaut entouré sur la photo", "Voir le défaut entouré", "Pas de réseau : réessayez", "Maintenez pour déclarer", "Encore un instant…", "Déclarée", "Fait", "Paiement envoyé", "Envoi…", "Sur la parcelle", "Même endroit que la dernière fois", "Téléphone droit", "Photo prise automatiquement", "vers le nord", "vers le nord-est", "vers l'est", "vers le sud-est", "vers le sud", "vers le sud-ouest", "vers l'ouest", "vers le nord-ouest", "Vous êtes au bon endroit", "Tournez-vous %(d)s, comme la dernière fois", "Avancez de %(n)s m %(d)s", "pour reprendre le même angle que la dernière fois", "Le cercle vert : là où la photo a été prise la dernière fois", "Prochaine photo", "GPS imprécis (%(a)s m) : attendez à découvert", "Hors de la parcelle · GPS précis à %(a)s m", "Sur la parcelle · GPS précis à %(a)s m", "Sans réseau : version gardée sur le téléphone", "Repère",
+    "Même prise, la dernière fois", "Touchez pour arrêter", "Glissez une demande : à droite pour accepter, à gauche pour refuser", "Carte indisponible sans connexion. Le reste de la page fonctionne.", "Contestée par le propriétaire", "Contester cette photo", "Entourer un défaut", "Continuer", "Connexion refusée. Utilisez le code ou le mot de passe.", "Cette clé n'a pas pu être enregistrée. Réessayez.", "Face ID / empreinte activé sur cet appareil", "Avant d'envoyer", "C'est bon", "Approuvée", "Glissez vers le haut pour la fiche", "Effacer", "Un mot pour le chef (facultatif)", "Annuler", "Envoyer au chef", "Entourez ce qui ne va pas", "Dessinez sur la photo pour montrer le défaut.", "Défaut entouré sur la photo", "Voir le défaut entouré", "Pas de réseau : réessayez", "Maintenez pour déclarer", "Encore un instant…", "Déclarée", "Fait", "Paiement envoyé", "Envoi…", "Sur la parcelle", "Même endroit que la dernière fois", "Téléphone droit", "Photo prise automatiquement", "vers le nord", "vers le nord-est", "vers l'est", "vers le sud-est", "vers le sud", "vers le sud-ouest", "vers l'ouest", "vers le nord-ouest", "Vous êtes au bon endroit", "Tournez-vous %(d)s, comme la dernière fois", "Avancez de %(n)s m %(d)s", "pour reprendre le même angle que la dernière fois", "Le cercle vert : là où la photo a été prise la dernière fois", "Prochaine photo", "GPS imprécis (%(a)s m) : attendez à découvert", "Hors de la parcelle · GPS précis à %(a)s m", "Sur la parcelle · GPS précis à %(a)s m", "Sans réseau : version gardée sur le téléphone", "Repère",
     "Choisir un fichier", "Choisir des fichiers", "Aucun fichier choisi", "%(n)s fichiers choisis", "Changer",
     "Afficher le mot de passe", "Masquer le mot de passe",
     "Hors ligne : vos photos prises dans l'application sont gardées et partiront au retour du réseau.",
@@ -1426,12 +1426,15 @@ def _send_pending(ids):
             user = db.execute("SELECT * FROM users WHERE id = ?", (n["user_id"],)).fetchone()
             lang = user["lang"] or I18N.DEFAULT
             title, body = I18N.render(n["title"], lang), I18N.render(n["body"], lang)
+            act = ALERTES.action_for(db, n["link"], user, lang) if n["link"] else None     # « Vérifier et payer », « Prendre la photo »
+            link = act["url"] if act else n["link"]
             if n["channel"] == "push":
                 tokens = [r[0] for r in db.execute("SELECT push_token FROM devices WHERE user_id = ?", (user["id"],))]
-                status, detail = NOTIFY.send_push(tokens, title, body, {"link": n["link"], "project_id": n["project_id"]})
+                status, detail = NOTIFY.send_push(tokens, title, body, {"link": link, "project_id": n["project_id"],
+                                                                        "action": act["label"] if act else None})
             else:
                 status, detail = NOTIFY.send(n["channel"], user, title, body,
-                                             public_url(n["link"]) if n["link"] else None)
+                                             public_url(link) if link else None, action_label=act["label"] if act else None)
             db.execute("UPDATE notifications SET status = ?, detail = ? WHERE id = ?", (status, detail, nid))
             db.commit()
     finally:
@@ -2605,6 +2608,7 @@ def login():
                 session["pending_next"] = nxt
                 return redirect(url_for("login_code"))
             start_session(user)
+            session["login_via"] = "mdp"
             return redirect(nxt)
         record_failure(email)
         flash(_('E-mail ou mot de passe incorrect.'), "error")
@@ -14463,6 +14467,10 @@ import envoyee as ENVOYEE  # noqa: E402
 ENVOYEE.init(sys.modules[__name__])
 import vitesse as VITESSE  # noqa: E402
 VITESSE.init(sys.modules[__name__])
+import connexion as CONNEXION  # noqa: E402
+CONNEXION.init(sys.modules[__name__])
+import alertes as ALERTES  # noqa: E402
+ALERTES.init(sys.modules[__name__])
 init_db()
 
 

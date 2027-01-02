@@ -65,6 +65,14 @@
 {% from "_beton_macros.html" import frame_switch with context %}
 <div class="card stack"><b>{{ _("Affichage") }}</b><span class="muted">{{ _("Standard : l'essentiel, en mots simples. Expert : les chiffres et le vocabulaire technique.") }}</span>{{ frame_switch(url_for('account')) }}</div>
 {% endif %}
+{% set pks = my_passkeys(me) %}
+<div class="card stack cle-card" id="cles"><b>{{ _("Face ID et empreinte") }}</b>
+<span class="muted">{{ _("Connectez-vous d'un toucher, sans mot de passe ni code. La clé reste dans votre téléphone : Fondarox ne voit jamais votre visage ni votre empreinte.") }}</span>
+{% for k in pks %}<div class="cle-row"><span class="cle-dev">{{ k.name or _("Cet appareil") }}</span><small class="muted">{{ _("ajoutée le %(d)s", d=d(k.created_at)) }}{% if k.last_used_at %} · {{ _("dernière connexion %(d)s", d=ago(k.last_used_at)) }}{% endif %}</small>
+<form method="post" action="{{ url_for('passkey_delete', key_id=k.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn ghost small" type="submit">{{ _("Retirer") }}</button></form></div>{% endfor %}
+<div data-cle-box><button type="button" class="btn" data-cle-add hidden data-reload="1">{{ _("Activer sur cet appareil") if not pks else _("Ajouter cet appareil") }}</button>
+<noscript><span class="muted">{{ _("Votre navigateur ne le permet pas.") }}</span></noscript></div>
+</div>
 <nav class="set-list" aria-label="{{ _("Réglages") }}">
 {% if me.role == 'proprio' and not bo %}<a class="set-row" href="{{ url_for('api_settings') }}">{{ _("API et webhooks : connecter d'autres logiciels") }}</a>{% endif %}
 <a class="set-row" href="{{ url_for('security') }}">{{ _("Sécurité, double authentification et mes données") }}</a>

@@ -810,3 +810,19 @@ document.addEventListener('submit', function (e) {
     setTimeout(function () { requestAnimationFrame(step); }, 150);
   });
 })();
+
+/* v7 : un lien vers une partie repliée (« 2 contrôles à faire → ») ouvre le pli avant d'y aller */
+(function () {
+  function openFor(hash) {
+    if (!hash || hash.length < 2) return;
+    var el; try { el = document.querySelector(hash); } catch (e) { return; }
+    for (var d = el && el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    if (a.dataset.open) { var d = document.getElementById(a.dataset.open); if (d) d.open = true; }
+    openFor(a.getAttribute('href'));
+  });
+  openFor(location.hash);
+})();

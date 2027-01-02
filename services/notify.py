@@ -31,9 +31,9 @@ def configured(channel):
     return False
 
 
-def send(channel, user, title, body, link=None):
+def send(channel, user, title, body, link=None, action_label=None):
     """Envoie un message. Retourne (statut, detail) avec statut in envoye|simule|echec."""
-    text = f"Fondarox – {title}\n{body}" + (f"\n{link}" if link else "")
+    text = f"Fondarox – {title}\n{body}" + (f"\n{action_label} : {link}" if link and action_label else f"\n{link}" if link else "")
     if channel in ("sms", "whatsapp"):
         to = e164(user["phone"])
         if not to:
@@ -61,6 +61,8 @@ def send(channel, user, title, body, link=None):
         reset = title in ("Réinitialisation du mot de passe", "Password reset")
         if reset:
             label = "Choose a new password" if lang == "en" else "Choisir un nouveau mot de passe"
+        elif action_label:
+            label = action_label
         else:
             label = "Open in Fondarox" if lang == "en" else "Ouvrir dans Fondarox"
         hello = (f"Hello {get('name')}," if lang == "en" else f"Bonjour {get('name')},") if get("name") else ""

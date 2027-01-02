@@ -20,12 +20,19 @@
 {% for label, items in groups %}
 <section class="act-group">
 <h2 class="act-day">{{ label }}</h2>
-{% for it in items %}{% set n = it.n %}
+{% for it in items %}{% set n = it.n %}{% set act = alert_action(n) %}
+{% if act and act.kind != 'done' %}<div class="act-row act-has{% if not n.is_read %} unread{% endif %}" data-cat="{{ it.cat }}" data-todo="1" style="--k:{{ loop.index0 }}">
+<a class="act-main" href="{{ n.link }}">{% if act.thumb %}<img class="act-th" src="{{ act.thumb }}" alt="" loading="lazy">{% else %}<span class="act-ico c-{{ it.cat }}">{{ icon(ICO[it.cat]) }}</span>{% endif %}
+<span class="act-txt"><b>{{ n.title|tr }}</b><span>{{ n.body|tr }}</span><small>{{ ago(n.created_at) }}</small></span></a>
+<a class="act-go act-{{ act.kind }}" href="{{ act.url }}">{% if act.kind == 'pay' %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>{% endif %}{{ act.label }}</a>
+</div>
+{% else %}
 {% if n.link %}<a href="{{ n.link }}"{% else %}<div{% endif %} class="act-row{% if not n.is_read %} unread{% endif %}" data-cat="{{ it.cat }}"{% if it.todo %} data-todo="1"{% endif %}>
 <span class="act-ico c-{{ it.cat }}">{{ icon(ICO[it.cat]) }}</span>
 <span class="act-txt"><b>{{ n.title|tr }}</b><span>{{ n.body|tr }}</span><small>{{ ago(n.created_at) }}</small></span>
 {% if it.todo %}<span class="act-cta">{{ _("Voir") }}</span>{% elif not n.is_read %}<span class="act-dot" aria-label="{{ _("Non lu") }}"></span>{% endif %}
 {% if n.link %}</a>{% else %}</div>{% endif %}
+{% endif %}
 {% endfor %}
 </section>
 {% else %}
