@@ -1,0 +1,51 @@
+{# Mode simple, propriétaire : la maison, la dernière photo vérifiée, une seule décision. Variable : p #}
+{% from "_macros.html" import csrf with context %}
+{% set v = ux_owner(p) %}{% set st = v.step %}
+{% set say %}{{ _("%(n)s. Avancement vérifié : %(k)s pour cent.", n=p.name, k=v.pct) }}
+{% if v.state == 'warn' %}{{ pl(v.blocking|length + (1 if v.insp else 0), "Attendez avant de payer « %(s)s » : %(k)s point(s) manquant(s).", s=st.name|tr, k=v.blocking|length + (1 if v.insp else 0)) }}
+{% elif v.state == 'decide' %}{{ _("À décider : « %(s)s » est terminée. %(k)s photo(s) vérifiée(s). Vous pouvez vérifier et payer %(a)s francs CFA.", s=st.name|tr, k=v.nproofs, a=fcfa(st.amount)) }}
+{% elif v.state == 'other' %}{{ pl(v.n_other, "%(k)s décision(s) en attente.", k=v.n_other) }}
+{% elif v.state == 'done' %}{{ _("Toutes les étapes sont terminées.") }}
+{% else %}{{ _("Tout va bien.") }}{% if v.next %} {{ _("Prochaine étape : %(s)s.", s=v.next.name|tr) }}{% if v.next_date %} {{ _("Prévue le %(d)s.", d=d(v.next_date)) }}{% endif %}{% endif %}{% endif %}{% endset %}
+<section class="smp smp-own" data-say="{{ say|striptags|trim }}" aria-label="{{ _("Votre maison") }}">
+<div class="smp-top"><div><small>{{ p.address or _("Votre chantier") }}</small><h1>{{ p.name }}</h1></div>
+<span class="smp-tools">{% if ux_voice_on(me) %}<button type="button" class="smp-ic smp-say" data-smp-say aria-label="{{ _("Lire à voix haute") }}" hidden>🔊</button>{% endif %}<button type="button" class="smp-ic" data-smp-open aria-label="{{ _("Affichage") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></span></div>
+
+<div class="smp-prog"><span class="smp-ring" style="--p:{{ v.pct }}" role="img" aria-label="{{ _("%(n)s %% réalisé", n=v.pct) }}"><b>{{ v.pct }}<i>%</i></b></span>
+<span><b>{% if v.state == 'warn' %}{{ _("Un point à voir") }}{% elif v.state in ('decide', 'other') %}{{ _("Une décision vous attend") }}{% elif v.state == 'done' %}{{ _("Chantier terminé") }}{% else %}{{ _("Tout va bien") }}{% endif %}</b>
+<small>{% if v.last_visit %}{{ _("Dernière photo du chef : %(a)s", a=ago(v.last_visit)) }}{% else %}{{ _("Pas encore de photo du chef") }}{% endif %}</small></span></div>
+
+{% if v.cover and v.state != 'warn' %}<a class="smp-photo" href="{{ url_for('project', project_id=p.id, onglet='preuves') }}"><img src="{{ url_for('proof_thumb', proof_id=v.cover.id) }}" alt="" decoding="async" fetchpriority="high">
+<span class="smp-ok">✓ {{ _("Photo vérifiée · sur place") }}</span><span class="smp-cap"><b>{{ v.cover.step_name|tr if v.cover.step_name else _("Photo du chantier") }}</b><small>{{ ago(v.cover.created_at) }}{% if v.cover.author %} · {{ v.cover.author }}{% endif %}</small></span></a>{% endif %}
+
+{% if v.state == 'warn' %}
+<div class="smp-card smp-warn" role="alert">
+<small class="smp-eb">⚠ {{ _("Attendez avant de payer") }}</small>
+<h2>{{ st.name|tr }} : {{ pl(v.blocking|length + (1 if v.insp else 0), "%(k)s point(s) manquant(s)", k=v.blocking|length + (1 if v.insp else 0)) }}</h2>
+<ul class="smp-chk">{% for c in v.checks[:5] %}<li class="{{ 'y' if c.status == 'conforme' else 'n' }}"><i aria-hidden="true">{{ '✓' if c.status == 'conforme' else '!' }}</i>{{ c.name|tr }}</li>{% endfor %}
+{% if v.insp %}<li class="n"><i aria-hidden="true">!</i>{{ _("Inspection indépendante") }}</li>{% endif %}</ul>
+<span class="smp-big smp-off" aria-disabled="true">{{ _("Payer %(a)s FCFA · bloqué", a=compact(st.amount)) }}</span>
+{% if p.chef_id %}<form method="post" action="{{ url_for('chat_page', project_id=p.id) }}">{{ csrf() }}<input type="hidden" name="body" value="{{ v.ask }}"><button class="smp-big smp-dark" type="submit">{{ _("Demander au chef de compléter") }}</button></form>{% endif %}
+<a class="smp-lnk" href="{{ url_for('step_page', project_id=p.id, step_id=st.id) }}#controles">{{ _("Voir le détail des contrôles") }} →</a>
+</div>
+{% elif v.state == 'decide' %}
+<div class="smp-card">
+<small class="smp-eb smp-go">● {{ _("À décider") }}</small>
+<h2>{{ _("%(s)s terminée", s=st.name|tr) }}</h2>
+<p>{{ pl(v.nproofs, "%(k)s photo(s) vérifiée(s)", k=v.nproofs) }}{% if v.checks %} · {{ _("%(a)s contrôle(s) sur %(b)s fait(s)", a=v.checks|selectattr('status', 'equalto', 'conforme')|list|length, b=v.checks|length) }}{% endif %}</p>
+<a class="smp-big smp-green" href="{{ url_for('pay_screen', project_id=p.id, step_id=st.id) }}">{{ _("Vérifier et payer %(a)s FCFA", a=compact(st.amount)) }}</a>
+</div>
+{% elif v.state == 'other' %}
+<a class="smp-card smp-row" href="{{ url_for('project', project_id=p.id, onglet='valider') }}"><span><small class="smp-eb smp-go">● {{ _("À décider") }}</small><h2>{{ pl(v.n_other, "%(k)s décision(s) en attente", k=v.n_other) }}</h2><p>{{ _("Achats, travaux en plus ou paiements") }}</p></span><em aria-hidden="true">→</em></a>
+{% elif v.next %}
+<div class="smp-card smp-calm"><small class="smp-eb">{{ _("Prochaine étape") }}</small><h2>{{ v.next.name|tr }}</h2><p>{% if v.next_date %}{{ _("Prévue le %(d)s", d=d(v.next_date)) }}{% else %}{{ _("Le chef vous enverra les photos au fur et à mesure.") }}{% endif %}</p></div>
+{% endif %}
+
+<div class="smp-two">
+<a class="smp-sm" href="{{ url_for('project', project_id=p.id, onglet='preuves') }}"><span aria-hidden="true">🖼️</span>{{ _("Voir les photos") }}</a>
+{% if v.chef and v.chef.phone %}<a class="smp-sm" href="tel:{{ v.chef.phone|replace(' ', '') }}"><span aria-hidden="true">📞</span>{{ _("Appeler le chef") }}</a>
+{% else %}<a class="smp-sm" href="{{ url_for('chat_page', project_id=p.id) }}"><span aria-hidden="true">💬</span>{{ _("Écrire au chef") }}</a>{% endif %}
+</div>
+<a class="smp-more" href="{{ url_for('project', project_id=p.id, vue='complet') }}">{{ _("Voir tout le chantier") }}</a>
+{% include "_simple_mode.html" %}
+</section>

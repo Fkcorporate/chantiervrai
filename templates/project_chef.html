@@ -48,6 +48,7 @@
 {% else %}
 {% set okc = ok_by_step.get(c.id, 0) %}
 {% if intake_missing(p) %}<a class="card pe-need" href="{{ url_for('intake_page', project_id=p.id) }}"><span class="pe-need-ic" aria-hidden="true">!</span><span><b>{{ _("Fiche de prise en charge à remplir") }}</b><small>{{ _("Obligatoire avant de déclarer une étape, même pour écrire « RAS ». 2 minutes.") }}</small></span><em aria-hidden="true">→</em></a>{% endif %}
+{% if ux_simple_on() %}{% include "_simple_chef.html" %}{% endif %}
 <section class="chef-hero ch6">
 <div class="ch-head"><span class="ch-owner">{{ _("Chantier de") }} {{ people[p.owner_id].name }} · {{ p.address }}</span><h1>{{ p.name }}</h1></div>
 <span class="ch-kicker">{{ _("Étape %(i)s sur %(n)s", i=(s.steps|map(attribute='id')|list).index(c.id) + 1, n=s.steps|length) }}</span>

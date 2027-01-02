@@ -1,0 +1,14 @@
+{# Mode simple : réglage « Affichage » (simple / complet, lecture à voix haute). Variable : me #}
+{% from "_macros.html" import csrf with context %}
+<dialog class="smp-sheet" id="smp-sheet" aria-labelledby="smp-sheet-h">
+<form method="post" action="{{ url_for('ux_mode') }}">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+<span class="smp-grab" aria-hidden="true"></span>
+<h2 id="smp-sheet-h">{{ _("Affichage") }}</h2>
+<label class="smp-opt"><input type="radio" name="mode" value="simple" checked><span><b>{{ _("Simple") }}</b><small>{{ _("L'essentiel et une seule action à la fois. Recommandé.") }}</small></span></label>
+<label class="smp-opt"><input type="radio" name="mode" value="complet"><span><b>{{ _("Complet") }}</b><small>{{ _("Frise, contrôles, plans, 3D, budget détaillé.") }}</small></span></label>
+<input type="hidden" name="voix" value="0">
+<label class="smp-opt smp-sw"><span class="smp-sw-ic" aria-hidden="true">🔊</span><span><b>{{ _("Lire à voix haute") }}</b><small>{{ _("Un bouton en haut de l'écran") }}</small></span><input type="checkbox" name="voix" value="1"{% if ux_voice_on(me) %} checked{% endif %} role="switch"></label>
+<div class="smp-sheet-b"><button type="button" class="btn ghost" data-smp-close>{{ _("Annuler") }}</button><button class="btn" type="submit">{{ _("Enregistrer") }}</button></div>
+</form>
+</dialog>
+<script src="{{ asset('simple.js') }}" defer></script>

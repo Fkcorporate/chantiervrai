@@ -14471,6 +14471,8 @@ import connexion as CONNEXION  # noqa: E402
 CONNEXION.init(sys.modules[__name__])
 import alertes as ALERTES  # noqa: E402
 ALERTES.init(sys.modules[__name__])
+import simple as SIMPLE  # noqa: E402
+SIMPLE.init(sys.modules[__name__])
 init_db()
 
 

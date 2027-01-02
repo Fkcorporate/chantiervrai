@@ -1328,3 +1328,42 @@ body.theme-nuit .stm-chips i{background:#101B16;color:#74DBA8}
 body.theme-nuit .stm-chips i.ok{background:#11271C;color:#74DBA8}
 body.theme-nuit .stm-chips i.wa{background:#251F14;color:#F3A188}
 body.theme-nuit .st-block6 small{color:#F3A188}
+body.theme-nuit .smp-top small{color:#74DBA8}
+body.theme-nuit .smp-top h1{color:#74DBA8}
+body.theme-nuit .smp-ic{background:#101B16;color:#74DBA8}
+body.theme-nuit .smp-card{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-card h2{color:#74DBA8}
+body.theme-nuit .smp-card p{color:#74DBA8}
+body.theme-nuit .smp-eb{color:#74DBA8}
+body.theme-nuit .smp-eb.smp-go{color:#74DBA8}
+body.theme-nuit .smp-row em{color:#74DBA8}
+body.theme-nuit .smp-pc{color:#74DBA8}
+body.theme-nuit .smp-bar{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-money{background:#11271C;color:#74DBA8}
+body.theme-nuit .smp-shot p{color:#74DBA8}
+body.theme-nuit .smp-shot p b{color:#74DBA8}
+body.theme-nuit .smp-light{background:#101B16;color:#74DBA8}
+body.theme-nuit .smp-light .smp-i{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-off{background:#101B16;color:#74DBA8}
+body.theme-nuit .smp-warn{background:#101B16;color:#ECE8DD;border-color:rgba(255,255,255,.1)}
+body.theme-nuit .smp-warn .smp-eb{color:#F3A188}
+body.theme-nuit .smp-warn h2{color:#F3A188}
+body.theme-nuit .smp-lnk{color:#F3A188}
+body.theme-nuit .smp-chk li{color:#74DBA8;border-top-color:rgba(255,255,255,.1)}
+body.theme-nuit .smp-chk .y i{background:#11271C;color:#74DBA8}
+body.theme-nuit .smp-chk .n i{background:#2A1912;color:#F3A188}
+body.theme-nuit .smp-calm{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-prog>span:last-child{color:#74DBA8}
+body.theme-nuit .smp-prog b{color:#74DBA8}
+body.theme-nuit .smp-ring b{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-sm{background:#101B16;color:#74DBA8}
+body.theme-nuit .smp-more{color:#74DBA8}
+body.theme-nuit .smp-sheet{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-grab{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-sheet .smp-opt{border-color:rgba(255,255,255,.1)}
+body.theme-nuit .smp-opt:has(input[type=radio]:checked){background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-opt b{color:#74DBA8}
+body.theme-nuit .smp-opt small{color:#74DBA8}
+body.theme-nuit .smp-sheet .smp-sw input{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-sw input:after{background:#101B16;color:#ECE8DD}
+body.theme-nuit .smp-back{background:#101B16;color:#74DBA8}

@@ -1,0 +1,44 @@
+{# Mode simple, chef de chantier : un seul écran, trois gros boutons. Variables : p, c (étape), okc, pending_pay, proofs #}
+{% from "_macros.html" import csrf with context %}
+{% set shs = shots_for(c) if c.status == 'en_cours' else None %}
+{% set nx = (shs['items']|selectattr('k', 'equalto', shs.next)|list)[0] if shs and shs.next else None %}
+{% set sv = steps_pct(p).get(c.id) %}{% set pct = 100 if c.status == 'declare' else ((sv.real if sv else 0)|round|int) %}
+{% set last = proofs|selectattr('step_id', 'equalto', c.id)|selectattr('ok')|first %}
+{% set say %}{{ _("%(n)s. Étape en cours : %(s)s, %(k)s pour cent.", n=p.name, s=c.name|tr, k=pct) }}
+{% if c.status == 'declare' %}{{ _("L'étape est chez le propriétaire, en attente de sa validation.") }}{% elif nx %}{{ _("Prochaine photo : %(s)s.", s=nx.label) }} {{ nx.hint }}{% elif not okc %}{{ _("Envoyez une photo de l'étape.") }}{% endif %}
+{% if pending_pay %}{{ pl(pending_pay|length, "%(k)s paiement(s) à confirmer.", k=pending_pay|length) }}{% endif %}{% endset %}
+<section class="smp smp-chef" data-say="{{ say|striptags|trim }}" aria-label="{{ _("Étape en cours") }}">
+<div class="smp-top"><div><small>{{ _("Bonjour %(n)s", n=me.name.split(' ')[0]) }}</small><h1>{{ p.name }}</h1></div>
+<span class="smp-tools">{% if ux_voice_on(me) %}<button type="button" class="smp-ic smp-say" data-smp-say aria-label="{{ _("Lire à voix haute") }}" hidden>🔊</button>{% endif %}<button type="button" class="smp-ic" data-smp-open aria-label="{{ _("Affichage") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></span></div>
+
+{% if intake_missing(p) %}<a class="smp-card smp-warn smp-row" href="{{ url_for('intake_page', project_id=p.id) }}"><span><small class="smp-eb">⚠ {{ _("À faire d'abord") }}</small><h2>{{ _("Fiche de prise en charge") }}</h2><p>{{ _("Obligatoire avant de déclarer une étape. 2 minutes.") }}</p></span><em aria-hidden="true">→</em></a>{% endif %}
+
+<div class="smp-card">
+<small class="smp-eb">{% if c.status == 'declare' %}{{ _("Chez le propriétaire") }}{% else %}{{ _("Étape en cours") }}{% endif %}</small>
+<div class="smp-line"><h2>{{ c.name|tr }}</h2><b class="smp-pc">{{ pct }} %</b></div>
+<span class="smp-bar" aria-hidden="true"><i style="width:{{ pct }}%"></i></span>
+{% if pending_pay %}<a class="smp-money" href="{{ url_for('payments_received') }}">💰 <span>{{ pl(pending_pay|length, "%(k)s paiement(s) à confirmer", k=pending_pay|length) }}</span><em aria-hidden="true">→</em></a>{% endif %}
+</div>
+
+{% if c.status == 'en_cours' %}
+<div class="smp-card smp-shot">
+<div class="smp-frame"{% if nx and nx.ghost %} style="background-image:url('{{ nx.ghost }}')"{% elif last or proofs|selectattr('ok')|first %} style="background-image:url('{{ url_for('proof_thumb', proof_id=(last or proofs|selectattr('ok')|first).id) }}')"{% endif %}><span class="smp-dash" aria-hidden="true"></span>{% if nx %}<span class="smp-tag">📐 {{ nx.hint or nx.label }}</span>{% endif %}</div>
+<p>{% if nx %}{{ _("Prochaine photo :") }} <b>{{ nx.label }}</b>{% if shs %} · {{ _("%(a)s sur %(b)s", a=shs.done + 1, b=shs.n) }}{% endif %}{% elif shs %}{{ _("Toutes les photos attendues sont faites.") }}{% else %}{{ pl(okc, "%(k)s photo(s) vérifiée(s) pour cette étape", k=okc) }}{% endif %}</p>
+</div>
+{% endif %}
+
+<div class="smp-acts">
+{% if c.status == 'en_cours' %}
+<button type="button" class="smp-big smp-green smp-ico" data-shoot="{{ shs.next if shs and shs.next else '' }}"><span class="smp-i" aria-hidden="true">📷</span><span>{{ _("Prendre la photo") }}<small>{{ _("La position et l'heure sont vérifiées") }}</small></span></button>
+{% set dcn = declare_confirm(c, shs, []) %}
+<form method="post" action="{{ url_for('declare_step', project_id=p.id, step_id=c.id) }}"{% if dcn %} data-confirm="{{ dcn }}"{% endif %}>{{ csrf() }}<input type="hidden" name="then" value="envoyee">
+<button type="submit" class="smp-big smp-dark smp-ico" data-hold="1000"{% if not okc %} disabled{% endif %}><span class="smp-i" aria-hidden="true">✅</span><span>{{ _("J'ai fini l'étape") }}<small>{% if okc %}{{ _("Maintenez pour envoyer") }}{% else %}{{ _("Envoyez une photo vérifiée d'abord") }}{% endif %}</small></span></button>
+</form>
+{% else %}
+<div class="smp-card smp-calm"><small class="smp-eb">✓ {{ _("Envoyée") }}</small><h2>{{ _("En attente du propriétaire") }}</h2><p>{{ _("Vous serez prévenu dès qu'il valide et paie.") }}</p></div>
+{% endif %}
+<a class="smp-big smp-light smp-ico" href="{{ url_for('chat_page', project_id=p.id) }}"><span class="smp-i" aria-hidden="true">🎤</span><span>{{ _("Dire quelque chose") }}<small>{{ _("Message vocal au propriétaire") }}</small></span></a>
+</div>
+<a class="smp-more" href="{{ url_for('project', project_id=p.id, vue='complet') }}">{{ _("Plus : matériaux, ouvriers, journal") }}</a>
+{% include "_simple_mode.html" %}
+</section>

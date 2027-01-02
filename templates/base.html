@@ -43,7 +43,7 @@
 {% endfor %}</div></nav>{% endset %}{% set ptabs = ptabs|trim %}{% endif %}
 {% macro theme_picker() %}<div class="theme-pick" role="group" aria-label="{{ _("Apparence") }}">{% for k, lab in (('ivoire', _("Ivoire")), ('blanc', _("Blanc")), ('nuit', _("Nuit"))) %}<button type="button" data-theme="{{ k }}" aria-pressed="{{ 'true' if THEME == k else 'false' }}"><i class="sw-{{ k }}"></i>{{ lab }}</button>{% endfor %}</div>{% endmacro %}
 {% set QA = quick_actions(me) if me else [] %}
-<body class="theme-{{ THEME }} {% if me %}has-app{% endif %}{% if ptabs %} has-ptabs{% endif %} {% block bodyclass %}{% endblock %}">
+<body class="theme-{{ THEME }} {% if me %}has-app{% endif %}{% if ptabs %} has-ptabs{% endif %}{% if me and ux_simple_on() %} ux-simple{% endif %} {% block bodyclass %}{% endblock %}">
 <script>/* Ordinateur : l'accueil « nuit » et le fil plein écran sont des vues téléphone */if (window.matchMedia && matchMedia('(min-width: 1100px)').matches) document.body.classList.remove('night', 'top-dark', 'feed-home');</script>
 <div class="wrap{% block wrapclass %}{% endblock %}">
 {% if me %}
@@ -140,6 +140,8 @@
 <span class="cle-b"><button type="button" class="btn small" data-cle-add hidden data-done="{{ _("Face ID / empreinte activé sur cet appareil") }}">{{ _("Activer") }}</button><button type="button" class="btn ghost small" data-cle-later>{{ _("Plus tard") }}</button></span>
 </div>{% endif %}
 {% block content %}{% endblock %}
+{% if me and ux_simple_offer() %}{% if request.args.get('vue') == 'complet' and ux_mode_of(me) == 'simple' %}<a class="smp-back" href="{{ request.path }}"><span>{{ _("Vue complète") }}</span><b>{{ _("Revenir à l'écran simple") }}</b></a>
+{% else %}<form method="post" action="{{ url_for('ux_mode') }}" class="smp-back"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="simple"><input type="hidden" name="next" value="{{ request.path }}"><span>{{ _("Trop d'informations ?") }}</span><button type="submit">{{ _("Passer en mode simple") }}</button></form>{% endif %}{% endif %}
 {% if me %}
 <form method="post" action="{{ url_for('logout') }}" class="logout">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">

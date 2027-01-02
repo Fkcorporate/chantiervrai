@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block bodyclass %}{% if tab == 'accueil' %}feed-home{% if cover or goal_of(p) %} top-photo fp-photo{% endif %}{% endif %}{% endblock %}
+{% block bodyclass %}{% if tab == 'accueil' and not ux_simple_on() %}feed-home{% if cover or goal_of(p) %} top-photo fp-photo{% endif %}{% endif %}{% endblock %}
 {% from "_macros.html" import proof_card, tabs, csrf, risk_pill, tool, icon with context %}
 {% from "_fnicons.html" import fni %}
 {% block title %}{{ p.name }} {{ _("· Fondarox") }}{% endblock %}
@@ -13,6 +13,7 @@
 
 {# ======================================================== ACCUEIL #}
 {% if tab == 'accueil' %}
+{% if ux_simple_on() %}{% include "_simple_owner.html" %}{% endif %}
 {% include "_desk_project.html" %}
 {% set cur = s.current %}{% set decl = s.steps|selectattr('status', 'equalto', 'declare')|list %}
 <div class="fp">
